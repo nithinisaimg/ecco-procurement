@@ -1,162 +1,150 @@
-ECCO Procurement Intelligence
+# ECCO Procurement Intelligence
+
+### Raw Material Forecasting & Procurement Optimization
+
+**ECCO Procurement Intelligence** is a full-stack procurement analytics platform developed as part of the ECCO Shoes internship project. It brings together historical procurement analytics, supplier performance monitoring, SKU-level analysis, forecasting evaluation, ETL pipeline management, and data quality monitoring into a unified web application.
+
+---
+
+## 1. Project Overview
+
+ECCO Procurement Intelligence is designed to support procurement analysis and data-driven decision-making through a centralized web application.
+
+The platform integrates a **React-based frontend**, a **Python FastAPI backend**, and a **PostgreSQL database** to provide insights into historical procurement activities.
+
+### Key Capabilities
+
+- Historical procurement performance analysis.
+- Supplier information and performance monitoring.
+- SKU-level demand and purchase gap analysis.
+- Historical forecasting performance evaluation.
+- Procurement recommendations and risk analysis.
+- ETL pipeline management and execution monitoring.
+- Data source and destination management.
+- Data quality rules and validation monitoring.
+- Audit log tracking and API diagnostics.
+
+**Data Scope:** Procurement analysis covers historical data from January 2020 through December 2024. The application is intended for historical analytics and decision support, not as a live inventory, purchasing, or order-management system.
+
+---
+
+## 2. Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript, Vite |
+| Styling | Tailwind CSS v4 |
+| Routing | React Router v7 |
+| Visualization | Recharts |
+| Icons | Lucide Icons |
+| Backend | Python, FastAPI |
+| Data Validation | Pydantic |
+| ORM | SQLAlchemy |
+| Database | PostgreSQL |
+| Database Driver | Psycopg 3 |
+| Version Control | Git, GitHub |
+
+---
+
+## 3. System Architecture
+
+The application follows a three-tier architecture consisting of a frontend presentation layer, a backend API layer, and a relational database layer.
+
+```text
+┌─────────────────────────────────────────┐
+│          FRONTEND LAYER                 │
+│                                         │
+│          React + TypeScript             │
+│          Vite + Tailwind CSS            │
+│                                         │
+│          Development Port: 5173         │
+└────────────────────┬────────────────────┘
+                     │
+                     │ HTTP / JSON
+                     ▼
+┌─────────────────────────────────────────┐
+│          BACKEND LAYER                  │
+│                                         │
+│          Python + FastAPI               │
+│                                         │
+│          Development Port: 8000         │
+│                                         │
+│          Procurement APIs               │
+│          ETL Pipeline APIs               │
+│          Data Quality APIs               │
+│          Analytics APIs                  │
+└────────────────────┬────────────────────┘
+                     │
+                     │ SQLAlchemy / Psycopg
+                     ▼
+┌─────────────────────────────────────────┐
+│          DATABASE LAYER                 │
+│                                         │
+│          PostgreSQL                     │
+│          Default Port: 5432             │
+│                                         │
+│          Procurement Data               │
+│          Supplier Data                  │
+│          SKU Data                       │
+│          Pipeline Metadata               │
+│          Audit & Validation Records     │
+└─────────────────────────────────────────┘
+```
+
+---
+
+## 4. Main Application Modules
+
+### 4.1 Dashboard
+
+- Procurement overview and key performance indicators.
+- Historical procurement insights.
+- Summary of supplier and SKU performance.
 
-Raw Material Forecasting & Procurement Optimization
+### 4.2 Suppliers
 
-A full-stack procurement intelligence platform developed for the ECCO Shoes internship project. The application brings together historical procurement analytics, supplier performance, SKU analysis, forecasting metrics, data pipeline management, and data quality monitoring.
+- Supplier information and performance analysis.
+- Historical supplier metrics.
+- Supplier-related procurement insights.
 
-1. Project Overview
+### 4.3 SKUs
 
-ECCO Procurement Intelligence is designed to support procurement analysis and decision-making through a unified web application.
+- SKU-level historical demand and purchase analysis.
+- Procurement quantity differences.
+- Forecasting metrics associated with individual SKUs.
 
-The platform combines a React-based frontend, a Python FastAPI backend, and a PostgreSQL database.
+### 4.4 Purchases
 
-The application provides visibility into historical procurement performance, supplier information, purchase records, SKU-level demand and purchase gaps, forecasting metrics, recommendations, and ETL diagnostics.
+- Historical purchase records.
+- Procurement transaction analysis.
+- Historical purchasing trends.
 
-Data scope: The procurement analysis covers historical data from January 2020 through December 2024. The application should not be interpreted as a live inventory, purchasing, or order-management system.
+### 4.5 Forecasting
 
-2. Technology Stack
+- Forecast model performance comparison.
+- Historical forecasting accuracy metrics.
+- SKU-level forecasting evaluation.
 
-Layer
+### 4.6 Recommendations
 
-Technologies
+- Historical procurement gap and risk analysis.
+- Decision-support recommendations.
+- Insights to support procurement review and planning.
 
-Frontend
+### 4.7 API Diagnostics & Data Quality
 
-React 19, TypeScript, Vite
+- Backend connectivity checks.
+- API endpoint availability monitoring.
+- ETL pipeline monitoring.
+- Data source and destination management.
+- Data quality rules and validation records.
+- Audit log visibility.
 
-Styling
+---
 
-Tailwind CSS v4
+## 5. Project Structure
 
-Routing
-
-React Router v7
-
-Visualization
-
-Recharts
-
-Icons
-
-Lucide Icons
-
-Backend
-
-Python, FastAPI
-
-Data validation
-
-Pydantic
-
-ORM
-
-SQLAlchemy
-
-Database
-
-PostgreSQL
-
-Database driver
-
-Psycopg 3
-
-Version control
-
-Git, GitHub
-
-3. Architecture
-
-┌─────────────────────────────────────┐
-│       React + TypeScript            │
-│       Vite + Tailwind CSS           │
-│       Frontend : 5173               │
-└──────────────────┬──────────────────┘
-                   │
-                   │ HTTP / JSON
-                   ▼
-┌─────────────────────────────────────┐
-│          Python FastAPI             │
-│          Backend : 8000             │
-│                                     │
-│  Procurement APIs                   │
-│  ETL Pipeline APIs                  │
-│  Data Quality APIs                  │
-│  Analytics APIs                     │
-└──────────────────┬──────────────────┘
-                   │
-                   │ SQLAlchemy / Psycopg
-                   ▼
-┌─────────────────────────────────────┐
-│          PostgreSQL                 │
-│          Database : 5432            │
-│                                     │
-│  Procurement Data                   │
-│  Supplier Data                      │
-│  SKU Data                           │
-│  Pipeline Metadata                  │
-│  Audit and Validation Records       │
-└─────────────────────────────────────┘
-
-4. Main Application Modules
-
-Dashboard
-
-Procurement overview and key metrics.
-
-Historical procurement insights.
-
-Summary of supplier and SKU performance.
-
-Suppliers
-
-Supplier information and performance analysis.
-
-Historical supplier metrics.
-
-Supplier-related procurement insights.
-
-SKUs
-
-SKU-level historical demand and purchase analysis.
-
-Procurement quantity differences.
-
-Forecasting metrics associated with individual SKUs.
-
-Purchases
-
-Historical purchase records.
-
-Procurement transaction analysis.
-
-Forecasting
-
-Forecast model performance comparison.
-
-Historical forecasting accuracy metrics.
-
-SKU-level forecasting evaluation.
-
-Recommendations
-
-Historical procurement gap-risk analysis.
-
-Decision-support recommendations for procurement review.
-
-API Diagnostics
-
-Backend connectivity checks.
-
-API endpoint availability.
-
-Pipeline, data source, and destination monitoring.
-
-Data quality rules and validation records.
-
-Audit log visibility.
-
-5. Project Structure
-
+```text
 ecco-procurement/
 │
 ├── backend/
@@ -169,6 +157,7 @@ ecco-procurement/
 ├── src/
 │   ├── components/
 │   │   └── navigation/
+│   │
 │   ├── features/
 │   │   ├── dashboard/
 │   │   ├── diagnostics/
@@ -177,212 +166,266 @@ ecco-procurement/
 │   │   ├── recommendations/
 │   │   ├── skus/
 │   │   └── suppliers/
+│   │
 │   ├── services/
 │   ├── types/
 │   ├── app/
 │   └── main.tsx
 │
 ├── public/
+│
 ├── .env.example
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
 └── README.md
+```
 
-6. Prerequisites
+---
 
-Install the following before running the project:
+## 6. Prerequisites
 
-Node.js and npm
+Ensure the following software is installed before setting up the application.
 
-Python 3.10 or later
+| Software | Requirement |
+|---|---|
+| Node.js | Required |
+| npm | Required |
+| Python | 3.10 or later |
+| PostgreSQL | Required |
+| Git | Required |
 
-PostgreSQL
+A PostgreSQL database named `ecco_procurement` is expected.
 
-Git
+**Database Note:** The application includes SQLAlchemy models for the ETL-related tables. The procurement tables and their historical data must also be provisioned in PostgreSQL. The repository does not include a local database file or a complete historical database export.
 
-A PostgreSQL database named ecco_procurement is expected.
+---
 
-Database note: The application code includes SQLAlchemy models for the ETL tables. The procurement tables and their historical data must also be provisioned in PostgreSQL. The repository does not include the local database file or a complete historical database export.
+## 7. Installation & Setup
 
-7. Installation and Setup
+Follow these steps to configure and run the application locally.
 
-Step 1: Clone the repository
+### Step 1: Clone the Repository
 
+```bash
 git clone https://github.com/nithinisaimg/ecco-procurement-Copy.git
+
 cd ecco-procurement-Copy
+```
 
-Step 2: Configure the frontend
+### Step 2: Configure the Frontend
 
-Create a local .env file using .env.example as a reference.
+Create a local `.env` file in the project root using `.env.example` as a reference.
 
+Configure the API base URL:
+
+```env
 VITE_API_BASE_URL=http://localhost:8000
+```
 
-Install dependencies:
+Install frontend dependencies:
 
+```bash
 npm install
+```
 
-Step 3: Configure the backend
+### Step 3: Configure the Backend
 
 Navigate to the backend directory:
 
+```bash
 cd backend
+```
 
 Create a Python virtual environment:
 
+```bash
 python -m venv .venv
+```
 
-Activate it on Windows:
+Activate the virtual environment on Windows PowerShell:
 
+```powershell
 .venv\Scripts\Activate.ps1
+```
 
 Install backend dependencies:
 
+```bash
 python -m pip install -r requirements.txt
+```
 
-Step 4: Configure PostgreSQL
+### Step 4: Configure PostgreSQL
 
-Set the database credentials through environment variables.
+Ensure that PostgreSQL is running and that the `ecco_procurement` database has been created and populated with the required tables.
 
-For Windows PowerShell:
+Configure the database credentials using Windows PowerShell environment variables:
 
+```powershell
 $env:DB_USER = "postgres"
 $env:DB_PASSWORD = "YOUR_DATABASE_PASSWORD"
 $env:DB_HOST = "localhost"
 $env:DB_PORT = "5432"
 $env:DB_NAME = "ecco_procurement"
+```
 
-Alternatively, configure a DATABASE_URL environment variable.
+Alternatively, configure a `DATABASE_URL` environment variable if supported by the backend configuration.
 
-Never commit database passwords or credentials to version control.
+**Security:** Never commit database passwords, connection strings, or other sensitive credentials to version control.
 
-Step 5: Start the backend
+### Step 5: Start the Backend Server
 
-From the backend directory:
+From the `backend` directory, run:
 
+```bash
 python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+```
 
 Backend URL:
 
+```text
 http://127.0.0.1:8000
+```
 
 Interactive API documentation:
 
+```text
 http://127.0.0.1:8000/docs
+```
 
-Step 6: Start the frontend
+### Step 6: Start the Frontend Server
 
-Open another terminal at the project root:
+Open a separate terminal and navigate to the project root directory.
 
+Run:
+
+```bash
 npm run dev
+```
 
 Frontend URL:
 
+```text
 http://localhost:5173
+```
 
-8. API Overview
+The application should now be accessible through your browser.
 
-The backend exposes REST endpoints covering the following areas:
+---
 
-Area
+## 8. API Overview
 
-Example endpoints
+The FastAPI backend exposes REST endpoints covering procurement analytics, ETL pipeline management, data quality, and system diagnostics.
 
-Health
+| API Area | Example Endpoints |
+|---|---|
+| Health | `/api/v1/health` |
+| Procurement | `/api/v1/procurement/overview` |
+| Pipeline Management | `/api/v1/pipelines` |
+| Pipeline Execution | `/api/v1/pipelines/{id}/execute` |
+| Pipeline Runs | `/api/v1/pipeline-runs` |
+| Data Sources | `/api/v1/sources` |
+| Data Destinations | `/api/v1/destinations` |
+| Data Quality Rules | `/api/v1/data-quality/rules` |
+| Data Quality Validations | `/api/v1/data-quality/validations` |
+| Audit Logs | `/api/v1/logs/audit` |
+| Commodities | `/api/commodities` |
 
-/api/v1/health
+For complete endpoint definitions, request parameters, response schemas, and interactive testing, refer to the FastAPI Swagger documentation:
 
-Procurement
+**http://127.0.0.1:8000/docs**
 
-/api/v1/procurement/overview
+---
 
-Pipeline management
+## 9. Build & Verification
 
-/api/v1/pipelines
+Use the following commands to verify the frontend, backend, and database connectivity.
 
-Pipeline execution
+### Frontend Production Build
 
-/api/v1/pipelines/{id}/execute
+From the project root:
 
-Pipeline runs
-
-/api/v1/pipeline-runs
-
-Data sources
-
-/api/v1/sources
-
-Data destinations
-
-/api/v1/destinations
-
-Data quality rules
-
-/api/v1/data-quality/rules
-
-Data quality validations
-
-/api/v1/data-quality/validations
-
-Audit logs
-
-/api/v1/logs/audit
-
-Commodities
-
-/api/commodities
-
-For the complete endpoint definitions and request schemas, refer to the interactive FastAPI documentation at /docs.
-
-9. Build and Verification
-
-Frontend production build
-
+```bash
 npm run build
+```
 
-Backend syntax verification
+### Backend Syntax Verification
 
+From the backend directory:
+
+```bash
 python -m compileall -q main.py database.py commodities_api.py procurement_analytics.py
+```
 
-Database connection verification
+### Database Connection Verification
 
+From the backend directory:
+
+```bash
 python -c "import database; print(database.check_database_connection())"
+```
 
-10. Data Scope and Limitations
+These checks help verify frontend compilation, backend Python syntax, and database connectivity.
 
-Procurement analysis is based on historical data covering January 2020–December 2024.
+---
 
-Forecasting pages present historical model performance and evaluation metrics; they should not be interpreted as guaranteed future forecasts.
+## 10. Data Scope & Limitations
 
-Recommendations are analytical decision-support outputs, not automatic purchase approvals.
+The following considerations define the scope of the application:
 
-Supplier and SKU fields unavailable in the underlying dataset may be displayed as unclassified or unavailable.
+1. **Historical Data:** Procurement analysis is based on historical data covering January 2020 through December 2024.
 
-Pipeline metadata tables may initially be empty until pipelines and validation records are configured.
+2. **Forecasting:** Forecasting pages display historical model performance and evaluation metrics. These metrics should not be interpreted as guaranteed future forecasts.
 
-A successful backend connection does not imply that all historical procurement data has been loaded.
+3. **Recommendations:** Recommendations are analytical decision-support outputs and do not automatically approve or execute purchases.
 
-Live supplier inventory, order execution, and real-time purchasing functionality are not claimed by this project.
+4. **Data Availability:** Supplier and SKU fields unavailable in the underlying dataset may be displayed as unclassified or unavailable.
 
-11. Security and Configuration
+5. **Pipeline Metadata:** Pipeline metadata tables may initially be empty until pipelines and validation records are configured.
 
-Environment files containing credentials are excluded through .gitignore.
+6. **Database Provisioning:** A successful backend connection does not necessarily indicate that all historical procurement data has been loaded.
 
-.env.example contains frontend configuration guidance only.
+7. **Live Operations:** The application does not claim to provide live supplier inventory, purchase-order execution, or real-time purchasing functionality.
 
-Database credentials must be provided through local environment variables.
+---
 
-Local database files, Python caches, and backup files are excluded from version control.
+## 11. Security & Configuration
 
-12. Project Objective
+The project follows basic security and configuration practices:
 
-The objective of ECCO Procurement Intelligence is to demonstrate how historical procurement data, forecasting evaluation, supplier analysis, and data engineering workflows can be brought together into a unified application.
+- Environment files containing credentials are excluded through `.gitignore`.
+- `.env.example` provides frontend configuration guidance.
+- Database credentials are supplied through local environment variables.
+- Local database files, Python caches, and backup files are excluded from version control.
+- Sensitive configuration values should never be committed to the repository.
 
-The project combines frontend development, REST API integration, relational database management, procurement analytics, and data quality monitoring.
+---
 
-Project: ECCO Procurement Intelligence
-Domain: Data Engineering / Procurement Analytics
-Frontend: React + TypeScript
-Backend: Python + FastAPI
-Database: PostgreSQL
-Repository: ecco-procurement-Copy
+## 12. Project Objective
+
+The primary objective of ECCO Procurement Intelligence is to demonstrate how historical procurement data, forecasting evaluation, supplier analysis, and data engineering workflows can be integrated into a unified application.
+
+The project combines multiple aspects of software development and data engineering, including:
+
+- Frontend application development.
+- REST API development and integration.
+- Relational database management.
+- Historical procurement analytics.
+- Forecasting performance evaluation.
+- ETL pipeline management.
+- Data quality monitoring.
+
+By integrating these capabilities, the platform provides a centralized environment for exploring historical procurement data and supporting informed procurement decisions.
+
+---
+
+## Project Information
+
+| Attribute | Details |
+|---|---|
+| Project Name | ECCO Procurement Intelligence |
+| Domain | Data Engineering / Procurement Analytics |
+| Frontend | React + TypeScript |
+| Backend | Python + FastAPI |
+| Database | PostgreSQL |
+| Repository | [ecco-procurement-Copy](
