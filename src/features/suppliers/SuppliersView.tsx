@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { supplierService } from '../../services/supplier-service';
@@ -21,11 +22,17 @@ export const SuppliersView: React.FC = () => {
         },
         signal
       );
-      const items = Array.isArray(res) ? res : res?.items || [];
+
+      // The current backend returns an array directly.
+      const items: Supplier[] = Array.isArray(res)
+        ? (res as Supplier[])
+        : [];
+
       setSuppliers(items);
       setError(null);
     } catch (err) {
       const apiErr = err as ApiError;
+
       if (apiErr?.kind !== 'aborted') {
         setError(apiErr);
         setSuppliers(null);
@@ -48,7 +55,9 @@ export const SuppliersView: React.FC = () => {
     });
 
     const handleExternalRefresh = () => handleManualRefresh();
+
     window.addEventListener('ecco:refresh-data', handleExternalRefresh);
+
     return () => {
       controller.abort();
       window.removeEventListener('ecco:refresh-data', handleExternalRefresh);
@@ -61,7 +70,9 @@ export const SuppliersView: React.FC = () => {
       header: 'Supplier Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-medium text-amber-400">{item.code}</span>
+        <span className="font-mono font-medium text-amber-400">
+          {item.code}
+        </span>
       ),
     },
     {
@@ -72,7 +83,9 @@ export const SuppliersView: React.FC = () => {
         <div>
           <span className="font-medium text-white block">{item.name}</span>
           {item.contact_email && (
-            <span className="text-[11px] text-slate-500 font-mono">{item.contact_email}</span>
+            <span className="text-[11px] text-slate-500 font-mono">
+              {item.contact_email}
+            </span>
           )}
         </div>
       ),
@@ -81,7 +94,9 @@ export const SuppliersView: React.FC = () => {
       key: 'country',
       header: 'Location / Country',
       sortable: true,
-      render: (item) => <span className="text-slate-300">{item.country}</span>,
+      render: (item) => (
+        <span className="text-slate-300">{item.country}</span>
+      ),
     },
     {
       key: 'tier',
@@ -96,9 +111,13 @@ export const SuppliersView: React.FC = () => {
       align: 'center',
       render: (item) =>
         item.rating !== undefined && item.rating !== null ? (
-          <span className="font-mono font-bold text-amber-400">{item.rating} / 5.0</span>
+          <span className="font-mono font-bold text-amber-400">
+            {item.rating} / 5.0
+          </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">Unavailable</span>
+          <span className="text-slate-500 italic text-[11px]">
+            Unavailable
+          </span>
         ),
     },
     {
@@ -107,19 +126,22 @@ export const SuppliersView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) =>
-        item.on_time_delivery_rate !== undefined && item.on_time_delivery_rate !== null ? (
+        item.on_time_delivery_rate !== undefined &&
+          item.on_time_delivery_rate !== null ? (
           <span
             className={`font-mono font-medium ${item.on_time_delivery_rate >= 90
-                ? 'text-emerald-400'
-                : item.on_time_delivery_rate >= 80
-                  ? 'text-amber-400'
-                  : 'text-red-400'
+              ? 'text-emerald-400'
+              : item.on_time_delivery_rate >= 80
+                ? 'text-amber-400'
+                : 'text-red-400'
               }`}
           >
             {item.on_time_delivery_rate}%
           </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">Unavailable</span>
+          <span className="text-slate-500 italic text-[11px]">
+            Unavailable
+          </span>
         ),
     },
     {
@@ -128,10 +150,15 @@ export const SuppliersView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) =>
-        item.quality_score !== undefined && item.quality_score !== null ? (
-          <span className="font-mono text-slate-200">{item.quality_score}%</span>
+        item.quality_score !== undefined &&
+          item.quality_score !== null ? (
+          <span className="font-mono text-slate-200">
+            {item.quality_score}%
+          </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">Unavailable</span>
+          <span className="text-slate-500 italic text-[11px]">
+            Unavailable
+          </span>
         ),
     },
     {
@@ -140,17 +167,24 @@ export const SuppliersView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) =>
-        item.esg_compliance_score !== undefined && item.esg_compliance_score !== null ? (
-          <span className="font-mono text-emerald-400">{item.esg_compliance_score}/100</span>
+        item.esg_compliance_score !== undefined &&
+          item.esg_compliance_score !== null ? (
+          <span className="font-mono text-emerald-400">
+            {item.esg_compliance_score}/100
+          </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">Unavailable</span>
+          <span className="text-slate-500 italic text-[11px]">
+            Unavailable
+          </span>
         ),
     },
     {
       key: 'status',
       header: 'Status',
       sortable: true,
-      render: (item) => <StatusBadge status={item.status} type="supplier" />,
+      render: (item) => (
+        <StatusBadge status={item.status} type="supplier" />
+      ),
     },
   ];
 
@@ -167,8 +201,8 @@ export const SuppliersView: React.FC = () => {
                 setSelectedTier(tier);
               }}
               className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${selectedTier === tier
-                  ? 'bg-amber-500/20 text-amber-400'
-                  : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-amber-500/20 text-amber-400'
+                : 'text-slate-400 hover:text-slate-200'
                 }`}
             >
               {tier === 'all' ? 'All Tiers' : tier}
@@ -177,21 +211,23 @@ export const SuppliersView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-lg">
-          {['all', 'preferred', 'approved', 'under_review', 'inactive'].map((st) => (
-            <button
-              key={st}
-              onClick={() => {
-                setIsLoading(true);
-                setSelectedStatus(st);
-              }}
-              className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${selectedStatus === st
+          {['all', 'preferred', 'approved', 'under_review', 'inactive'].map(
+            (st) => (
+              <button
+                key={st}
+                onClick={() => {
+                  setIsLoading(true);
+                  setSelectedStatus(st);
+                }}
+                className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${selectedStatus === st
                   ? 'bg-amber-500/20 text-amber-400'
                   : 'text-slate-400 hover:text-slate-200'
-                }`}
-            >
-              {st === 'all' ? 'All Statuses' : st.replace('_', ' ')}
-            </button>
-          ))}
+                  }`}
+              >
+                {st === 'all' ? 'All Statuses' : st.replace('_', ' ')}
+              </button>
+            )
+          )}
         </div>
       </div>
 

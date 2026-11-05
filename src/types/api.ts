@@ -1,33 +1,56 @@
-// API & Domain Entity Types for ECCO Shoes Raw Material Forecasting & Procurement Optimization
-//
-// NOTE: All domain types below represent CANDIDATE CONTRACTS derived from footwear domain requirements.
-// Because the actual PostgreSQL database schema has not yet been provisioned in this repository,
-// all entity fields are marked as Candidate / Unverified until verified against a running FastAPI backend.
-
+﻿
 /**
- * Centralized registry of all candidate API endpoints.
- * Markings: Candidate Contract (Awaiting FastAPI & PostgreSQL implementation)
+ * ECCO Shoes — Raw Material Forecasting & Procurement Optimization
+ *
+ * API types and endpoint registry.
+ *
+ * Implemented endpoints must match backend/main.py.
+ * Candidate endpoints are reserved for future backend functionality.
  */
+
 export const API_ENDPOINTS = {
-  HEALTH: '/api/health',
-  DASHBOARD: '/api/dashboard',
+  // ============================================================
+  // IMPLEMENTED FASTAPI ENDPOINTS
+  // ============================================================
+
+  HEALTH: '/api/v1/health',
+  DASHBOARD: '/api/dashboard/summary',
+  SKUS: '/api/skus',
+  SUPPLIERS: '/api/suppliers',
+  PURCHASES: '/api/purchases',
+  DEMAND: '/api/demand',
+
+  // ============================================================
+  // CANDIDATE ENDPOINTS
+  // Do not call these until they are implemented in FastAPI.
+  // ============================================================
+
   COMMODITIES: '/api/commodities',
   COMMODITY_BY_ID: (id: string | number) => `/api/commodities/${id}`,
-  COMMODITY_PRICES: (id: string | number) => `/api/commodities/${id}/prices`,
+  COMMODITY_PRICES: (id: string | number) =>
+    `/api/commodities/${id}/prices`,
   COMMODITY_MARKET_INDICATORS: '/api/commodities/market-indicators',
-  SKUS: '/api/skus',
+
   SKU_BY_ID: (id: string | number) => `/api/skus/${id}`,
   SKU_COMMODITIES: (id: string | number) => `/api/skus/${id}/commodities`,
-  SUPPLIERS: '/api/suppliers',
+
   SUPPLIER_BY_ID: (id: string | number) => `/api/suppliers/${id}`,
-  PURCHASES: '/api/purchases',
+
   PURCHASE_BY_ID: (id: string | number) => `/api/purchases/${id}`,
+
   FORECASTS: '/api/forecasts',
   FORECAST_BY_ID: (id: string | number) => `/api/forecasts/${id}`,
+
   RECOMMENDATIONS: '/api/recommendations',
-  RECOMMENDATION_BY_ID: (id: string | number) => `/api/recommendations/${id}`,
-  RECOMMENDATION_STATUS: (id: string | number) => `/api/recommendations/${id}/status`,
+  RECOMMENDATION_BY_ID: (id: string | number) =>
+    `/api/recommendations/${id}`,
+  RECOMMENDATION_STATUS: (id: string | number) =>
+    `/api/recommendations/${id}/status`,
 } as const;
+
+// ============================================================
+// API ERROR TYPES
+// ============================================================
 
 export type ApiErrorKind =
   | 'network_failure'
@@ -62,18 +85,46 @@ export interface ApiError {
   details?: unknown;
 }
 
+// ============================================================
+// HEALTH CHECK
+// ============================================================
+
 export interface HealthStatus {
-  status: 'healthy' | 'degraded' | 'offline';
-  database: 'connected' | 'disconnected' | 'unknown';
-  service: string;
+  status: 'healthy' | 'degraded' | 'offline' | string;
+  database: {
+    connected: boolean;
+    dialect: string;
+    pool_active: number;
+    pool_idle: number;
+  };
+  scheduler: {
+    active: boolean;
+    active_workers: number;
+  };
   version?: string;
   timestamp?: string;
 }
 
-/**
- * Raw Material / Commodity entity (e.g., Calfskin, Rubber, Polymer, Eyelets)
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// DASHBOARD
+// ============================================================
+
+export interface DashboardSummary {
+  total_commodities?: number | null;
+  total_skus?: number | null;
+  total_suppliers?: number | null;
+  total_active_pos?: number | null;
+  pending_recommendations_count?: number | null;
+  high_risk_commodities_count?: number | null;
+  recent_market_alerts?: MarketIndicator[] | null;
+  health?: HealthStatus | null;
+}
+
+// ============================================================
+// COMMODITIES / RAW MATERIALS
+// Candidate model until a commodities endpoint is implemented.
+// ============================================================
+
 export interface Commodity {
   id: string | number;
   code: string;
@@ -87,10 +138,10 @@ export interface Commodity {
   updated_at?: string | null;
 }
 
-/**
- * Historical price point for raw materials
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// COMMODITY PRICE HISTORY
+// ============================================================
+
 export interface CommodityPriceHistory {
   id: string | number;
   commodity_id: string | number;
@@ -100,10 +151,10 @@ export interface CommodityPriceHistory {
   currency?: string | null;
 }
 
-/**
- * External or macroeconomic market risk indicators
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// MARKET RISK INDICATORS
+// ============================================================
+
 export interface MarketIndicator {
   id: string | number;
   name: string;
@@ -115,10 +166,10 @@ export interface MarketIndicator {
   recorded_at: string;
 }
 
-/**
- * Finished Shoe Style / Stock Keeping Unit (e.g., ECCO Soft 7)
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// SKU CATALOG
+// ============================================================
+
 export interface SKU {
   id: string | number;
   sku_code: string;
@@ -132,10 +183,10 @@ export interface SKU {
   created_at?: string | null;
 }
 
-/**
- * Bill of Materials (BOM) linking a finished Shoe SKU to required Commodities
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// SKU BILL OF MATERIALS
+// ============================================================
+
 export interface SKUCommodityMapping {
   id: string | number;
   sku_id: string | number;
@@ -146,10 +197,10 @@ export interface SKUCommodityMapping {
   unit: string;
 }
 
-/**
- * Global Tannery / Material Supplier
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// SUPPLIERS
+// ============================================================
+
 export interface Supplier {
   id: string | number;
   code: string;
@@ -158,37 +209,85 @@ export interface Supplier {
   tier: 'Tier 1' | 'Tier 2' | 'Tier 3' | string;
   rating?: number | null;
   on_time_delivery_rate?: number | null;
+  avg_lead_time_days?: number | null;
   quality_score?: number | null;
   esg_compliance_score?: number | null;
-  status: 'preferred' | 'approved' | 'under_review' | 'inactive' | string;
+  status:
+  | 'preferred'
+  | 'approved'
+  | 'under_review'
+  | 'inactive'
+  | string;
   contact_email?: string | null;
 }
 
-/**
- * Procurement Purchase Order
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// PURCHASE RECORDS
+//
+// Backend endpoint: GET /api/purchases
+//
+// These are historical purchase transactions from PostgreSQL,
+// not active purchase orders.
+//
+// HPO references are generated by the backend for display.
+// They are not original purchase order numbers.
+//
+// Expected delivery dates and workflow statuses are not
+// available in the historical purchase dataset.
+// ============================================================
+
 export interface PurchaseOrder {
   id: string | number;
+
+  // Generated historical reference, e.g. HPO-000240.
   po_number: string;
+
   supplier_id: string | number;
   supplier_name?: string | null;
+
+  // The backend maps SKU information into these fields.
   commodity_id?: string | number | null;
   commodity_name?: string | null;
+
   quantity: number;
   unit: string;
+
   unit_price: number;
   total_amount: number;
   currency: string;
+
+  // Original historical purchase date.
   order_date: string;
+
+  // Not available in the historical dataset.
   expected_delivery_date?: string | null;
-  status: 'draft' | 'pending_approval' | 'ordered' | 'in_transit' | 'delivered' | 'cancelled' | string;
+
+  // Historical transactions do not have active PO workflow states.
+  status: 'historical';
 }
 
-/**
- * Individual point within a time-series forecast projection
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// DEMAND DATA
+// The exact fields should be verified against /api/demand.
+// ============================================================
+
+export interface DemandRecord {
+  id?: string | number;
+  sku_id?: string | number | null;
+  sku_code?: string | null;
+  date?: string | null;
+  demand?: number | null;
+  quantity?: number | null;
+  actual_demand?: number | null;
+  forecast_demand?: number | null;
+  [key: string]: unknown;
+}
+
+// ============================================================
+// FORECASTS
+// Candidate types until a forecasting endpoint is implemented.
+// ============================================================
+
 export interface ForecastPoint {
   date: string;
   predicted_value: number;
@@ -197,10 +296,6 @@ export interface ForecastPoint {
   actual_value?: number | null;
 }
 
-/**
- * Machine learning or statistical forecast run
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
 export interface Forecast {
   id: string | number;
   model_name: string;
@@ -215,34 +310,31 @@ export interface Forecast {
   points?: ForecastPoint[];
 }
 
-/**
- * Optimization recommendation generated by procurement algorithms
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
+// ============================================================
+// PROCUREMENT RECOMMENDATIONS
+// Candidate types until a recommendations endpoint is implemented.
+// ============================================================
+
 export interface Recommendation {
   id: string | number;
-  recommendation_type: 'bulk_order' | 'dual_sourcing' | 'buffer_stock' | 'price_hedge' | 'supplier_shift' | string;
+  recommendation_type:
+  | 'bulk_order'
+  | 'dual_sourcing'
+  | 'buffer_stock'
+  | 'price_hedge'
+  | 'supplier_shift'
+  | string;
   priority: 'critical' | 'high' | 'medium' | 'low' | string;
   target_type: 'commodity' | 'sku' | 'supplier' | string;
   target_name: string;
   title: string;
   description: string;
   expected_cost_impact?: number | null;
-  status: 'pending' | 'approved' | 'rejected' | 'applied' | string;
+  status:
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'applied'
+  | string;
   created_at: string;
-}
-
-/**
- * Aggregated dashboard metrics response
- * Status: Candidate Schema (Unverified against PostgreSQL)
- */
-export interface DashboardSummary {
-  total_commodities?: number | null;
-  total_skus?: number | null;
-  total_suppliers?: number | null;
-  total_active_pos?: number | null;
-  pending_recommendations_count?: number | null;
-  high_risk_commodities_count?: number | null;
-  recent_market_alerts?: MarketIndicator[] | null;
-  health?: HealthStatus | null;
 }

@@ -1,28 +1,44 @@
+
 import { apiClient } from './api-client';
 import {
   API_ENDPOINTS,
   type Supplier,
-  type PaginatedResponse,
 } from '../types/api';
+
+interface SupplierQuery {
+  status?: string;
+  tier?: string;
+  page?: number;
+  limit?: number;
+}
 
 export const supplierService = {
   getSuppliers: async (
-    params?: { status?: string; tier?: string; page?: number; limit?: number },
+    params?: SupplierQuery,
     signal?: AbortSignal
-  ): Promise<PaginatedResponse<Supplier> | Supplier[]> => {
+  ): Promise<Supplier[]> => {
     const query = new URLSearchParams();
-    if (params?.status) query.append('status', params.status);
-    if (params?.tier) query.append('tier', params.tier);
-    if (params?.page) query.append('page', params.page.toString());
-    if (params?.limit) query.append('limit', params.limit.toString());
-    const queryString = query.toString() ? `?${query.toString()}` : '';
-    return apiClient.get<PaginatedResponse<Supplier> | Supplier[]>(
-      `${API_ENDPOINTS.SUPPLIERS}${queryString}`,
-      { signal }
-    );
-  },
 
-  getSupplierById: async (id: string | number, signal?: AbortSignal): Promise<Supplier> => {
-    return apiClient.get<Supplier>(API_ENDPOINTS.SUPPLIER_BY_ID(id), { signal });
+    if (params?.status && params.status !== 'all') {
+      query.set('status', params.status);
+    }
+
+    if (params?.tier && params.tier !== 'all') {
+      query.set('tier', params.tier);
+    }
+
+    if (params?.page) {
+      query.set('page', String(params.page));
+    }
+
+    if (params?.limit) {
+      query.set('limit', String(params.limit));
+    }
+
+    const queryString = query.toString();
+    const url = `${API_ENDPOINTS.SUPPLIERS}${queryString ? `?${queryString}` : ''
+      }`;
+
+    return apiClient.get<Supplier[]>(url, { signal });
   },
 };

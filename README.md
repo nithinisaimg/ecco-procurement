@@ -1,195 +1,388 @@
-# ECCO Shoes — Raw Material Forecasting & Procurement Optimization Frontend
+ECCO Procurement Intelligence
 
-Enterprise frontend architecture for the **ECCO Shoes Raw Material Forecasting & Procurement Optimization** platform. Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **React Router v7**, **Lucide Icons**, and **Recharts**.
+Raw Material Forecasting & Procurement Optimization
 
----
+A full-stack procurement intelligence platform developed for the ECCO Shoes internship project. The application brings together historical procurement analytics, supplier performance, SKU analysis, forecasting metrics, data pipeline management, and data quality monitoring.
 
-## 1. Architecture Overview
+1. Project Overview
 
-This frontend acts as an intelligent procurement action center for footwear supply chain managers, buyers, and inventory analysts. It models the core footwear manufacturing lifecycle: tracking leather hides, calfskin, synthetic polymers, and textiles through Bill of Materials (BOM) mappings to finished shoe models (e.g. ECCO Soft 7, Biom), evaluating global tannery suppliers, tracking purchase orders, visualizing ML forecasting projections, and executing optimization actions.
+ECCO Procurement Intelligence is designed to support procurement analysis and decision-making through a unified web application.
 
-```text
-[ React 19 + TypeScript + Tailwind CSS ]  (Default Port: 5173)
+The platform combines a React-based frontend, a Python FastAPI backend, and a PostgreSQL database.
+
+The application provides visibility into historical procurement performance, supplier information, purchase records, SKU-level demand and purchase gaps, forecasting metrics, recommendations, and ETL diagnostics.
+
+Data scope: The procurement analysis covers historical data from January 2020 through December 2024. The application should not be interpreted as a live inventory, purchasing, or order-management system.
+
+2. Technology Stack
+
+Layer
+
+Technologies
+
+Frontend
+
+React 19, TypeScript, Vite
+
+Styling
+
+Tailwind CSS v4
+
+Routing
+
+React Router v7
+
+Visualization
+
+Recharts
+
+Icons
+
+Lucide Icons
+
+Backend
+
+Python, FastAPI
+
+Data validation
+
+Pydantic
+
+ORM
+
+SQLAlchemy
+
+Database
+
+PostgreSQL
+
+Database driver
+
+Psycopg 3
+
+Version control
+
+Git, GitHub
+
+3. Architecture
+
+┌─────────────────────────────────────┐
+│       React + TypeScript            │
+│       Vite + Tailwind CSS           │
+│       Frontend : 5173               │
+└──────────────────┬──────────────────┘
                    │
-                   ▼ HTTP / JSON (Fetch API Client)
-        [ Python FastAPI Backend ]       (Default Port: 8000)
+                   │ HTTP / JSON
+                   ▼
+┌─────────────────────────────────────┐
+│          Python FastAPI             │
+│          Backend : 8000             │
+│                                     │
+│  Procurement APIs                   │
+│  ETL Pipeline APIs                  │
+│  Data Quality APIs                  │
+│  Analytics APIs                     │
+└──────────────────┬──────────────────┘
                    │
-                   ▼ SQLAlchemy / asyncpg
-        [ PostgreSQL Database ]          (Default Port: 5432)
-```
+                   │ SQLAlchemy / Psycopg
+                   ▼
+┌─────────────────────────────────────┐
+│          PostgreSQL                 │
+│          Database : 5432            │
+│                                     │
+│  Procurement Data                   │
+│  Supplier Data                      │
+│  SKU Data                           │
+│  Pipeline Metadata                  │
+│  Audit and Validation Records       │
+└─────────────────────────────────────┘
 
-> **Strict Data Integrity Policy**: This application contains **zero mock data, zero fake users, and zero fabricated business numbers**. When the backend is offline or the database is unpopulated, explicit, styled empty, unconfigured, or offline states are displayed with detailed diagnostics. Missing metrics are presented as "Unavailable" rather than zero.
+4. Main Application Modules
 
----
+Dashboard
 
-## 2. Directory Structure
+Procurement overview and key metrics.
 
-The project adheres strictly to a domain-driven, modular frontend architecture:
+Historical procurement insights.
 
-```text
-src/
-├── main.tsx                   # Application bootstrap
-├── index.css                  # Tailwind v4 directives & Scandinavian dark theme tokens
-├── app/
-│   ├── App.tsx                # Root App component with RouterProvider
-│   └── router.tsx             # Centralized route definitions
-├── components/
-│   ├── layout/
-│   │   └── MainLayout.tsx     # Shell layout (Sidebar + Header + Page container)
-│   ├── navigation/
-│   │   ├── Sidebar.tsx        # Navigation sidebar with real-time FastAPI ping
-│   │   └── Header.tsx         # Contextual header with backend URL & Swagger docs link
-│   ├── data-display/
-│   │   ├── MetricCard.tsx     # KPI summary card with trend indicator & unavailable states
-│   │   ├── DataTable.tsx      # Reusable table with search, sort, pagination, and empty states
-│   │   └── StatusBadge.tsx    # Styled badges for risk, PO statuses, and supplier tiers
-│   └── feedback/
-│       ├── LoadingSpinner.tsx # Pulsing loading indicator
-│       ├── EmptyState.tsx     # Formatted empty/offline/unconfigured state
-│       └── ErrorBanner.tsx    # Network & API error telemetry with troubleshooting tips
-├── features/
-│   ├── dashboard/
-│   │   └── DashboardView.tsx  # Executive overview & market alerts
-│   ├── commodities/
-│   │   └── CommoditiesView.tsx# Raw materials & price history inspection
-│   ├── skus/
-│   │   └── SkusView.tsx       # Shoe style catalog & Bill of Materials (BOM) modal
-│   ├── suppliers/
-│   │   └── SuppliersView.tsx  # Global tanneries, ESG ratings, and performance
-│   ├── purchases/
-│   │   └── PurchasesView.tsx  # Purchase orders and procurement tracking
-│   ├── forecasts/
-│   │   └── ForecastsView.tsx  # ML forecast executions & Recharts area visualization
-│   ├── recommendations/
-│   │   └── RecommendationsView.tsx # Algorithmic procurement action center with in-flight guards
-│   └── diagnostics/
-│       └── DiagnosticsView.tsx# Live FastAPI contract tester & schema inspector
-├── services/
-│   ├── api-client.ts          # Centralized Fetch API client with timeout, abort & error handling
-│   ├── health-service.ts      # Health check endpoint service
-│   ├── dashboard-service.ts   # Dashboard summary endpoint service
-│   ├── commodity-service.ts   # Commodities and price history service
-│   ├── sku-service.ts         # SKU catalog and BOM mappings service
-│   ├── supplier-service.ts    # Supplier directory and performance service
-│   ├── purchase-service.ts    # Purchase orders service
-│   ├── forecast-service.ts    # Forecasting models and points service
-│   └── recommendation-service.ts # Recommendations and status mutation service
-└── types/
-    └── api.ts                 # TypeScript interfaces, API_ENDPOINTS registry & error models
-```
+Summary of supplier and SKU performance.
 
----
+Suppliers
 
-## 3. Application Routes
+Supplier information and performance analysis.
 
-| Path | View Component | Description |
-| :--- | :--- | :--- |
-| `/` | `DashboardView` | Executive KPI cards, real-time FastAPI health, market alerts, trajectory placeholder |
-| `/commodities` | `CommoditiesView` | Raw materials inventory, category filters, and price history drawer |
-| `/skus` | `SkusView` | Shoe model catalog, inventory levels, and Bill of Materials (BOM) modal |
-| `/suppliers` | `SuppliersView` | Tanneries directory, supply tiers, ratings, and ESG scores |
-| `/purchases` | `PurchasesView` | Purchase order tracking, quantities, unit prices, and fulfillment status |
-| `/forecasts` | `ForecastsView` | Model runs (ARIMA/LSTM), error metrics, and Recharts area plot |
-| `/recommendations` | `RecommendationsView` | Procurement advice, bulk purchase tips, and approve/reject workflows |
-| `/diagnostics` | `DiagnosticsView` | Interactive FastAPI test suite with latency monitoring & JSON inspection |
+Historical supplier metrics.
 
----
+Supplier-related procurement insights.
 
-## 4. API Compatibility & Implementation Checklist
+SKUs
 
-All candidate endpoints are derived from footwear procurement domain specifications.
+SKU-level historical demand and purchase analysis.
 
-| # | Endpoint | Method | Expected Response Schema | Status |
-| :- | :--- | :--- | :--- | :--- |
-| 1 | `/api/health` | `GET` | `HealthStatus` (`{ status, database, service }`) | Defined API contract awaiting backend implementation |
-| 2 | `/api/dashboard` | `GET` | `DashboardSummary` | Defined API contract awaiting backend implementation |
-| 3 | `/api/commodities` | `GET` | `PaginatedResponse<Commodity>` or `Commodity[]` | Defined API contract awaiting backend implementation |
-| 4 | `/api/commodities/{id}` | `GET` | `Commodity` | Defined API contract awaiting backend implementation |
-| 5 | `/api/commodities/{id}/prices` | `GET` | `CommodityPriceHistory[]` | Defined API contract awaiting backend implementation |
-| 6 | `/api/commodities/market-indicators` | `GET` | `MarketIndicator[]` | Defined API contract awaiting backend implementation |
-| 7 | `/api/skus` | `GET` | `PaginatedResponse<SKU>` or `SKU[]` | Defined API contract awaiting backend implementation |
-| 8 | `/api/skus/{id}` | `GET` | `SKU` | Defined API contract awaiting backend implementation |
-| 9 | `/api/skus/{id}/commodities` | `GET` | `SKUCommodityMapping[]` (BOM) | Defined API contract awaiting backend implementation |
-| 10 | `/api/suppliers` | `GET` | `PaginatedResponse<Supplier>` or `Supplier[]` | Defined API contract awaiting backend implementation |
-| 11 | `/api/suppliers/{id}` | `GET` | `Supplier` | Defined API contract awaiting backend implementation |
-| 12 | `/api/purchases` | `GET` | `PaginatedResponse<PurchaseOrder>` or `PurchaseOrder[]` | Defined API contract awaiting backend implementation |
-| 13 | `/api/purchases/{id}` | `GET` | `PurchaseOrder` | Defined API contract awaiting backend implementation |
-| 14 | `/api/forecasts` | `GET` | `PaginatedResponse<Forecast>` or `Forecast[]` | Defined API contract awaiting backend implementation |
-| 15 | `/api/forecasts/{id}` | `GET` | `Forecast` | Defined API contract awaiting backend implementation |
-| 16 | `/api/recommendations` | `GET` | `PaginatedResponse<Recommendation>` or `Recommendation[]` | Defined API contract awaiting backend implementation |
-| 17 | `/api/recommendations/{id}/status` | `PUT` | `Recommendation` | Defined API contract awaiting backend implementation |
+Procurement quantity differences.
 
----
+Forecasting metrics associated with individual SKUs.
 
-## 5. Implementation Status Breakdown
+Purchases
 
-### Implemented and Locally Verified
-- [x] Full Scandinavian minimalist enterprise design system with responsive collapsible sidebar and contextual header.
-- [x] Complete domain-driven routing and navigation across all 8 views.
-- [x] Centralized Fetch API client (`src/services/api-client.ts`) with timeout handling, caller `AbortSignal` merging, distinct error kinds (`network_failure`, `endpoint_unavailable`, `server_error`, `invalid_response`, `aborted`, `timeout`), and security check preventing database connection string leakage.
-- [x] Strongly typed service modules and entity interfaces for all domain models in `src/types/api.ts`.
-- [x] Strict data integrity enforcement: NO mock records, NO fabricated chart points, authentic empty/unavailable states.
-- [x] Reusable `DataTable` with multi-field search, multi-type sorting (numbers, dates, strings), pagination, and stable React keys.
-- [x] Live API Diagnostics suite (`/diagnostics`) with latency monitoring and JSON payload inspection.
-- [x] Clean production build (`npm run build`) passing TypeScript compilation and Vite bundling with 0 errors.
-- [x] Clean linter check (`npm run lint`) with 0 errors and 0 warnings.
+Historical purchase records.
 
-### Implemented but Not Connected to the Backend
-- [ ] Live PostgreSQL metric aggregation on `/api/dashboard`.
-- [ ] Commodity inventory and price history rows on `/api/commodities`.
-- [ ] Finished shoe model catalog and Bill of Materials on `/api/skus`.
-- [ ] Supplier ratings, on-time delivery rates, and ESG compliance scores on `/api/suppliers`.
-- [ ] Active purchase orders on `/api/purchases`.
-- [ ] Statistical and ML forecast trajectories with confidence intervals on `/api/forecasts`.
-- [ ] Algorithmic procurement recommendations and mutation actions on `/api/recommendations`.
+Procurement transaction analysis.
 
-### Defined API Contract Awaiting Backend Implementation
-- [ ] All 17 candidate endpoints listed in Section 4.
-- [ ] Standardized health response `{ status: 'healthy', database: 'connected' | 'disconnected', service: 'FastAPI' }`.
+Forecasting
 
-### Blocked by Missing Schema or Backend Infrastructure
-- [ ] PostgreSQL / SQLite database file or migrations containing footwear domain tables (`commodities`, `skus`, `suppliers`, `purchases`, `forecasts`, `recommendations`, `sku_commodity_mappings`).
-- [ ] Running FastAPI server instance listening on `http://localhost:8000` with CORS configured for `http://localhost:5173`.
+Forecast model performance comparison.
 
----
+Historical forecasting accuracy metrics.
 
-## 6. Setup & Running Instructions
+SKU-level forecasting evaluation.
 
-### Prerequisites
-- Node.js >= 18.x (tested on v22.x)
-- npm >= 9.x (tested on v10.x)
+Recommendations
 
-### Installation
-```bash
-# Clone or navigate to the project directory
-cd ecco_1
+Historical procurement gap-risk analysis.
 
-# Install dependencies
-npm install
-```
+Decision-support recommendations for procurement review.
 
-### Environment Configuration
-```bash
-# Copy template to active environment file
-cp .env.example .env
-```
-Ensure `VITE_API_BASE_URL` points to your running FastAPI instance:
-```env
+API Diagnostics
+
+Backend connectivity checks.
+
+API endpoint availability.
+
+Pipeline, data source, and destination monitoring.
+
+Data quality rules and validation records.
+
+Audit log visibility.
+
+5. Project Structure
+
+ecco-procurement/
+│
+├── backend/
+│   ├── main.py
+│   ├── database.py
+│   ├── commodities_api.py
+│   ├── procurement_analytics.py
+│   └── requirements.txt
+│
+├── src/
+│   ├── components/
+│   │   └── navigation/
+│   ├── features/
+│   │   ├── dashboard/
+│   │   ├── diagnostics/
+│   │   ├── forecasts/
+│   │   ├── purchases/
+│   │   ├── recommendations/
+│   │   ├── skus/
+│   │   └── suppliers/
+│   ├── services/
+│   ├── types/
+│   ├── app/
+│   └── main.tsx
+│
+├── public/
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── README.md
+
+6. Prerequisites
+
+Install the following before running the project:
+
+Node.js and npm
+
+Python 3.10 or later
+
+PostgreSQL
+
+Git
+
+A PostgreSQL database named ecco_procurement is expected.
+
+Database note: The application code includes SQLAlchemy models for the ETL tables. The procurement tables and their historical data must also be provisioned in PostgreSQL. The repository does not include the local database file or a complete historical database export.
+
+7. Installation and Setup
+
+Step 1: Clone the repository
+
+git clone https://github.com/nithinisaimg/ecco-procurement-Copy.git
+cd ecco-procurement-Copy
+
+Step 2: Configure the frontend
+
+Create a local .env file using .env.example as a reference.
+
 VITE_API_BASE_URL=http://localhost:8000
-```
-> **Security Notice**: Never put database connection strings or server secrets in `.env`. The frontend must communicate exclusively with FastAPI via HTTP REST.
 
-### Run Development Server
-```bash
+Install dependencies:
+
+npm install
+
+Step 3: Configure the backend
+
+Navigate to the backend directory:
+
+cd backend
+
+Create a Python virtual environment:
+
+python -m venv .venv
+
+Activate it on Windows:
+
+.venv\Scripts\Activate.ps1
+
+Install backend dependencies:
+
+python -m pip install -r requirements.txt
+
+Step 4: Configure PostgreSQL
+
+Set the database credentials through environment variables.
+
+For Windows PowerShell:
+
+$env:DB_USER = "postgres"
+$env:DB_PASSWORD = "YOUR_DATABASE_PASSWORD"
+$env:DB_HOST = "localhost"
+$env:DB_PORT = "5432"
+$env:DB_NAME = "ecco_procurement"
+
+Alternatively, configure a DATABASE_URL environment variable.
+
+Never commit database passwords or credentials to version control.
+
+Step 5: Start the backend
+
+From the backend directory:
+
+python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+
+Backend URL:
+
+http://127.0.0.1:8000
+
+Interactive API documentation:
+
+http://127.0.0.1:8000/docs
+
+Step 6: Start the frontend
+
+Open another terminal at the project root:
+
 npm run dev
-# The application will start at http://localhost:5173
-```
 
-### Production Build & Linting
-```bash
-# Type check and production build
+Frontend URL:
+
+http://localhost:5173
+
+8. API Overview
+
+The backend exposes REST endpoints covering the following areas:
+
+Area
+
+Example endpoints
+
+Health
+
+/api/v1/health
+
+Procurement
+
+/api/v1/procurement/overview
+
+Pipeline management
+
+/api/v1/pipelines
+
+Pipeline execution
+
+/api/v1/pipelines/{id}/execute
+
+Pipeline runs
+
+/api/v1/pipeline-runs
+
+Data sources
+
+/api/v1/sources
+
+Data destinations
+
+/api/v1/destinations
+
+Data quality rules
+
+/api/v1/data-quality/rules
+
+Data quality validations
+
+/api/v1/data-quality/validations
+
+Audit logs
+
+/api/v1/logs/audit
+
+Commodities
+
+/api/commodities
+
+For the complete endpoint definitions and request schemas, refer to the interactive FastAPI documentation at /docs.
+
+9. Build and Verification
+
+Frontend production build
+
 npm run build
 
-# Code linting
-npm run lint
-```
+Backend syntax verification
+
+python -m compileall -q main.py database.py commodities_api.py procurement_analytics.py
+
+Database connection verification
+
+python -c "import database; print(database.check_database_connection())"
+
+10. Data Scope and Limitations
+
+Procurement analysis is based on historical data covering January 2020–December 2024.
+
+Forecasting pages present historical model performance and evaluation metrics; they should not be interpreted as guaranteed future forecasts.
+
+Recommendations are analytical decision-support outputs, not automatic purchase approvals.
+
+Supplier and SKU fields unavailable in the underlying dataset may be displayed as unclassified or unavailable.
+
+Pipeline metadata tables may initially be empty until pipelines and validation records are configured.
+
+A successful backend connection does not imply that all historical procurement data has been loaded.
+
+Live supplier inventory, order execution, and real-time purchasing functionality are not claimed by this project.
+
+11. Security and Configuration
+
+Environment files containing credentials are excluded through .gitignore.
+
+.env.example contains frontend configuration guidance only.
+
+Database credentials must be provided through local environment variables.
+
+Local database files, Python caches, and backup files are excluded from version control.
+
+12. Project Objective
+
+The objective of ECCO Procurement Intelligence is to demonstrate how historical procurement data, forecasting evaluation, supplier analysis, and data engineering workflows can be brought together into a unified application.
+
+The project combines frontend development, REST API integration, relational database management, procurement analytics, and data quality monitoring.
+
+Project: ECCO Procurement Intelligence
+Domain: Data Engineering / Procurement Analytics
+Frontend: React + TypeScript
+Backend: Python + FastAPI
+Database: PostgreSQL
+Repository: ecco-procurement-Copy

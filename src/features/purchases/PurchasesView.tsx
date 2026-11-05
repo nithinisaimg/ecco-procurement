@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { purchaseService } from '../../services/purchase-service';
@@ -13,17 +14,22 @@ export const PurchasesView: React.FC = () => {
 
   const fetchPurchases = useCallback(async (signal?: AbortSignal) => {
     try {
+      // Fetch historical purchases without applying operational
+      // status filters that are not available in the database.
       const res = await purchaseService.getPurchases(
-        {
-          status: selectedStatus === 'all' ? undefined : selectedStatus,
-        },
+        { page: 1, limit: 100 },
         signal
       );
-      const items = Array.isArray(res) ? res : res?.items || [];
+
+      const items: PurchaseOrder[] = Array.isArray(res)
+        ? (res as PurchaseOrder[])
+        : [];
+
       setPurchases(items);
       setError(null);
     } catch (err) {
       const apiErr = err as ApiError;
+
       if (apiErr?.kind !== 'aborted') {
         setError(apiErr);
         setPurchases(null);
@@ -31,7 +37,7 @@ export const PurchasesView: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedStatus]);
+  }, []);
 
   const handleManualRefresh = useCallback(() => {
     setIsLoading(true);
@@ -41,26 +47,35 @@ export const PurchasesView: React.FC = () => {
   useEffect(() => {
     const controller = new AbortController();
 
-    // Defer execution to avoid synchronous cascading re-render in effect body
     Promise.resolve().then(() => {
       fetchPurchases(controller.signal);
     });
 
     const handleExternalRefresh = () => handleManualRefresh();
+
     window.addEventListener('ecco:refresh-data', handleExternalRefresh);
+
     return () => {
       controller.abort();
       window.removeEventListener('ecco:refresh-data', handleExternalRefresh);
     };
   }, [fetchPurchases, handleManualRefresh]);
 
+  // Historical records are not assigned operational PO statuses.
+  const filteredPurchases = (purchases || []).filter((purchase) => {
+    if (selectedStatus === 'all') return true;
+    return purchase.status === selectedStatus;
+  });
+
   const columns: Column<PurchaseOrder>[] = [
     {
       key: 'po_number',
-      header: 'PO Number',
+      header: 'Purchase Reference',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-medium text-amber-400">{item.po_number}</span>
+        <span className="font-mono font-medium text-amber-400">
+          {item.po_number}
+        </span>
       ),
     },
     {
@@ -101,40 +116,53 @@ export const PurchasesView: React.FC = () => {
       align: 'right',
       render: (item) => (
         <span className="font-mono text-slate-300">
-          {item.currency || '$'}{Number(item.unit_price || 0).toFixed(2)}
+          {item.currency || 'EUR'}{' '}
+          {Number(item.unit_price || 0).toFixed(2)}
         </span>
       ),
     },
     {
       key: 'total_amount',
-      header: 'Total Order Value',
+      header: 'Total Purchase Value',
       sortable: true,
       align: 'right',
       render: (item) => (
         <span className="font-mono font-bold text-emerald-400">
-          {item.currency || '$'}{Number(item.total_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          {item.currency || 'EUR'}{' '}
+          {Number(item.total_amount || 0).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
         </span>
       ),
     },
     {
       key: 'order_date',
-      header: 'Order Date',
+      header: 'Purchase Date',
       sortable: true,
-      render: (item) => <span className="font-mono text-slate-400">{item.order_date}</span>,
+      render: (item) => (
+        <span className="font-mono text-slate-400">
+          {item.order_date || '—'}
+        </span>
+      ),
     },
     {
       key: 'expected_delivery_date',
       header: 'Expected Delivery',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-slate-400">{item.expected_delivery_date || '—'}</span>
+        <span className="font-mono text-slate-400">
+          {item.expected_delivery_date || '—'}
+        </span>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: 'Record Type',
       sortable: true,
-      render: (item) => <StatusBadge status={item.status} type="po" />,
+      render: (item) => (
+        <StatusBadge status={item.status} type="po" />
+      ),
     },
   ];
 
@@ -148,18 +176,28 @@ export const PurchasesView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Filter Tabs */}
+
+      {/* Historical Data Notice */}
+      <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3">
+        <p className="text-sm text-amber-400 font-medium">
+          Historical Procurement Records
+        </p>
+        <p className="text-xs text-slate-400 mt-1">
+          These records represent historical purchases from 2020–2024.
+          Live order statuses and expected delivery dates are not
+          available in the source database.
+        </p>
+      </div>
+
+      {/* Status Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {statusFilters.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => {
-              setIsLoading(true);
-              setSelectedStatus(tab.id);
-            }}
+            onClick={() => setSelectedStatus(tab.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${selectedStatus === tab.id
-                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+              : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
               }`}
           >
             {tab.label}
@@ -167,16 +205,25 @@ export const PurchasesView: React.FC = () => {
         ))}
       </div>
 
+      {/* Purchase Records Table */}
       <DataTable
         columns={columns as unknown as Column<Record<string, unknown>>[]}
-        data={purchases as unknown as Record<string, unknown>[] | null}
+        data={filteredPurchases as unknown as Record<string, unknown>[] | null}
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search by PO number or supplier name..."
+        searchPlaceholder="Search by reference or supplier name..."
         searchKey="po_number"
-        emptyTitle="No purchase orders found"
-        emptyDescription="No procurement order records have been found in the PostgreSQL database."
+        emptyTitle={
+          selectedStatus === 'all'
+            ? 'No purchase records found'
+            : `No ${statusFilters.find((tab) => tab.id === selectedStatus)?.label} records found`
+        }
+        emptyDescription={
+          selectedStatus === 'all'
+            ? 'No historical purchase records were found in the PostgreSQL database.'
+            : 'The historical dataset does not contain operational order statuses. Only historical purchase records are currently available.'
+        }
       />
     </div>
   );

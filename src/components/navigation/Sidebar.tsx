@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
@@ -22,26 +23,59 @@ interface SidebarProps {
   onToggleCollapse: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse }) => {
+const isHealthOk = (health: HealthStatus | null): boolean => {
+  return health?.status === 'ok' || health?.status === 'healthy';
+};
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  isCollapsed,
+  onToggleCollapse,
+}) => {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [isChecking, setIsChecking] = useState<boolean>(true);
 
   useEffect(() => {
     let isMounted = true;
+
     const check = async () => {
       try {
         setIsChecking(true);
+
         const res = await healthService.checkHealth();
-        if (isMounted) setHealth(res);
+
+        if (isMounted) {
+          setHealth(res);
+        }
       } catch {
-        if (isMounted) setHealth({ status: 'offline', database: 'unknown', service: 'FastAPI' });
+        if (isMounted) {
+          setHealth({
+            status: 'offline',
+            database: {
+  connected: false,
+  dialect: 'unknown',
+  pool_active: 0,
+  pool_idle: 0,
+},
+            scheduler: {
+              active: false,
+              active_workers: 0,
+            },
+
+          });
+        }
       } finally {
-        if (isMounted) setIsChecking(false);
+        if (isMounted) {
+          setIsChecking(false);
+        }
       }
     };
 
-    check();
-    const interval = setInterval(check, 30000); // 30s ping
+    void check();
+
+    const interval = setInterval(() => {
+      void check();
+    }, 30000);
+
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -59,14 +93,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
     { name: 'API Diagnostics', path: '/diagnostics', icon: Activity },
   ];
 
+  const backendHealthy = isHealthOk(health);
+
   return (
     <aside
       className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out bg-slate-950 border-r border-slate-800/80 flex flex-col justify-between ${
         isCollapsed ? 'w-20' : 'w-64'
       }`}
     >
-      {/* Top Branding Section */}
       <div>
+        {/* Top Branding Section */}
         <div
           className={`h-16 flex items-center border-b border-slate-800/80 transition-all ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
@@ -77,6 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
               onClick={onToggleCollapse}
               className="group relative flex items-center justify-center p-1 rounded-xl hover:bg-slate-900 transition-colors focus:outline-none"
               title="Expand sidebar"
+              aria-label="Expand sidebar"
             >
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold text-slate-950 text-lg shadow-md shrink-0 transition-transform group-hover:scale-105">
                 E
@@ -104,6 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
                 onClick={onToggleCollapse}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
                 title="Collapse sidebar"
+                aria-label="Collapse sidebar"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -115,13 +153,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
         <nav className="p-3 space-y-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
+
             return (
               <div key={item.path} className="relative group flex items-center">
                 <NavLink
                   to={item.path}
                   className={({ isActive }) =>
                     `flex items-center rounded-xl text-xs font-medium transition-all w-full ${
-                      isCollapsed ? 'justify-center p-3 h-11' : 'gap-3 px-3 py-2.5'
+                      isCollapsed
+                        ? 'justify-center p-3 h-11'
+                        : 'gap-3 px-3 py-2.5'
                     } ${
                       isActive
                         ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-sm'
@@ -130,10 +171,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
                   }
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  {!isCollapsed && <span className="truncate">{item.name}</span>}
+                  {!isCollapsed && (
+                    <span className="truncate">{item.name}</span>
+                  )}
                 </NavLink>
 
-                {/* Modern Flyout Tooltip to the right when Collapsed */}
+                {/* Tooltip when the sidebar is collapsed */}
                 {isCollapsed && (
                   <div className="pointer-events-none absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-medium shadow-xl opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap z-50">
                     <span>{item.name}</span>
@@ -146,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
         </nav>
       </div>
 
-      {/* Bottom Backend Status Footer */}
+      {/* Backend Status Footer */}
       <div className="p-3 border-t border-slate-800/80 bg-slate-950/60">
         {!isCollapsed ? (
           <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
@@ -155,40 +198,82 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
                 <Database className="w-3.5 h-3.5 text-amber-400" />
                 FastAPI Backend
               </span>
+
               <span
                 className={`w-2 h-2 rounded-full ${
                   isChecking
                     ? 'bg-amber-400 animate-ping'
-                    : health?.status === 'healthy'
-                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
-                    : 'bg-red-500'
+                    : backendHealthy
+                      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+                      : 'bg-red-500'
                 }`}
-                title={health?.status || 'checking'}
+                title={
+                  isChecking
+                    ? 'Checking backend'
+                    : backendHealthy
+                      ? 'Backend connected'
+                      : 'Backend offline'
+                }
               />
             </div>
+
             <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono truncate">
-              <span>{API_BASE_URL.replace(/^https?:\/\//, '')}</span>
+              <span>
+                {API_BASE_URL.replace(/^https?:\/\//, '')}
+              </span>
+
               <span
                 className={`font-semibold capitalize ${
-                  health?.status === 'healthy' ? 'text-emerald-400' : 'text-red-400'
+                  isChecking
+                    ? 'text-amber-400'
+                    : backendHealthy
+                      ? 'text-emerald-400'
+                      : 'text-red-400'
                 }`}
               >
-                {health?.status || 'offline'}
+                {isChecking
+                  ? 'checking'
+                  : backendHealthy
+                    ? 'connected'
+                    : 'offline'}
               </span>
             </div>
+
+            {health?.database && (
+              <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Database</span>
+                <span
+                  className={
+                    health.database.connected
+                      ? 'text-emerald-400'
+                      : 'text-red-400'
+                  }
+                >
+                  {health.database.connected ? 'Connected' : 'Disconnected'}
+                </span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="relative group flex justify-center py-1">
             <span
               className={`w-3 h-3 rounded-full cursor-pointer transition-transform group-hover:scale-125 ${
-                health?.status === 'healthy'
-                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
-                  : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]'
+                isChecking
+                  ? 'bg-amber-400 animate-ping'
+                  : backendHealthy
+                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+                    : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]'
               }`}
             />
-            {/* Flyout tooltip for backend status in collapsed mode */}
+
+            {/* Tooltip for collapsed sidebar */}
             <div className="pointer-events-none absolute left-full ml-3 bottom-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono shadow-xl opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap z-50">
-              FastAPI: {health?.status || 'offline'}
+              FastAPI:{' '}
+              {isChecking
+                ? 'checking'
+                : backendHealthy
+                  ? 'connected'
+                  : 'offline'}
               <div className="absolute top-1/2 -left-1 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
             </div>
           </div>

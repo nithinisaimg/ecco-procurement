@@ -47,7 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 h-8 text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors shrink-0 whitespace-nowrap"
           title="Open FastAPI Swagger Documentation"
         >
-          <span className="font-mono text-[11px]">API Docs</span>
+          <span className="font-mono text-[11px] whitespace-nowrap">API Docs</span>
           <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
         </a>
 
@@ -60,14 +60,14 @@ export const Header: React.FC<HeaderProps> = ({
             title="Refresh data from FastAPI"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline whitespace-nowrap">Refresh</span>
           </button>
         )}
 
         {/* Security / Role Badge */}
         <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 h-8 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400 shrink-0 whitespace-nowrap">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>PostgreSQL Client</span>
+          <span className="whitespace-nowrap">PostgreSQL Client</span>
         </div>
       </div>
     </header>

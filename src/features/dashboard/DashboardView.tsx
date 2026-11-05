@@ -1,57 +1,71 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import {
   Layers,
   Box,
   Truck,
   ShoppingCart,
-  Sparkles,
   AlertOctagon,
   Activity,
   ArrowRight,
   TrendingUp,
+  RefreshCw,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { dashboardService } from '../../services/dashboard-service';
+import { procurementService, type ProcurementOverview } from '../../services/procurement-service';
 import { healthService } from '../../services/health-service';
 import { MetricCard } from '../../components/data-display/MetricCard';
-import { StatusBadge } from '../../components/data-display/StatusBadge';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
-import type { DashboardSummary, HealthStatus, ApiError } from '../../types/api';
+import type { HealthStatus, ApiError } from '../../types/api';
+
+const numeric = (value: unknown): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const formatNumber = (value: number, maximumFractionDigits = 0): string =>
+  value.toLocaleString(undefined, { maximumFractionDigits });
+
+const formatEuro = (value: number): string =>
+  new Intl.NumberFormat('en-IE', {
+    style: 'currency',
+    currency: 'EUR',
+    notation: value >= 1_000_000 ? 'compact' : 'standard',
+    maximumFractionDigits: 2,
+  }).format(value);
 
 export const DashboardView: React.FC = () => {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [overview, setOverview] = useState<ProcurementOverview | null>(null);
   const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
 
   const fetchDashboardData = useCallback(async (signal?: AbortSignal) => {
+    setIsLoading(true);
+
     try {
-      // Fetch summary and health concurrently with caller's cancellation signal
-      const [summaryRes, healthRes] = await Promise.allSettled([
-        dashboardService.getSummary(signal),
+      const [overviewResult, healthResult] = await Promise.allSettled([
+        procurementService.getOverview(signal),
         healthService.checkHealth(signal),
       ]);
 
-      if (summaryRes.status === 'fulfilled') {
-        setSummary(summaryRes.value);
+      if (overviewResult.status === 'fulfilled') {
+        setOverview(overviewResult.value);
         setError(null);
       } else {
-        const err = summaryRes.reason as ApiError;
-        // Don't set error if request was aborted
+        const err = overviewResult.reason as ApiError;
         if (err?.kind !== 'aborted') {
           setError(err);
-          setSummary(null);
         }
       }
 
-      if (healthRes.status === 'fulfilled') {
-        setHealth(healthRes.value);
+      if (healthResult.status === 'fulfilled') {
+        setHealth(healthResult.value);
       } else {
-        const healthErr = healthRes.reason as ApiError;
-        if (healthErr?.kind !== 'aborted') {
-          setHealth({ status: 'offline', database: 'unknown', service: 'FastAPI' });
+        const healthError = healthResult.reason as ApiError;
+        if (healthError?.kind !== 'aborted') {
+          setHealth(null);
         }
       }
     } finally {
@@ -60,38 +74,65 @@ export const DashboardView: React.FC = () => {
   }, []);
 
   const handleManualRefresh = useCallback(() => {
-    setIsLoading(true);
-    fetchDashboardData();
+    void fetchDashboardData();
   }, [fetchDashboardData]);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    Promise.resolve().then(() => {
-      fetchDashboardData(controller.signal);
-    });
+    void fetchDashboardData(controller.signal);
 
-    const handleExternalRefresh = () => handleManualRefresh();
-    window.addEventListener('ecco:refresh-data', handleExternalRefresh);
+    window.addEventListener('ecco:refresh-data', handleManualRefresh);
+
     return () => {
       controller.abort();
-      window.removeEventListener('ecco:refresh-data', handleExternalRefresh);
+      window.removeEventListener('ecco:refresh-data', handleManualRefresh);
     };
   }, [fetchDashboardData, handleManualRefresh]);
 
-  // Determine chart state
-  const isBackendOffline = health?.status === 'offline' || error?.kind === 'network_failure';
+  const isBackendOffline =
+    health?.status === 'offline' ||
+    error?.kind === 'network_failure';
+
+  const annualRows = [...(overview?.annual_summary ?? [])].sort(
+    (a, b) => numeric(b.year) - numeric(a.year)
+  );
+  const latestYear = annualRows[0];
+
+  const monthlyRows = [...(overview?.monthly_spend ?? [])]
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+  const topSuppliers = overview?.top_suppliers ?? [];
+  const gapRows = overview?.gap_risk ?? [];
+  const forecastRows = overview?.forecast_metrics ?? [];
+
+  const highPriorityCount = gapRows.filter(
+    (row) => row.review_priority?.toLowerCase().includes('high')
+  ).length;
+
+  const bestForecast = [...forecastRows].sort(
+    (a, b) => numeric(a.WAPE_pct) - numeric(b.WAPE_pct)
+  )[0];
+
+  const databaseValue = health
+    ? (health as unknown as { database?: string | { connected?: boolean } }).database
+    : undefined;
+
+  const databaseConnected =
+    typeof databaseValue === 'object' && databaseValue !== null
+      ? databaseValue.connected === true
+      : databaseValue === 'connected';
 
   return (
     <div className="space-y-6">
-      {/* Backend & Database Health Status Strip - Keeps health distinct from business data */}
       <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div
-            className={`p-2.5 rounded-xl border ${health?.status === 'healthy'
+            className={`p-2.5 rounded-xl border ${
+              health?.status === 'healthy'
                 ? 'bg-emerald-950/60 border-emerald-800 text-emerald-400'
                 : 'bg-red-950/60 border-red-800 text-red-400'
-              }`}
+            }`}
           >
             <Activity className="w-5 h-5" />
           </div>
@@ -101,170 +142,275 @@ export const DashboardView: React.FC = () => {
                 System Status:
               </span>
               <span
-                className={`text-xs font-bold capitalize ${health?.status === 'healthy' ? 'text-emerald-400' : 'text-red-400'
-                  }`}
+                className={`text-xs font-bold ${
+                  health?.status === 'healthy' ? 'text-emerald-400' : 'text-red-400'
+                }`}
               >
-                {health?.status === 'healthy' ? 'FastAPI Connected' : 'FastAPI Offline'}
+                {health?.status === 'healthy' ? 'FastAPI Connected' : 'Status Unavailable'}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              PostgreSQL Database Connection:{' '}
-              <strong className="text-slate-300 capitalize">
-                {health?.database || 'Pending API verification'}
+              Database Connection:{' '}
+              <strong className={databaseConnected ? 'text-emerald-400' : 'text-slate-300'}>
+                {databaseConnected ? 'Connected' : 'Not verified'}
               </strong>
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Historical reporting period: {overview?.historical_period ?? 'Loading...'}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </button>
           <Link
             to="/diagnostics"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors"
           >
-            <span>View Endpoint Diagnostics</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            Endpoint Diagnostics <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* Global Error Banner if API failed */}
       {error && <ErrorBanner error={error} onRetry={handleManualRefresh} />}
 
-      {/* Primary KPI Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <MetricCard
-          title="Commodities"
-          value={summary?.total_commodities}
-          subtitle="Raw materials tracked"
-          icon={<Layers className="w-4 h-4" />}
-          badge="Materials"
+          title="Latest Year Spend"
+          value={latestYear ? formatEuro(numeric(latestYear.total_purchase_spend_eur)) : undefined}
+          subtitle={latestYear ? `Historical year ${latestYear.year}` : 'Annual spend'}
+          icon={<ShoppingCart className="w-4 h-4" />}
+          badge="EUR"
           isLoading={isLoading}
         />
         <MetricCard
-          title="Active SKUs"
-          value={summary?.total_skus}
-          subtitle="Shoe styles & collections"
+          title="SKUs Analyzed"
+          value={overview?.sku_forecast_metrics?.length}
+          subtitle="Forecast evaluation records"
           icon={<Box className="w-4 h-4" />}
-          badge="Catalog"
+          badge="Forecasts"
           isLoading={isLoading}
         />
         <MetricCard
           title="Suppliers"
-          value={summary?.total_suppliers}
-          subtitle="Tanneries & vendors"
+          value={overview?.supplier_performance?.length}
+          subtitle="Performance summary records"
           icon={<Truck className="w-4 h-4" />}
-          badge="Global"
+          badge="Historical"
           isLoading={isLoading}
         />
         <MetricCard
-          title="Active POs"
-          value={summary?.total_active_pos}
-          subtitle="Purchase orders in pipeline"
-          icon={<ShoppingCart className="w-4 h-4" />}
-          badge="Procurement"
+          title="Purchase Records"
+          value={monthlyRows.reduce((sum, row) => sum + numeric(row.purchase_records), 0)}
+          subtitle="Aggregated monthly records"
+          icon={<Layers className="w-4 h-4" />}
+          badge="2020–2024"
           isLoading={isLoading}
         />
         <MetricCard
-          title="High Risk"
-          value={summary?.high_risk_commodities_count}
-          subtitle="Commodities with volatility"
+          title="High-Priority Gaps"
+          value={overview ? highPriorityCount : undefined}
+          subtitle={`Within ${gapRows.length} ranked gap rows`}
           icon={<AlertOctagon className="w-4 h-4" />}
-          badge="Risk"
+          badge="Review"
           isLoading={isLoading}
         />
         <MetricCard
-          title="Action Alerts"
-          value={summary?.pending_recommendations_count}
-          subtitle="Pending optimization items"
-          icon={<Sparkles className="w-4 h-4" />}
-          badge="Action Center"
+          title="Best Forecast WAPE"
+          value={bestForecast ? `${numeric(bestForecast.WAPE_pct).toFixed(2)}%` : undefined}
+          subtitle={bestForecast ? bestForecast.model.replaceAll('_', ' ') : 'Forecast metric'}
+          icon={<TrendingUp className="w-4 h-4" />}
+          badge="Lower is better"
           isLoading={isLoading}
         />
       </div>
 
-      {/* Secondary Dashboard Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Trend / Forecast Chart Container */}
-        <div className="lg:col-span-2 rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm flex flex-col justify-between">
+        <div className="lg:col-span-2 rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-amber-400" />
-                Raw Material Price & Forecast Trajectory
+                Monthly Procurement Spend
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Time-series projections for primary footwear commodities
+              <p className="text-xs text-slate-400 mt-1">
+                Historical spend by month, reported in EUR
+              </p>
+            </div>
+            <span className="text-xs text-slate-500">
+              {monthlyRows.length} months
+            </span>
+          </div>
+
+          {isLoading ? (
+            <LoadingSpinner message="Loading procurement history..." />
+          ) : monthlyRows.length === 0 ? (
+            <EmptyState
+              title="No monthly spend data"
+              description="The procurement API returned no monthly spend records."
+              icon={isBackendOffline ? 'offline' : 'database'}
+              variant={isBackendOffline ? 'offline' : 'empty'}
+            />
+          ) : (
+            <div className="space-y-3">
+              {monthlyRows.slice(-6).map((row) => {
+                const spend = numeric(row.total_spend);
+                const maxSpend = Math.max(
+                  ...monthlyRows.slice(-6).map((item) => numeric(item.total_spend)),
+                  1
+                );
+                const width = Math.max(2, (spend / maxSpend) * 100);
+
+                return (
+                  <div key={row.month}>
+                    <div className="flex justify-between gap-3 text-xs mb-1.5">
+                      <span className="text-slate-300">{row.month.slice(0, 7)}</span>
+                      <span className="text-slate-200 font-mono">
+                        {formatEuro(spend)}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-amber-400"
+                        style={{ width: `${width}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="text-[11px] text-slate-500 pt-2">
+                Showing the six latest months in the historical dataset.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <AlertOctagon className="w-4 h-4 text-amber-400" />
+                Procurement Gap Review
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Ranked historical demand-versus-purchase cases
               </p>
             </div>
             <Link
-              to="/forecasts"
-              className="text-xs text-amber-400 hover:text-amber-300 font-medium inline-flex items-center gap-1"
+              to="/recommendations"
+              className="text-xs text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"
             >
-              Open Forecasts <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          {/* Chart Display: Clearly labelled as not yet connected until real endpoint is wired */}
-          <div className="min-h-[260px] flex items-center justify-center rounded-lg bg-slate-950/40 border border-slate-800/50 p-6">
-            <EmptyState
-              title="Trajectory Endpoint Not Connected"
-              description="No verified time-series endpoint is currently configured for dashboard trajectory visualization. This panel will activate once a verified forecasting or commodity price history feed is connected."
-              icon={isBackendOffline ? 'offline' : 'alert'}
-              variant={isBackendOffline ? 'offline' : 'endpoint_missing'}
-            />
-          </div>
-        </div>
-
-        {/* Market Indicators / Risk Alerts Container */}
-        <div className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <AlertOctagon className="w-4 h-4 text-amber-400" />
-              Market Risk Indicators
-            </h2>
-            <Link
-              to="/commodities"
-              className="text-xs text-amber-400 hover:text-amber-300 font-medium inline-flex items-center gap-1"
-            >
-              View All <ArrowRight className="w-3 h-3" />
+              Review <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
           {isLoading ? (
-            <LoadingSpinner message="Checking market indicators..." />
-          ) : !summary?.recent_market_alerts || summary.recent_market_alerts.length === 0 ? (
+            <LoadingSpinner message="Loading gap analysis..." />
+          ) : gapRows.length === 0 ? (
             <EmptyState
-              title="No market risk alerts"
-              description="No elevated risk indicators reported by the backend."
+              title="No ranked gap cases"
+              description="No procurement gap records were returned."
               icon="database"
-              variant={isBackendOffline ? 'offline' : 'empty'}
+              variant="empty"
             />
           ) : (
-            <div className="divide-y divide-slate-800/80 flex-1">
-              {summary.recent_market_alerts.map((indicator) => (
-                <div key={indicator.id} className="py-2.5 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-200">{indicator.name}</p>
-                    <span className="text-[10px] text-slate-500">{indicator.category}</span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs font-mono font-medium text-white">
-                      {indicator.value} {indicator.unit || ''}
+            <div className="space-y-3">
+              {gapRows.slice(0, 6).map((row, index) => (
+                <div
+                  key={`${row.sku_id}-${row.year}-${index}`}
+                  className="p-3 rounded-lg bg-slate-950/40 border border-slate-800/70"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-200">
+                      SKU {row.sku_id} · {row.year}
                     </span>
-                    {indicator.risk_score !== undefined && indicator.risk_score !== null && (
-                      <div className="mt-0.5">
-                        <StatusBadge
-                          status={indicator.risk_score > 70 ? 'high' : 'medium'}
-                          size="sm"
-                        />
-                      </div>
-                    )}
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        row.review_priority?.toLowerCase().includes('high')
+                          ? 'text-amber-400'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {row.review_priority || 'Review'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2 mt-1.5 text-xs">
+                    <span className="text-slate-500">{row.gap_direction}</span>
+                    <span className="text-slate-200 font-mono">
+                      {numeric(row.gap_percentage).toFixed(2)}%
+                    </span>
                   </div>
                 </div>
               ))}
+              <p className="text-[11px] text-slate-500">
+                These are ranked historical cases, not live alerts.
+              </p>
             </div>
           )}
         </div>
+      </div>
+
+      <div className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+              Top Suppliers by Historical Spend
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Supplier spend totals from the procurement report
+            </p>
+          </div>
+          <span className="text-xs text-slate-500">
+            {topSuppliers.length} suppliers returned
+          </span>
+        </div>
+
+        {isLoading ? (
+          <LoadingSpinner message="Loading supplier summaries..." />
+        ) : topSuppliers.length === 0 ? (
+          <EmptyState
+            title="No supplier summary"
+            description="The procurement API returned no supplier spend records."
+            icon="database"
+            variant="empty"
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="text-slate-500 border-b border-slate-800">
+                  <th className="py-3 pr-4 font-medium">Supplier</th>
+                  <th className="py-3 px-4 font-medium text-right">Spend (EUR)</th>
+                  <th className="py-3 px-4 font-medium text-right">Quantity</th>
+                  <th className="py-3 pl-4 font-medium text-right">Monthly records</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {topSuppliers.slice(0, 6).map((supplier) => (
+                  <tr key={supplier.supplier_id} className="text-slate-300">
+                    <td className="py-3 pr-4 font-medium">{supplier.supplier_name}</td>
+                    <td className="py-3 px-4 text-right font-mono">
+                      {formatEuro(numeric(supplier.total_spend))}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono">
+                      {formatNumber(numeric(supplier.total_quantity), 2)}
+                    </td>
+                    <td className="py-3 pl-4 text-right font-mono">
+                      {formatNumber(numeric(supplier.purchase_records))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

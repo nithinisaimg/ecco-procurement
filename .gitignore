@@ -1,23 +1,69 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# ==============================
+# Frontend - Node / Vite
+# ==============================
+node_modules/
+dist/
+dist-ssr/
 *.local
-.env
+coverage/
 
-# Editor directories and files
+# ==============================
+# Environment variables / secrets
+# ==============================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# ==============================
+# Python / FastAPI
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# ==============================
+# Databases and private data
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+
+# ==============================
+# Backup files
+# ==============================
+*.bak
+*.bak_*
+*.before-*
+*backup*.py
+*_before_*.py
+
+# ==============================
+# Logs
+# ==============================
+logs/
+*.log
+
+# ==============================
+# IDE / OS
+# ==============================
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
