@@ -14,18 +14,18 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
 }) => {
   const sizeClasses = {
     sm: 'w-4 h-4',
-    md: 'w-8 h-8',
-    lg: 'w-12 h-12',
+    md: 'w-7 h-7',
+    lg: 'w-10 h-10',
   };
 
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 text-slate-400 ${
+      className={`flex flex-col items-center justify-center p-8 text-[#555555] ${
         fullHeight ? 'min-h-[50vh]' : ''
       }`}
     >
-      <Loader2 className={`${sizeClasses[size]} animate-spin text-amber-500 mb-3`} />
-      <p className="text-sm font-medium tracking-wide">{message}</p>
+      <Loader2 className={`${sizeClasses[size]} animate-spin text-[#E87524] mb-2.5`} />
+      <p className="text-xs font-medium tracking-normal text-[#888888]">{message}</p>
     </div>
   );
 };

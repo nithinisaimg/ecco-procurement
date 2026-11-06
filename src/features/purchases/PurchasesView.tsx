@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { purchaseService } from '../../services/purchase-service';
@@ -73,7 +72,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Purchase Reference',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-medium text-amber-400">
+        <span className="font-mono font-semibold text-[#E87524]">
           {item.po_number}
         </span>
       ),
@@ -83,7 +82,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Supplier / Tannery',
       sortable: true,
       render: (item) => (
-        <span className="font-medium text-white">
+        <span className="font-medium text-[#171717]">
           {item.supplier_name || `Supplier #${item.supplier_id}`}
         </span>
       ),
@@ -93,7 +92,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Material / Commodity',
       sortable: true,
       render: (item) => (
-        <span className="text-slate-300">
+        <span className="text-[#555555]">
           {item.commodity_name || `Commodity #${item.commodity_id}`}
         </span>
       ),
@@ -104,7 +103,7 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-medium text-white">
+        <span className="font-mono font-medium text-[#171717]">
           {item.quantity?.toLocaleString() ?? '—'} {item.unit || ''}
         </span>
       ),
@@ -115,7 +114,7 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-slate-300">
+        <span className="font-mono text-[#555555]">
           {item.currency || 'EUR'}{' '}
           {Number(item.unit_price || 0).toFixed(2)}
         </span>
@@ -127,7 +126,7 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-emerald-400">
+        <span className="font-mono font-bold text-[#237A45]">
           {item.currency || 'EUR'}{' '}
           {Number(item.total_amount || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
@@ -141,7 +140,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Purchase Date',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-slate-400">
+        <span className="font-mono text-[#888888]">
           {item.order_date || '—'}
         </span>
       ),
@@ -151,7 +150,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Expected Delivery',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-slate-400">
+        <span className="font-mono text-[#888888]">
           {item.expected_delivery_date || '—'}
         </span>
       ),
@@ -176,13 +175,12 @@ export const PurchasesView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-
       {/* Historical Data Notice */}
-      <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3">
-        <p className="text-sm text-amber-400 font-medium">
+      <div className="rounded-lg border border-[#F2C6A6] bg-[#FFF1E7] px-4 py-3">
+        <p className="text-sm text-[#A94F16] font-semibold">
           Historical Procurement Records
         </p>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-[#555555] mt-1 leading-relaxed">
           These records represent historical purchases from 2020–2024.
           Live order statuses and expected delivery dates are not
           available in the source database.
@@ -195,10 +193,11 @@ export const PurchasesView: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setSelectedStatus(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${selectedStatus === tab.id
-              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-              : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
-              }`}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors shrink-0 cursor-pointer ${
+              selectedStatus === tab.id
+                ? 'bg-[#FFF1E7] text-[#C95713] border border-[#E87524] font-semibold'
+                : 'bg-white text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8] border border-[#EAEAEA]'
+            }`}
           >
             {tab.label}
           </button>

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Layers,
   Box,
@@ -125,54 +125,55 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {/* System Status Health Banner */}
+      <div className="p-4 rounded-lg bg-white border border-[#EAEAEA] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div
-            className={`p-2.5 rounded-xl border ${
+            className={`p-2 rounded-md border ${
               health?.status === 'healthy'
-                ? 'bg-emerald-950/60 border-emerald-800 text-emerald-400'
-                : 'bg-red-950/60 border-red-800 text-red-400'
+                ? 'bg-[#EAF6EE] border-[#B9E2C5] text-[#237A45]'
+                : 'bg-[#FDECEC] border-[#F5C2C0] text-[#B42318]'
             }`}
           >
             <Activity className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#555555]">
                 System Status:
               </span>
               <span
                 className={`text-xs font-bold ${
-                  health?.status === 'healthy' ? 'text-emerald-400' : 'text-red-400'
+                  health?.status === 'healthy' ? 'text-[#237A45]' : 'text-[#B42318]'
                 }`}
               >
                 {health?.status === 'healthy' ? 'FastAPI Connected' : 'Status Unavailable'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-[#555555] mt-0.5">
               Database Connection:{' '}
-              <strong className={databaseConnected ? 'text-emerald-400' : 'text-slate-300'}>
-                {databaseConnected ? 'Connected' : 'Not verified'}
+              <strong className={databaseConnected ? 'text-[#237A45]' : 'text-[#555555]'}>
+                {databaseConnected ? 'PostgreSQL Connected' : 'Not verified'}
               </strong>
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[11px] text-[#888888] mt-0.5">
               Historical reporting period: {overview?.historical_period ?? 'Loading...'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+        <div className="flex items-center gap-2.5 w-full md:w-auto justify-end">
           <button
             type="button"
             onClick={handleManualRefresh}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#C95713] bg-[#FFF1E7] hover:bg-[#FFE5D3] border border-[#F2B184] rounded-md transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
           </button>
           <Link
             to="/diagnostics"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#555555] hover:text-[#171717] bg-white hover:bg-[#F8F8F8] border border-[#EAEAEA] rounded-md transition-colors"
           >
             Endpoint Diagnostics <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -181,6 +182,7 @@ export const DashboardView: React.FC = () => {
 
       {error && <ErrorBanner error={error} onRetry={handleManualRefresh} />}
 
+      {/* KPI Cards Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <MetricCard
           title="Latest Year Spend"
@@ -232,19 +234,20 @@ export const DashboardView: React.FC = () => {
         />
       </div>
 
+      {/* Middle Grid: Spend Chart + Gap Review */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm">
+        <div className="lg:col-span-2 rounded-lg bg-white border border-[#EAEAEA] p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-amber-400" />
+              <h2 className="text-sm font-bold text-[#171717] flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-[#E87524]" />
                 Monthly Procurement Spend
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[#888888] mt-0.5">
                 Historical spend by month, reported in EUR
               </p>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-[#888888] font-mono">
               {monthlyRows.length} months
             </span>
           </div>
@@ -271,41 +274,41 @@ export const DashboardView: React.FC = () => {
                 return (
                   <div key={row.month}>
                     <div className="flex justify-between gap-3 text-xs mb-1.5">
-                      <span className="text-slate-300">{row.month.slice(0, 7)}</span>
-                      <span className="text-slate-200 font-mono">
+                      <span className="text-[#555555] font-medium">{row.month.slice(0, 7)}</span>
+                      <span className="text-[#171717] font-mono font-semibold">
                         {formatEuro(spend)}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#F8F8F8] border border-[#EAEAEA] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-amber-400"
+                        className="h-full rounded-full bg-[#E87524]"
                         style={{ width: `${width}%` }}
                       />
                     </div>
                   </div>
                 );
               })}
-              <p className="text-[11px] text-slate-500 pt-2">
+              <p className="text-[11px] text-[#888888] pt-2">
                 Showing the six latest months in the historical dataset.
               </p>
             </div>
           )}
         </div>
 
-        <div className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm">
+        <div className="rounded-lg bg-white border border-[#EAEAEA] p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <AlertOctagon className="w-4 h-4 text-amber-400" />
+              <h2 className="text-sm font-bold text-[#171717] flex items-center gap-2">
+                <AlertOctagon className="w-4 h-4 text-[#E87524]" />
                 Procurement Gap Review
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[#888888] mt-0.5">
                 Ranked historical demand-versus-purchase cases
               </p>
             </div>
             <Link
               to="/recommendations"
-              className="text-xs text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"
+              className="text-xs text-[#C95713] hover:text-[#A94F16] font-medium inline-flex items-center gap-1"
             >
               Review <ArrowRight className="w-3 h-3" />
             </Link>
@@ -321,35 +324,35 @@ export const DashboardView: React.FC = () => {
               variant="empty"
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {gapRows.slice(0, 6).map((row, index) => (
                 <div
                   key={`${row.sku_id}-${row.year}-${index}`}
-                  className="p-3 rounded-lg bg-slate-950/40 border border-slate-800/70"
+                  className="p-3 rounded-md bg-[#F8F8F8] border border-[#EAEAEA]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-200">
+                    <span className="text-xs font-semibold text-[#171717]">
                       SKU {row.sku_id} · {row.year}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold ${
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                         row.review_priority?.toLowerCase().includes('high')
-                          ? 'text-amber-400'
-                          : 'text-slate-400'
+                          ? 'bg-[#FFF6D9] text-[#946200] border-[#F0D98C]'
+                          : 'bg-[#F8F8F8] text-[#555555] border-[#EAEAEA]'
                       }`}
                     >
                       {row.review_priority || 'Review'}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2 mt-1.5 text-xs">
-                    <span className="text-slate-500">{row.gap_direction}</span>
-                    <span className="text-slate-200 font-mono">
+                    <span className="text-[#888888]">{row.gap_direction}</span>
+                    <span className="text-[#171717] font-mono font-medium">
                       {numeric(row.gap_percentage).toFixed(2)}%
                     </span>
                   </div>
                 </div>
               ))}
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#888888]">
                 These are ranked historical cases, not live alerts.
               </p>
             </div>
@@ -357,17 +360,18 @@ export const DashboardView: React.FC = () => {
         </div>
       </div>
 
-      <div className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-5">
+      {/* Bottom Card: Top Suppliers */}
+      <div className="rounded-lg bg-white border border-[#EAEAEA] p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+            <h2 className="text-sm font-bold text-[#171717]">
               Top Suppliers by Historical Spend
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#888888] mt-0.5">
               Supplier spend totals from the procurement report
             </p>
           </div>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[#888888]">
             {topSuppliers.length} suppliers returned
           </span>
         </div>
@@ -385,24 +389,24 @@ export const DashboardView: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-slate-500 border-b border-slate-800">
-                  <th className="py-3 pr-4 font-medium">Supplier</th>
-                  <th className="py-3 px-4 font-medium text-right">Spend (EUR)</th>
-                  <th className="py-3 px-4 font-medium text-right">Quantity</th>
-                  <th className="py-3 pl-4 font-medium text-right">Monthly records</th>
+                <tr className="text-[#555555] bg-[#F8F8F8] border-b border-[#EAEAEA]">
+                  <th className="py-2.5 px-3 font-semibold text-[11px] uppercase">Supplier</th>
+                  <th className="py-2.5 px-3 font-semibold text-[11px] uppercase text-right">Spend (EUR)</th>
+                  <th className="py-2.5 px-3 font-semibold text-[11px] uppercase text-right">Quantity</th>
+                  <th className="py-2.5 px-3 font-semibold text-[11px] uppercase text-right">Monthly records</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-[#EAEAEA]">
                 {topSuppliers.slice(0, 6).map((supplier) => (
-                  <tr key={supplier.supplier_id} className="text-slate-300">
-                    <td className="py-3 pr-4 font-medium">{supplier.supplier_name}</td>
-                    <td className="py-3 px-4 text-right font-mono">
+                  <tr key={supplier.supplier_id} className="hover:bg-[#FFF1E7]/30 transition-colors">
+                    <td className="py-3 px-3 font-medium text-[#171717]">{supplier.supplier_name}</td>
+                    <td className="py-3 px-3 text-right font-mono font-semibold text-[#171717]">
                       {formatEuro(numeric(supplier.total_spend))}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono">
+                    <td className="py-3 px-3 text-right font-mono text-[#555555]">
                       {formatNumber(numeric(supplier.total_quantity), 2)}
                     </td>
-                    <td className="py-3 pl-4 text-right font-mono">
+                    <td className="py-3 px-3 text-right font-mono text-[#555555]">
                       {formatNumber(numeric(supplier.purchase_records))}
                     </td>
                   </tr>

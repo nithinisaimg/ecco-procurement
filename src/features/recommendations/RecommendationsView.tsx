@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, AlertTriangle, History, TrendingDown, TrendingUp } from 'lucide-react';
 import { recommendationService, type HistoricalRecommendation } from '../../services/recommendation-service';
@@ -75,10 +74,10 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div className="min-w-[200px]">
-          <span className="font-semibold text-white block">
+          <span className="font-semibold text-[#171717] block">
             {item.title}
           </span>
-          <span className="text-[11px] text-slate-400 mt-1 line-clamp-3 leading-relaxed">
+          <span className="text-[11px] text-[#555555] mt-1 line-clamp-3 leading-relaxed">
             {item.description}
           </span>
         </div>
@@ -89,7 +88,7 @@ export const RecommendationsView: React.FC = () => {
       header: 'Historical Year',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-slate-300">
+        <span className="font-mono text-[#555555]">
           {item.year}
         </span>
       ),
@@ -100,7 +99,7 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-slate-300">
+        <span className="font-mono text-[#171717]">
           {item.demand_quantity.toLocaleString(undefined, {
             maximumFractionDigits: 2,
           })}
@@ -113,7 +112,7 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-slate-300">
+        <span className="font-mono text-[#171717]">
           {item.purchased_quantity.toLocaleString(undefined, {
             maximumFractionDigits: 2,
           })}
@@ -131,8 +130,9 @@ export const RecommendationsView: React.FC = () => {
 
         return (
           <span
-            className={`inline-flex items-center justify-end gap-1 font-mono font-semibold ${isOver ? 'text-amber-400' : gap < 0 ? 'text-sky-400' : 'text-slate-400'
-              }`}
+            className={`inline-flex items-center justify-end gap-1 font-mono font-semibold ${
+              isOver ? 'text-[#C95713]' : gap < 0 ? 'text-[#237A45]' : 'text-[#555555]'
+            }`}
           >
             {isOver ? (
               <TrendingUp className="w-3.5 h-3.5" />
@@ -152,12 +152,13 @@ export const RecommendationsView: React.FC = () => {
       align: 'right',
       render: (item) => (
         <span
-          className={`font-mono ${item.quantity_difference > 0
-            ? 'text-amber-400'
-            : item.quantity_difference < 0
-              ? 'text-sky-400'
-              : 'text-slate-400'
-            }`}
+          className={`font-mono font-medium ${
+            item.quantity_difference > 0
+              ? 'text-[#C95713]'
+              : item.quantity_difference < 0
+              ? 'text-[#237A45]'
+              : 'text-[#555555]'
+          }`}
         >
           {item.quantity_difference > 0 ? '+' : ''}
           {item.quantity_difference.toLocaleString(undefined, {
@@ -171,8 +172,8 @@ export const RecommendationsView: React.FC = () => {
       header: 'Record Type',
       sortable: true,
       render: () => (
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/70 px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-slate-300">
-          <History className="w-3 h-3" />
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EAEAEA] bg-[#F8F8F8] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#555555]">
+          <History className="w-3 h-3 text-[#888888]" />
           Historical Review
         </span>
       ),
@@ -194,10 +195,10 @@ export const RecommendationsView: React.FC = () => {
       {/* Page heading */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-white">
+          <h2 className="text-base font-bold text-[#171717]">
             Procurement Recommendations
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-0.5 text-xs text-[#888888]">
             Historical demand-versus-purchase gaps to help identify records
             that may need procurement review.
           </p>
@@ -206,21 +207,21 @@ export const RecommendationsView: React.FC = () => {
         <button
           onClick={handleManualRefresh}
           disabled={isLoading}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-300 transition-colors hover:border-amber-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#F2B184] bg-[#FFF1E7] px-3.5 py-1.5 text-xs font-medium text-[#C95713] transition hover:bg-[#FFE5D3] disabled:opacity-50 cursor-pointer"
         >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           Refresh Data
         </button>
       </div>
 
       {/* Historical data notice */}
-      <div className="flex items-start gap-3 rounded-xl border border-amber-800/50 bg-amber-950/20 p-4">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+      <div className="flex items-start gap-3 rounded-lg border border-[#F2C6A6] bg-[#FFF1E7] p-4">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A94F16]" />
         <div>
-          <p className="text-sm font-medium text-amber-300">
+          <p className="text-xs font-semibold text-[#A94F16]">
             Historical analysis only
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          <p className="mt-0.5 text-xs leading-relaxed text-[#555555]">
             These records are based on historical procurement reports.
             A positive gap means purchases exceeded demand; a negative gap
             means purchases were below demand. Neither figure alone confirms
@@ -231,41 +232,41 @@ export const RecommendationsView: React.FC = () => {
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="flex items-center gap-2 text-slate-400">
-            <History className="h-4 w-4" />
-            <span className="text-xs">Historical Records</span>
+        <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
+          <div className="flex items-center gap-2 text-[#888888]">
+            <History className="h-4 w-4 text-[#E87524]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Historical Records</span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-white">
+          <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
             {isLoading ? '—' : totalRecords.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] text-[#888888]">
             Records matching the selected priority
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="flex items-center gap-2 text-amber-400">
+        <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
+          <div className="flex items-center gap-2 text-[#C95713]">
             <TrendingUp className="h-4 w-4" />
-            <span className="text-xs">Purchases Above Demand</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Purchases Above Demand</span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-white">
+          <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
             {isLoading ? '—' : aboveDemand.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] text-[#888888]">
             Positive historical quantity gaps
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="flex items-center gap-2 text-sky-400">
+        <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
+          <div className="flex items-center gap-2 text-[#237A45]">
             <TrendingDown className="h-4 w-4" />
-            <span className="text-xs">Purchases Below Demand</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Purchases Below Demand</span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-white">
+          <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
             {isLoading ? '—' : belowDemand.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] text-[#888888]">
             Negative historical quantity gaps
           </p>
         </div>
@@ -273,19 +274,20 @@ export const RecommendationsView: React.FC = () => {
 
       {/* Priority filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-          Review Priority
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#888888]">
+          Review Priority:
         </span>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-md border border-[#EAEAEA] bg-white p-1">
           {priorityOptions.map((priority) => (
             <button
               key={priority}
               onClick={() => setSelectedPriority(priority)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors ${selectedPriority === priority
-                ? 'bg-amber-500/20 text-amber-400'
-                : 'text-slate-400 hover:text-slate-200'
-                }`}
+              className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors cursor-pointer ${
+                selectedPriority === priority
+                  ? 'bg-[#FFF1E7] text-[#C95713] border border-[#E87524] font-semibold'
+                  : 'text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8]'
+              }`}
             >
               {priority === 'all' ? 'All Priorities' : priority}
             </button>

@@ -27,49 +27,49 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   const isAvailable = value !== null && value !== undefined;
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-slate-900/60 border border-slate-800/80 p-5 shadow-lg backdrop-blur-sm hover:border-slate-700/80 transition-all duration-200">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
+    <div className="relative overflow-hidden rounded-lg bg-white border border-[#EAEAEA] p-5 transition-all duration-200 hover:border-[#F2B184]">
+      <div className="flex items-center justify-between gap-3 mb-2.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
           {title}
         </span>
-        <div className="p-2 rounded-lg bg-slate-800/80 text-amber-400 border border-slate-700/60">
+        <div className="p-1.5 rounded-md bg-[#FFF1E7] text-[#E87524]">
           {icon}
         </div>
       </div>
 
       <div className="flex items-baseline gap-2">
         {isLoading ? (
-          <div className="h-8 w-24 bg-slate-800 animate-pulse rounded my-1" />
+          <div className="h-8 w-24 bg-[#F8F8F8] animate-pulse rounded my-1" />
         ) : isAvailable ? (
-          <span className="text-2xl font-bold tracking-tight text-white font-sans">
+          <span className="text-2xl font-bold tracking-tight text-[#171717] font-sans">
             {typeof value === 'number' ? value.toLocaleString() : value}
           </span>
         ) : (
-          <span className="text-sm font-medium text-slate-500 italic">Not available</span>
+          <span className="text-sm font-medium text-[#888888] italic">Not available</span>
         )}
 
         {badge && (
-          <span className="ml-auto text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+          <span className="ml-auto text-[10px] font-medium px-2 py-0.5 rounded bg-[#F8F8F8] text-[#555555] border border-[#EAEAEA]">
             {badge}
           </span>
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/60">
-        {subtitle && <span>{subtitle}</span>}
+      <div className="mt-3 flex items-center justify-between text-xs text-[#888888] pt-2.5 border-t border-[#EAEAEA]">
+        {subtitle && <span className="truncate">{subtitle}</span>}
 
         {trend && isAvailable && (
           <div
-            className={`flex items-center gap-1 font-medium ${
+            className={`flex items-center gap-1 font-medium shrink-0 ml-2 ${
               trend.value > 0
                 ? trend.isPositiveGood !== false
-                  ? 'text-emerald-400'
-                  : 'text-red-400'
+                  ? 'text-[#237A45]'
+                  : 'text-[#B42318]'
                 : trend.value < 0
                 ? trend.isPositiveGood !== false
-                  ? 'text-red-400'
-                  : 'text-emerald-400'
-                : 'text-slate-400'
+                  ? 'text-[#B42318]'
+                  : 'text-[#237A45]'
+                : 'text-[#555555]'
             }`}
           >
             {trend.value > 0 ? (

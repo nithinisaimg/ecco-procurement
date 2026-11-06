@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback } from 'react';
 import {
   Activity,
@@ -216,31 +215,30 @@ export const DiagnosticsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-
       {/* Header */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-5 rounded-lg bg-white border border-[#EAEAEA] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-amber-400" />
-            <h2 className="text-base font-bold text-white">
+            <Activity className="w-5 h-5 text-[#E87524]" />
+            <h2 className="text-base font-bold text-[#171717]">
               FastAPI Contract Verifier
             </h2>
           </div>
 
-          <p className="text-xs text-slate-400 mt-1 max-w-xl">
+          <p className="text-xs text-[#888888] mt-1 max-w-xl">
             Live diagnostic suite testing the backend at{' '}
-            <code className="text-amber-400 font-mono bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800">
+            <code className="text-[#C95713] font-mono bg-[#FFF1E7] border border-[#F2B184] px-1.5 py-0.5 rounded text-[11px]">
               {API_BASE_URL}
             </code>
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <a
             href={`${API_BASE_URL}/docs`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 border border-slate-700 rounded-lg"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#555555] hover:text-[#171717] bg-white hover:bg-[#F8F8F8] border border-[#EAEAEA] rounded-md transition-colors"
           >
             Swagger UI
             <ExternalLink className="w-3.5 h-3.5" />
@@ -249,7 +247,7 @@ export const DiagnosticsView: React.FC = () => {
           <button
             onClick={testAll}
             disabled={isTestingAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#E87524] hover:bg-[#C95713] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
           >
             {isTestingAll ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -263,47 +261,47 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-          <p className="text-xs text-slate-400">Total Endpoints</p>
-          <p className="text-2xl font-bold text-white mt-2">
+        <div className="p-4 rounded-lg bg-white border border-[#EAEAEA]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Total Endpoints</p>
+          <p className="text-2xl font-bold text-[#171717] mt-1.5 font-sans">
             {endpoints.length}
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-          <p className="text-xs text-slate-400">Passed</p>
-          <p className="text-2xl font-bold text-emerald-400 mt-2">
+        <div className="p-4 rounded-lg bg-white border border-[#EAEAEA]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Passed</p>
+          <p className="text-2xl font-bold text-[#237A45] mt-1.5 font-sans">
             {passedCount}
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-          <p className="text-xs text-slate-400">Failed</p>
-          <p className="text-2xl font-bold text-red-400 mt-2">
+        <div className="p-4 rounded-lg bg-white border border-[#EAEAEA]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Failed</p>
+          <p className="text-2xl font-bold text-[#B42318] mt-1.5 font-sans">
             {failedCount}
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-          <p className="text-xs text-slate-400">Average Latency</p>
-          <p className="text-2xl font-bold text-amber-400 mt-2">
+        <div className="p-4 rounded-lg bg-white border border-[#EAEAEA]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Average Latency</p>
+          <p className="text-2xl font-bold text-[#C95713] mt-1.5 font-sans">
             {testedCount ? `${avgLatency}ms` : '—'}
           </p>
         </div>
       </div>
 
       {/* Progress */}
-      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+      <div className="p-4 rounded-lg bg-white border border-[#EAEAEA]">
         <div className="flex justify-between text-xs mb-2">
-          <span className="text-slate-400">Diagnostic progress</span>
-          <span className="text-slate-300">
+          <span className="text-[#888888]">Diagnostic progress</span>
+          <span className="text-[#171717] font-medium">
             {testedCount}/{endpoints.length} tested
           </span>
         </div>
 
-        <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div className="h-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-full overflow-hidden">
           <div
-            className="h-full bg-amber-400 transition-all duration-300"
+            className="h-full bg-[#E87524] transition-all duration-300"
             style={{
               width: `${(testedCount / endpoints.length) * 100}%`,
             }}
@@ -312,10 +310,10 @@ export const DiagnosticsView: React.FC = () => {
       </div>
 
       {/* Endpoint table */}
-      <div className="overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 shadow-md">
+      <div className="overflow-x-auto rounded-lg bg-white border border-[#EAEAEA]">
         <table className="w-full min-w-[850px] text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 uppercase text-[10px]">
+            <tr className="border-b border-[#EAEAEA] bg-[#F8F8F8] text-[#555555] uppercase text-[10px] font-semibold">
               <th className="p-3.5">Method</th>
               <th className="p-3.5">Endpoint Path</th>
               <th className="p-3.5">Description</th>
@@ -325,40 +323,41 @@ export const DiagnosticsView: React.FC = () => {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-800/60 font-mono text-slate-300">
+          <tbody className="divide-y divide-[#EAEAEA] text-[#171717]">
             {endpoints.map((endpoint, index) => (
               <tr
                 key={endpoint.path}
-                className="hover:bg-slate-800/40 transition-colors"
+                className="hover:bg-[#FFF1E7]/20 transition-colors"
               >
                 <td className="p-3.5">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-950/80 text-sky-400 border border-sky-800/80">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#FFF1E7] text-[#C95713] border border-[#F2B184]">
                     {endpoint.method}
                   </span>
                 </td>
 
-                <td className="p-3.5 font-bold text-white">
+                <td className="p-3.5 font-mono font-medium text-[#171717]">
                   {endpoint.path}
                 </td>
 
-                <td className="p-3.5 font-sans text-slate-400">
+                <td className="p-3.5 font-sans text-[#555555]">
                   {endpoint.description}
                 </td>
 
                 <td className="p-3.5 text-center">
                   {endpoint.isTesting ? (
-                    <span className="text-amber-400 flex items-center justify-center gap-1">
+                    <span className="text-[#C95713] flex items-center justify-center gap-1 font-medium">
                       <Clock className="w-3.5 h-3.5 animate-spin" />
                       Testing
                     </span>
                   ) : endpoint.status !== undefined ? (
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${endpoint.status >= 200 && endpoint.status < 300
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                        : endpoint.status === 404
-                          ? 'bg-amber-950 text-amber-400 border border-amber-800'
-                          : 'bg-red-950 text-red-400 border border-red-800'
-                        }`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${
+                        endpoint.status >= 200 && endpoint.status < 300
+                          ? 'bg-[#EAF6EE] text-[#237A45] border border-[#B9E2C5]'
+                          : endpoint.status === 404
+                          ? 'bg-[#FFF6D9] text-[#946200] border border-[#F0D98C]'
+                          : 'bg-[#FDECEC] text-[#B42318] border border-[#F5C2C0]'
+                      }`}
                     >
                       {endpoint.status >= 200 && endpoint.status < 300 ? (
                         <CheckCircle2 className="w-3 h-3" />
@@ -368,22 +367,22 @@ export const DiagnosticsView: React.FC = () => {
                       {endpoint.status === 0 ? 'OFFLINE' : endpoint.status}
                     </span>
                   ) : (
-                    <span className="text-slate-600">Untested</span>
+                    <span className="text-[#888888]">Untested</span>
                   )}
                 </td>
 
-                <td className="p-3.5 text-right">
+                <td className="p-3.5 text-right font-mono">
                   {endpoint.latencyMs !== undefined ? (
-                    <span className="text-slate-400">
+                    <span className="text-[#555555]">
                       {endpoint.latencyMs}ms
                     </span>
                   ) : (
-                    <span className="text-slate-600">—</span>
+                    <span className="text-[#888888]">—</span>
                   )}
                 </td>
 
                 <td className="p-3.5 text-right">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1.5">
                     {endpoint.response !== undefined && (
                       <button
                         onClick={() =>
@@ -392,7 +391,7 @@ export const DiagnosticsView: React.FC = () => {
                             data: endpoint.response,
                           })
                         }
-                        className="px-2 py-1 text-[11px] font-sans text-slate-300 hover:text-white bg-slate-800 rounded"
+                        className="px-2.5 py-1 text-[11px] font-sans text-[#555555] hover:text-[#171717] bg-[#F8F8F8] hover:bg-[#EAEAEA] border border-[#EAEAEA] rounded transition-colors cursor-pointer"
                       >
                         Inspect
                       </button>
@@ -401,7 +400,7 @@ export const DiagnosticsView: React.FC = () => {
                     <button
                       onClick={() => testEndpoint(index)}
                       disabled={endpoint.isTesting || isTestingAll}
-                      className="px-2.5 py-1 text-[11px] font-sans font-medium text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded disabled:opacity-40"
+                      className="px-2.5 py-1 text-[11px] font-sans font-medium text-[#C95713] bg-[#FFF1E7] hover:bg-[#FFE5D3] border border-[#F2B184] rounded disabled:opacity-40 transition-colors cursor-pointer"
                     >
                       Ping
                     </button>
@@ -415,8 +414,8 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* Error details */}
       {endpoints.some((endpoint) => endpoint.error) && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 space-y-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-red-400">
+        <div className="rounded-lg border border-[#F5C2C0] bg-[#FDECEC] p-4 space-y-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-[#B42318]">
             <AlertCircle className="w-4 h-4" />
             Endpoint failures
           </h3>
@@ -424,8 +423,8 @@ export const DiagnosticsView: React.FC = () => {
           {endpoints
             .filter((endpoint) => endpoint.error)
             .map((endpoint) => (
-              <div key={endpoint.path} className="text-xs text-slate-400">
-                <span className="text-slate-200 font-mono">
+              <div key={endpoint.path} className="text-xs text-[#555555]">
+                <span className="text-[#171717] font-mono font-medium">
                   {endpoint.path}
                 </span>
                 {' — '}
@@ -437,46 +436,46 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* Payload inspector */}
       {activePayload && (
-        <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 shadow-lg">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-            <span className="font-mono text-xs text-amber-400 font-bold">
+        <div className="rounded-lg bg-white border border-[#EAEAEA] p-5 shadow-sm">
+          <div className="flex items-center justify-between pb-3 border-b border-[#EAEAEA]">
+            <span className="font-mono text-xs text-[#C95713] font-bold">
               Response Payload: {activePayload.path}
             </span>
 
             <button
               onClick={() => setActivePayload(null)}
-              className="text-slate-400 hover:text-white text-xs"
+              className="text-[#888888] hover:text-[#171717] text-xs cursor-pointer"
             >
               ✕ Close
             </button>
           </div>
 
-          <pre className="mt-3 p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[11px] text-emerald-400 overflow-x-auto max-h-80">
+          <pre className="mt-3 p-3 rounded-md bg-[#F8F8F8] border border-[#EAEAEA] font-mono text-[11px] text-[#171717] overflow-x-auto max-h-80">
             {JSON.stringify(activePayload.data, null, 2)}
           </pre>
         </div>
       )}
 
       {/* Architecture */}
-      <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3">
-        <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <Database className="w-4 h-4 text-amber-400" />
+      <div className="p-5 rounded-lg bg-white border border-[#EAEAEA] space-y-3">
+        <h3 className="text-xs font-bold text-[#171717] uppercase tracking-wider flex items-center gap-2">
+          <Database className="w-4 h-4 text-[#E87524]" />
           Backend & PostgreSQL Architecture
         </h3>
 
-        <p className="text-xs text-slate-400 leading-relaxed">
+        <p className="text-xs text-[#555555] leading-relaxed">
           The frontend communicates through HTTP/JSON requests with Python
           FastAPI. The backend accesses PostgreSQL through its configured
           database connection. Database credentials remain on the backend
           and are never exposed to the browser.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">
-          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
-            <span className="font-semibold text-slate-200 block mb-1">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 text-xs">
+          <div className="p-3.5 rounded-md bg-[#F8F8F8] border border-[#EAEAEA]">
+            <span className="font-semibold text-[#171717] block mb-1">
               1. FastAPI Server
             </span>
-            <span className="text-slate-400 text-[11px]">
+            <span className="text-[#555555] text-[11px]">
               Port: 8000
               <br />
               REST API
@@ -485,11 +484,11 @@ export const DiagnosticsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
-            <span className="font-semibold text-slate-200 block mb-1">
+          <div className="p-3.5 rounded-md bg-[#F8F8F8] border border-[#EAEAEA]">
+            <span className="font-semibold text-[#171717] block mb-1">
               2. PostgreSQL
             </span>
-            <span className="text-slate-400 text-[11px]">
+            <span className="text-[#555555] text-[11px]">
               Backend-managed connection
               <br />
               Database credentials in backend configuration
@@ -498,11 +497,11 @@ export const DiagnosticsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
-            <span className="font-semibold text-slate-200 block mb-1">
+          <div className="p-3.5 rounded-md bg-[#F8F8F8] border border-[#EAEAEA]">
+            <span className="font-semibold text-[#171717] block mb-1">
               3. Diagnostics
             </span>
-            <span className="text-slate-400 text-[11px]">
+            <span className="text-[#555555] text-[11px]">
               Live HTTP checks
               <br />
               Response inspection

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { supplierService } from '../../services/supplier-service';
@@ -70,7 +69,7 @@ export const SuppliersView: React.FC = () => {
       header: 'Supplier Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-medium text-amber-400">
+        <span className="font-mono font-semibold text-[#E87524]">
           {item.code}
         </span>
       ),
@@ -81,9 +80,9 @@ export const SuppliersView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div>
-          <span className="font-medium text-white block">{item.name}</span>
+          <span className="font-medium text-[#171717] block">{item.name}</span>
           {item.contact_email && (
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[11px] text-[#888888] font-mono">
               {item.contact_email}
             </span>
           )}
@@ -95,7 +94,7 @@ export const SuppliersView: React.FC = () => {
       header: 'Location / Country',
       sortable: true,
       render: (item) => (
-        <span className="text-slate-300">{item.country}</span>
+        <span className="text-[#555555]">{item.country}</span>
       ),
     },
     {
@@ -111,11 +110,11 @@ export const SuppliersView: React.FC = () => {
       align: 'center',
       render: (item) =>
         item.rating !== undefined && item.rating !== null ? (
-          <span className="font-mono font-bold text-amber-400">
+          <span className="font-mono font-semibold text-[#E87524]">
             {item.rating} / 5.0
           </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">
+          <span className="text-[#888888] italic text-[11px]">
             Unavailable
           </span>
         ),
@@ -129,17 +128,18 @@ export const SuppliersView: React.FC = () => {
         item.on_time_delivery_rate !== undefined &&
           item.on_time_delivery_rate !== null ? (
           <span
-            className={`font-mono font-medium ${item.on_time_delivery_rate >= 90
-              ? 'text-emerald-400'
-              : item.on_time_delivery_rate >= 80
-                ? 'text-amber-400'
-                : 'text-red-400'
-              }`}
+            className={`font-mono font-medium ${
+              item.on_time_delivery_rate >= 90
+                ? 'text-[#237A45]'
+                : item.on_time_delivery_rate >= 80
+                ? 'text-[#946200]'
+                : 'text-[#B42318]'
+            }`}
           >
             {item.on_time_delivery_rate}%
           </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">
+          <span className="text-[#888888] italic text-[11px]">
             Unavailable
           </span>
         ),
@@ -152,11 +152,11 @@ export const SuppliersView: React.FC = () => {
       render: (item) =>
         item.quality_score !== undefined &&
           item.quality_score !== null ? (
-          <span className="font-mono text-slate-200">
+          <span className="font-mono text-[#171717]">
             {item.quality_score}%
           </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">
+          <span className="text-[#888888] italic text-[11px]">
             Unavailable
           </span>
         ),
@@ -169,11 +169,11 @@ export const SuppliersView: React.FC = () => {
       render: (item) =>
         item.esg_compliance_score !== undefined &&
           item.esg_compliance_score !== null ? (
-          <span className="font-mono text-emerald-400">
+          <span className="font-mono font-semibold text-[#237A45]">
             {item.esg_compliance_score}/100
           </span>
         ) : (
-          <span className="text-slate-500 italic text-[11px]">
+          <span className="text-[#888888] italic text-[11px]">
             Unavailable
           </span>
         ),
@@ -192,7 +192,7 @@ export const SuppliersView: React.FC = () => {
     <div className="space-y-6">
       {/* Tier and Status Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-lg">
+        <div className="flex items-center gap-1 bg-white border border-[#EAEAEA] p-1 rounded-md">
           {['all', 'Tier 1', 'Tier 2', 'Tier 3'].map((tier) => (
             <button
               key={tier}
@@ -200,17 +200,18 @@ export const SuppliersView: React.FC = () => {
                 setIsLoading(true);
                 setSelectedTier(tier);
               }}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${selectedTier === tier
-                ? 'bg-amber-500/20 text-amber-400'
-                : 'text-slate-400 hover:text-slate-200'
-                }`}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                selectedTier === tier
+                  ? 'bg-[#FFF1E7] text-[#C95713] border border-[#E87524]'
+                  : 'text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8]'
+              }`}
             >
               {tier === 'all' ? 'All Tiers' : tier}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-lg">
+        <div className="flex items-center gap-1 bg-white border border-[#EAEAEA] p-1 rounded-md">
           {['all', 'preferred', 'approved', 'under_review', 'inactive'].map(
             (st) => (
               <button
@@ -219,10 +220,11 @@ export const SuppliersView: React.FC = () => {
                   setIsLoading(true);
                   setSelectedStatus(st);
                 }}
-                className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${selectedStatus === st
-                  ? 'bg-amber-500/20 text-amber-400'
-                  : 'text-slate-400 hover:text-slate-200'
-                  }`}
+                className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer ${
+                  selectedStatus === st
+                    ? 'bg-[#FFF1E7] text-[#C95713] border border-[#E87524]'
+                    : 'text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8]'
+                }`}
               >
                 {st === 'all' ? 'All Statuses' : st.replace('_', ' ')}
               </button>

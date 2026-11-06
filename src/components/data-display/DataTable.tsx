@@ -141,7 +141,7 @@ export function DataTable<T extends Record<string, unknown>>({
       {/* Top Filter and Actions Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#888888]" />
           <input
             type="text"
             value={searchTerm}
@@ -150,7 +150,7 @@ export function DataTable<T extends Record<string, unknown>>({
               setCurrentPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-colors"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-[#EAEAEA] rounded-md text-[#171717] placeholder-[#888888] focus:outline-none focus:border-[#E87524] transition-colors"
           />
         </div>
         {headerAction && <div className="shrink-0">{headerAction}</div>}
@@ -160,7 +160,7 @@ export function DataTable<T extends Record<string, unknown>>({
       {error && <ErrorBanner error={error} onRetry={onRetry} />}
 
       {/* Table Box */}
-      <div className="overflow-hidden rounded-xl bg-slate-900/60 border border-slate-800/80 shadow-md backdrop-blur-sm">
+      <div className="overflow-hidden rounded-lg bg-white border border-[#EAEAEA]">
         {isLoading ? (
           <LoadingSpinner fullHeight message="Loading database records..." />
         ) : error ? (
@@ -194,14 +194,14 @@ export function DataTable<T extends Record<string, unknown>>({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 font-medium tracking-wider uppercase text-[11px]">
+                  <tr className="border-b border-[#EAEAEA] bg-[#F8F8F8] text-[#555555] font-semibold tracking-wider uppercase text-[11px]">
                     {columns.map((col) => (
                       <th
                         key={col.key}
                         onClick={() => handleSort(col.key, col.sortable)}
                         className={`p-3.5 ${
                           col.sortable !== false
-                            ? 'cursor-pointer select-none hover:text-slate-200 hover:bg-slate-900/60'
+                            ? 'cursor-pointer select-none hover:text-[#171717] hover:bg-[#F2F2F2]'
                             : ''
                         } ${
                           col.align === 'right'
@@ -219,12 +219,12 @@ export function DataTable<T extends Record<string, unknown>>({
                         >
                           <span>{col.header}</span>
                           {col.sortable !== false && (
-                            <span className="text-slate-600">
+                            <span className="text-[#888888]">
                               {sortKey === col.key ? (
                                 sortDirection === 'asc' ? (
-                                  <ChevronUp className="w-3.5 h-3.5 text-amber-400" />
+                                  <ChevronUp className="w-3.5 h-3.5 text-[#E87524]" />
                                 ) : (
-                                  <ChevronDown className="w-3.5 h-3.5 text-amber-400" />
+                                  <ChevronDown className="w-3.5 h-3.5 text-[#E87524]" />
                                 )
                               ) : (
                                 <ChevronDown className="w-3.5 h-3.5 opacity-30" />
@@ -236,7 +236,7 @@ export function DataTable<T extends Record<string, unknown>>({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                <tbody className="divide-y divide-[#EAEAEA] text-[#171717]">
                   {paginatedData.map((item, idx) => {
                     const rowKey = String(
                       item.id ?? item.code ?? item.po_number ?? item.sku_code ?? idx
@@ -244,7 +244,7 @@ export function DataTable<T extends Record<string, unknown>>({
                     return (
                       <tr
                         key={rowKey}
-                        className="hover:bg-slate-800/40 transition-colors"
+                        className="hover:bg-[#FFF1E7]/30 transition-colors"
                       >
                         {columns.map((col) => (
                           <td
@@ -268,19 +268,19 @@ export function DataTable<T extends Record<string, unknown>>({
             </div>
 
             {/* Pagination footer */}
-            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800/80 bg-slate-950/40 text-xs text-slate-400">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-[#EAEAEA] bg-[#F8F8F8] text-xs text-[#555555]">
               <div className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-slate-500" />
+                <Database className="w-3.5 h-3.5 text-[#888888]" />
                 <span>
                   Showing{' '}
-                  <strong className="text-slate-200">
+                  <strong className="text-[#171717]">
                     {Math.min(filteredData.length, (currentPage - 1) * pageSize + 1)}
                   </strong>{' '}
                   to{' '}
-                  <strong className="text-slate-200">
+                  <strong className="text-[#171717]">
                     {Math.min(filteredData.length, currentPage * pageSize)}
                   </strong>{' '}
-                  of <strong className="text-slate-200">{filteredData.length}</strong> records
+                  of <strong className="text-[#171717]">{filteredData.length}</strong> records
                 </span>
               </div>
 
@@ -288,18 +288,18 @@ export function DataTable<T extends Record<string, unknown>>({
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1}
-                  className="p-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-md border border-[#EAEAEA] bg-white text-[#555555] hover:text-[#171717] hover:border-[#F2B184] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   title="Previous page"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-mono text-slate-400">
+                <span className="text-xs font-mono text-[#555555]">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="p-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-md border border-[#EAEAEA] bg-white text-[#555555] hover:text-[#171717] hover:border-[#F2B184] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   title="Next page"
                 >
                   <ChevronRight className="w-4 h-4" />
