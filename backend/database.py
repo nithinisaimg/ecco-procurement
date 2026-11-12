@@ -24,6 +24,14 @@ from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 # DATABASE CONFIGURATION
 # ==========================================
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+    load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+    load_dotenv(r"C:\ecco-procurement\.env")
+except Exception:
+    pass
+
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:

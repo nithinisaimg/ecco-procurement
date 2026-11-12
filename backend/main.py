@@ -703,3 +703,7 @@ app.include_router(procurement_router)
 # Commodities / Raw Materials endpoints
 from commodities_api import router as commodities_router
 app.include_router(commodities_router)
+
+# Synthetic demonstration dataset endpoints
+from synthetic_api import router as synthetic_router
+app.include_router(synthetic_router)

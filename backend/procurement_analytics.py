@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import os
 from pathlib import Path
 from typing import Any
@@ -23,12 +23,15 @@ ALLOWED_REPORTS = {
     "monthly_purchase_spend.csv",
     "top_suppliers_by_spend.csv",
     "demand_forecast_metrics.csv",
+    "demand_forecast_predictions.csv",
     "sku_demand_forecast_metrics.csv",
+    "sku_demand_forecast_predictions.csv",
     "procurement_gap_risk_ranking.csv",
     "priority_sku_monthly_summary.csv",
     "priority_sku_monthly_detail.csv",
     "supplier_performance_summary.csv",
     "monthly_demand.csv",
+    "monthly_demand_purchase_comparison.csv",
     "top_skus_by_demand.csv",
     "sku_demand_concentration.csv",
     "supplier_risk_analysis.csv",
@@ -80,10 +83,13 @@ def procurement_overview():
         "monthly_spend": read_report("monthly_purchase_spend.csv", 120),
         "top_suppliers": read_report("top_suppliers_by_spend.csv", 20),
         "forecast_metrics": read_report("demand_forecast_metrics.csv", 50),
+        "forecast_predictions": read_report("demand_forecast_predictions.csv", 36),
         "sku_forecast_metrics": read_report("sku_demand_forecast_metrics.csv", 1000),
+        "sku_forecast_predictions": read_report("sku_demand_forecast_predictions.csv", 1000),
         "gap_risk": read_report("procurement_gap_risk_ranking.csv", 100),
         "priority_monthly_summary": read_report("priority_sku_monthly_summary.csv", 100),
         "supplier_performance": read_report("supplier_performance_summary.csv", 100),
+        "monthly_demand": read_report("monthly_demand.csv", 120),
         "historical_period": "2020-01 to 2024-12",
         "data_type": "historical_analysis",
     }

@@ -1,47 +1,78 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ecco-orange: #E87524;
+  --color-shakr-bg: #F6F2EB;
+  --color-shakr-card: #FFFDF9;
+  --color-shakr-surface2: #F0EBE3;
+  --color-shakr-ink: #1F211F;
+  --color-shakr-muted: #736E67;
+  --color-shakr-border: #E2DBD1;
+  --color-shakr-orange: #E57825;
+  --color-shakr-orange2: #F4A15E;
+  --color-shakr-nav: #20231F;
+  --color-shakr-nav-active: #343833;
+  --color-shakr-green: #3F8B66;
+  --color-shakr-yellow: #CFA134;
+  --color-shakr-red: #C35A54;
+  --color-shakr-blue: #567E9F;
+
+  /* Backward compatible aliases */
+  --color-ecco-orange: #E57825;
   --color-ecco-deep: #C95713;
-  --color-ecco-light: #FFF1E7;
-  --color-ecco-border: #F2B184;
-  --color-dark-primary: #171717;
-  --color-dark-secondary: #555555;
-  --color-dark-muted: #888888;
-  --color-border-light: #EAEAEA;
-  --color-bg-page: #FFFFFF;
-  --color-bg-secondary: #F8F8F8;
-  --color-bg-card: #FFFFFF;
+  --color-ecco-light: #FFF8EF;
+  --color-ecco-border: #E2DBD1;
+  --color-dark-primary: #1F211F;
+  --color-dark-secondary: #736E67;
+  --color-dark-muted: #8E8880;
+  --color-border-light: #E2DBD1;
+  --color-bg-page: #F6F2EB;
+  --color-bg-secondary: #F0EBE3;
+  --color-bg-card: #FFFDF9;
 }
 
 @layer base {
   :root {
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --bg: #F6F2EB;
+    --surface: #FFFDF9;
+    --surface2: #F0EBE3;
+    --ink: #1F211F;
+    --muted: #736E67;
+    --line: #E2DBD1;
+    --orange: #E57825;
+    --orange2: #F4A15E;
+    --green: #3F8B66;
+    --yellow: #CFA134;
+    --red: #C35A54;
+    --blue: #567E9F;
+    --nav: #20231F;
+    --shadow: 0 14px 34px rgba(37,31,25,.07);
+    --radius: 18px;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #F8F8F8;
-    color: #171717;
+    background-color: #F6F2EB;
+    color: #1F211F;
     overflow-x: hidden;
   }
 }
 
-/* Minimal Custom scrollbars */
+/* Custom warm scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F8F8F8;
+  background: #F6F2EB;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #EAEAEA;
-  border-radius: 3px;
+  background: #E2DBD1;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #D5D5D5;
+  background: #C8BFB3;
 }

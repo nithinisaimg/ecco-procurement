@@ -1,4 +1,3 @@
-
 import { apiClient } from './api-client';
 import {
   API_ENDPOINTS,
@@ -17,9 +16,33 @@ export interface SkuForecastMetric extends ForecastMetric {
   sku_id: number | string;
 }
 
+export interface ForecastPredictionPoint {
+  month: string;
+  actual?: number | string;
+  seasonal_naive?: number | string;
+  moving_average_3?: number | string;
+  holt_winters?: number | string;
+}
+
+export interface SkuForecastPrediction {
+  sku_id: number | string;
+  month: string;
+  actual?: number | string;
+  seasonal_naive?: number | string;
+  holt_winters?: number | string;
+}
+
+export interface MonthlyDemandPoint {
+  month: string;
+  total_demand: number | string;
+}
+
 export interface ForecastAnalytics {
   forecast_metrics: ForecastMetric[];
+  forecast_predictions?: ForecastPredictionPoint[];
   sku_forecast_metrics: SkuForecastMetric[];
+  sku_forecast_predictions?: SkuForecastPrediction[];
+  monthly_demand?: MonthlyDemandPoint[];
   historical_period: string;
   data_type: string;
 }
@@ -30,6 +53,24 @@ export const forecastService = {
   ): Promise<ForecastAnalytics> => {
     return apiClient.get<ForecastAnalytics>(
       '/api/v1/procurement/overview',
+      { signal }
+    );
+  },
+
+  getForecastPredictions: async (
+    signal?: AbortSignal
+  ): Promise<{ report: string; rows: ForecastPredictionPoint[] }> => {
+    return apiClient.get<{ report: string; rows: ForecastPredictionPoint[] }>(
+      '/api/v1/procurement/reports/demand_forecast_predictions?limit=50',
+      { signal }
+    );
+  },
+
+  getMonthlyDemand: async (
+    signal?: AbortSignal
+  ): Promise<{ report: string; rows: MonthlyDemandPoint[] }> => {
+    return apiClient.get<{ report: string; rows: MonthlyDemandPoint[] }>(
+      '/api/v1/procurement/reports/monthly_demand?limit=120',
       { signal }
     );
   },

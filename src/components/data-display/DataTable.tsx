@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Database } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { LoadingSpinner } from '../feedback/LoadingSpinner';
-import { EmptyState, type EmptyStateVariant } from '../feedback/EmptyState';
+import { EmptyState } from '../feedback/EmptyState';
 import { ErrorBanner } from '../feedback/ErrorBanner';
 import type { ApiError } from '../../types/api';
 
@@ -37,7 +37,7 @@ export function DataTable<T extends Record<string, unknown>>({
   searchPlaceholder = 'Search records...',
   searchKey,
   emptyTitle = 'No records found',
-  emptyDescription = 'There are currently no records available in the database.',
+  emptyDescription = 'There are currently no records available in the dataset.',
   pageSize = 10,
   headerAction,
 }: DataTableProps<T>) {
@@ -59,7 +59,6 @@ export function DataTable<T extends Record<string, unknown>>({
       if (searchKey && item[searchKey] !== undefined) {
         return String(item[searchKey]).toLowerCase().includes(term);
       }
-      // Default: search all string / number fields
       return Object.values(item).some(
         (val) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
       );
@@ -78,22 +77,15 @@ export function DataTable<T extends Record<string, unknown>>({
       if (aVal === null || aVal === undefined) return 1;
       if (bVal === null || bVal === undefined) return -1;
 
-      // Number comparison
       if (typeof aVal === 'number' && typeof bVal === 'number') {
         return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
       }
 
-      // Date string comparison if both look like valid dates
-      const aTime = typeof aVal === 'string' ? Date.parse(aVal) : NaN;
-      const bTime = typeof bVal === 'string' ? Date.parse(bVal) : NaN;
-      if (!isNaN(aTime) && !isNaN(bTime)) {
-        return sortDirection === 'asc' ? aTime - bTime : bTime - aTime;
-      }
-
-      // Fallback string locale comparison
+      const strA = String(aVal).toLowerCase();
+      const strB = String(bVal).toLowerCase();
       return sortDirection === 'asc'
-        ? String(aVal).localeCompare(String(bVal))
-        : String(bVal).localeCompare(String(aVal));
+        ? strA.localeCompare(strB)
+        : strB.localeCompare(strA);
     });
   }, [filteredData, sortKey, sortDirection]);
 
@@ -104,12 +96,10 @@ export function DataTable<T extends Record<string, unknown>>({
     return sortedData.slice(start, start + pageSize);
   }, [sortedData, currentPage, pageSize]);
 
-  const handleSort = (key: string, sortable?: boolean) => {
-    if (sortable === false) return;
+  const handleSort = (key: string) => {
     if (sortKey === key) {
-      if (sortDirection === 'asc') {
-        setSortDirection('desc');
-      } else {
+      if (sortDirection === 'asc') setSortDirection('desc');
+      else {
         setSortKey(null);
         setSortDirection('asc');
       }
@@ -119,29 +109,19 @@ export function DataTable<T extends Record<string, unknown>>({
     }
   };
 
-  // Determine error state variant if error occurred
-  const getErrorVariant = (): EmptyStateVariant => {
-    if (typeof error === 'object' && error !== null) {
-      const apiErr = error as ApiError;
-      if (apiErr.kind === 'endpoint_unavailable' || apiErr.status === 404 || apiErr.status === 501) {
-        return 'endpoint_missing';
-      }
-      if (apiErr.kind === 'invalid_response') {
-        return 'invalid_response';
-      }
-      if (apiErr.kind === 'database_disconnected') {
-        return 'db_disconnected';
-      }
-    }
-    return 'offline';
-  };
+  if (error) {
+    return (
+      <div className="rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+        <ErrorBanner error={error} onRetry={onRetry} />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      {/* Top Filter and Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#888888]" />
+    <div className="rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] shadow-[0_14px_34px_rgba(37,31,25,0.07)] overflow-hidden">
+      {/* Table Header Controls */}
+      <div className="p-4 border-b border-[#E2DBD1] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFDF9]">
+        <div className="relative flex-1 max-w-sm">
           <input
             type="text"
             value={searchTerm}
@@ -150,165 +130,138 @@ export function DataTable<T extends Record<string, unknown>>({
               setCurrentPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-[#EAEAEA] rounded-md text-[#171717] placeholder-[#888888] focus:outline-none focus:border-[#E87524] transition-colors"
+            className="w-full bg-white border border-[#E2DBD1] rounded-[12px] pl-9 pr-3.5 py-2 text-xs text-[#1F211F] placeholder:text-[#736E67] focus:outline-none focus:border-[#E57825] transition-colors"
           />
+          <Search className="w-4 h-4 text-[#736E67] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
-        {headerAction && <div className="shrink-0">{headerAction}</div>}
+
+        {headerAction && <div className="flex items-center gap-2">{headerAction}</div>}
       </div>
 
-      {/* Error state banner */}
-      {error && <ErrorBanner error={error} onRetry={onRetry} />}
-
-      {/* Table Box */}
-      <div className="overflow-hidden rounded-lg bg-white border border-[#EAEAEA]">
+      {/* Table Body */}
+      <div className="overflow-x-auto min-h-[300px] relative">
         {isLoading ? (
-          <LoadingSpinner fullHeight message="Loading database records..." />
-        ) : error ? (
-          <EmptyState
-            title="Failed to load records"
-            description={typeof error === 'object' && error !== null ? (error as ApiError).message : String(error)}
-            icon="offline"
-            actionLabel={onRetry ? 'Retry Request' : undefined}
-            onAction={onRetry}
-            variant={getErrorVariant()}
-          />
-        ) : !data || data.length === 0 ? (
-          <EmptyState
-            title={emptyTitle}
-            description={emptyDescription}
-            icon="database"
-            actionLabel={onRetry ? 'Refresh' : undefined}
-            onAction={onRetry}
-            variant="empty"
-          />
-        ) : filteredData.length === 0 ? (
-          <EmptyState
-            title="No matching records"
-            description={`No results found for "${searchTerm}". Try adjusting your search query.`}
-            icon="search"
-            actionLabel="Clear Search"
-            onAction={() => setSearchTerm('')}
-          />
+          <div className="py-20 flex justify-center items-center">
+            <LoadingSpinner message="Querying dataset records..." />
+          </div>
+        ) : paginatedData.length === 0 ? (
+          <div className="py-12">
+            <EmptyState
+              title={emptyTitle}
+              description={emptyDescription}
+              onAction={searchTerm ? () => setSearchTerm('') : onRetry}
+              actionLabel={searchTerm ? 'Clear Search' : onRetry ? 'Retry' : undefined}
+            />
+          </div>
         ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-[#EAEAEA] bg-[#F8F8F8] text-[#555555] font-semibold tracking-wider uppercase text-[11px]">
-                    {columns.map((col) => (
-                      <th
-                        key={col.key}
-                        onClick={() => handleSort(col.key, col.sortable)}
-                        className={`p-3.5 ${
-                          col.sortable !== false
-                            ? 'cursor-pointer select-none hover:text-[#171717] hover:bg-[#F2F2F2]'
-                            : ''
-                        } ${
-                          col.align === 'right'
-                            ? 'text-right'
-                            : col.align === 'center'
-                            ? 'text-center'
-                            : 'text-left'
-                        }`}
-                        style={{ width: col.width }}
-                      >
-                        <div
-                          className={`inline-flex items-center gap-1.5 ${
-                            col.align === 'right' ? 'justify-end' : ''
-                          }`}
-                        >
-                          <span>{col.header}</span>
-                          {col.sortable !== false && (
-                            <span className="text-[#888888]">
-                              {sortKey === col.key ? (
-                                sortDirection === 'asc' ? (
-                                  <ChevronUp className="w-3.5 h-3.5 text-[#E87524]" />
-                                ) : (
-                                  <ChevronDown className="w-3.5 h-3.5 text-[#E87524]" />
-                                )
-                              ) : (
-                                <ChevronDown className="w-3.5 h-3.5 opacity-30" />
-                              )}
-                            </span>
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
+                {columns.map((col) => (
+                  <th
+                    key={col.key}
+                    style={{ width: col.width }}
+                    className={`p-3.5 ${
+                      col.align === 'right'
+                        ? 'text-right'
+                        : col.align === 'center'
+                        ? 'text-center'
+                        : 'text-left'
+                    } ${col.sortable ? 'cursor-pointer select-none hover:text-[#1F211F]' : ''}`}
+                    onClick={() => col.sortable && handleSort(col.key)}
+                  >
+                    <div
+                      className={`inline-flex items-center gap-1 ${
+                        col.align === 'right' ? 'justify-end' : ''
+                      }`}
+                    >
+                      <span>{col.header}</span>
+                      {col.sortable && sortKey === col.key && (
+                        <span className="text-[#E57825]">
+                          {sortDirection === 'asc' ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
                           )}
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EAEAEA] text-[#171717]">
-                  {paginatedData.map((item, idx) => {
-                    const rowKey = String(
-                      item.id ?? item.code ?? item.po_number ?? item.sku_code ?? idx
-                    );
-                    return (
-                      <tr
-                        key={rowKey}
-                        className="hover:bg-[#FFF1E7]/30 transition-colors"
-                      >
-                        {columns.map((col) => (
-                          <td
-                            key={col.key}
-                            className={`p-3.5 font-normal ${
-                              col.align === 'right'
-                                ? 'text-right'
-                                : col.align === 'center'
-                                ? 'text-center'
-                                : 'text-left'
-                            }`}
-                          >
-                            {col.render ? col.render(item) : String(item[col.key] ?? '—')}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </span>
+                      )}
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
 
-            {/* Pagination footer */}
-            <div className="flex items-center justify-between px-4 py-3 border-t border-[#EAEAEA] bg-[#F8F8F8] text-xs text-[#555555]">
-              <div className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-[#888888]" />
-                <span>
-                  Showing{' '}
-                  <strong className="text-[#171717]">
-                    {Math.min(filteredData.length, (currentPage - 1) * pageSize + 1)}
-                  </strong>{' '}
-                  to{' '}
-                  <strong className="text-[#171717]">
-                    {Math.min(filteredData.length, currentPage * pageSize)}
-                  </strong>{' '}
-                  of <strong className="text-[#171717]">{filteredData.length}</strong> records
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage <= 1}
-                  className="p-1.5 rounded-md border border-[#EAEAEA] bg-white text-[#555555] hover:text-[#171717] hover:border-[#F2B184] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  title="Previous page"
+            <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
+              {paginatedData.map((item, rowIdx) => (
+                <tr
+                  key={rowIdx}
+                  className="hover:bg-[#F0EBE3]/50 transition-colors"
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-xs font-mono text-[#555555]">
-                  {currentPage} / {totalPages}
-                </span>
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage >= totalPages}
-                  className="p-1.5 rounded-md border border-[#EAEAEA] bg-white text-[#555555] hover:text-[#171717] hover:border-[#F2B184] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  title="Next page"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </>
+                  {columns.map((col) => (
+                    <td
+                      key={col.key}
+                      className={`p-3.5 text-xs ${
+                        col.align === 'right'
+                          ? 'text-right'
+                          : col.align === 'center'
+                          ? 'text-center'
+                          : 'text-left'
+                      }`}
+                    >
+                      {col.render
+                        ? col.render(item)
+                        : (item[col.key] as React.ReactNode) ?? '—'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
+
+      {/* Pagination Footer */}
+      {!isLoading && sortedData.length > 0 && (
+        <div className="p-3.5 border-t border-[#E2DBD1] bg-[#FFFDF9] flex items-center justify-between text-xs text-[#736E67]">
+          <div>
+            Showing{' '}
+            <strong className="text-[#1F211F] font-bold">
+              {(currentPage - 1) * pageSize + 1}
+            </strong>{' '}
+            to{' '}
+            <strong className="text-[#1F211F] font-bold">
+              {Math.min(currentPage * pageSize, sortedData.length)}
+            </strong>{' '}
+            of{' '}
+            <strong className="text-[#1F211F] font-bold">
+              {sortedData.length.toLocaleString()}
+            </strong>{' '}
+            entries
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="p-1.5 rounded-[8px] border border-[#E2DBD1] bg-white text-[#1F211F] hover:bg-[#F0EBE3] disabled:opacity-40 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <span className="px-2 text-xs font-semibold text-[#1F211F]">
+              {currentPage} / {totalPages}
+            </span>
+
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="p-1.5 rounded-[8px] border border-[#E2DBD1] bg-white text-[#1F211F] hover:bg-[#F0EBE3] disabled:opacity-40 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

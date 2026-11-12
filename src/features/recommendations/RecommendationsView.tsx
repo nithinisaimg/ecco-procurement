@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, AlertTriangle, History, TrendingDown, TrendingUp } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import { recommendationService, type HistoricalRecommendation } from '../../services/recommendation-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
@@ -14,19 +14,16 @@ export const RecommendationsView: React.FC = () => {
   const fetchRecommendations = useCallback(async (signal?: AbortSignal) => {
     try {
       setIsLoading(true);
-
       const items = await recommendationService.getRecommendations(
         {
           priority: selectedPriority === 'all' ? undefined : selectedPriority,
         },
         signal
       );
-
       setRecommendations(items);
       setError(null);
     } catch (err) {
       const apiErr = err as ApiError;
-
       if (apiErr?.kind !== 'aborted') {
         setError(apiErr);
         setRecommendations(null);
@@ -44,13 +41,9 @@ export const RecommendationsView: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
+    fetchRecommendations(controller.signal);
 
-    void fetchRecommendations(controller.signal);
-
-    const handleExternalRefresh = () => {
-      void fetchRecommendations();
-    };
-
+    const handleExternalRefresh = () => void fetchRecommendations();
     window.addEventListener('ecco:refresh-data', handleExternalRefresh);
 
     return () => {
@@ -59,25 +52,30 @@ export const RecommendationsView: React.FC = () => {
     };
   }, [fetchRecommendations]);
 
+  const recStats = useMemo(() => {
+    if (!recommendations) return null;
+    const total = recommendations.length;
+    const high = recommendations.filter((r) => r.priority?.toLowerCase().includes('high')).length;
+    const shortfalls = recommendations.filter((r) => r.gap_direction === 'shortfall').length;
+    const surpluses = recommendations.filter((r) => r.gap_direction === 'surplus').length;
+    return { total, high, shortfalls, surpluses };
+  }, [recommendations]);
+
   const columns: Column<HistoricalRecommendation>[] = [
     {
       key: 'priority',
       header: 'Priority',
       sortable: true,
-      render: (item) => (
-        <StatusBadge status={item.priority} type="priority" />
-      ),
+      render: (item) => <StatusBadge status={item.priority} />,
     },
     {
       key: 'title',
-      header: 'Recommendation',
+      header: 'Procurement Recommendation',
       sortable: true,
       render: (item) => (
-        <div className="min-w-[200px]">
-          <span className="font-semibold text-[#171717] block">
-            {item.title}
-          </span>
-          <span className="text-[11px] text-[#555555] mt-1 line-clamp-3 leading-relaxed">
+        <div className="min-w-[220px]">
+          <span className="font-bold text-[#1F211F] block">{item.title}</span>
+          <span className="text-[11px] text-[#736E67] mt-1 line-clamp-2 leading-relaxed block">
             {item.description}
           </span>
         </div>
@@ -85,227 +83,140 @@ export const RecommendationsView: React.FC = () => {
     },
     {
       key: 'year',
-      header: 'Historical Year',
+      header: 'Year',
       sortable: true,
-      render: (item) => (
-        <span className="font-mono text-[#555555]">
-          {item.year}
-        </span>
-      ),
+      render: (item) => <span className="font-mono text-[#736E67]">{item.year}</span>,
     },
     {
       key: 'demand_quantity',
-      header: 'Demand Quantity',
+      header: 'Demand Qty',
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#171717]">
-          {item.demand_quantity.toLocaleString(undefined, {
-            maximumFractionDigits: 2,
-          })}
+        <span className="font-mono text-[#1F211F] font-semibold">
+          {item.demand_quantity.toLocaleString()}
         </span>
       ),
     },
     {
       key: 'purchased_quantity',
-      header: 'Purchased Quantity',
+      header: 'Purchased Qty',
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#171717]">
-          {item.purchased_quantity.toLocaleString(undefined, {
-            maximumFractionDigits: 2,
-          })}
+        <span className="font-mono text-[#1F211F] font-semibold">
+          {item.purchased_quantity.toLocaleString()}
         </span>
       ),
     },
     {
       key: 'gap_percentage',
-      header: 'Gap (%)',
-      sortable: true,
-      align: 'right',
-      render: (item) => {
-        const gap = item.gap_percentage;
-        const isOver = gap > 0;
-
-        return (
-          <span
-            className={`inline-flex items-center justify-end gap-1 font-mono font-semibold ${
-              isOver ? 'text-[#C95713]' : gap < 0 ? 'text-[#237A45]' : 'text-[#555555]'
-            }`}
-          >
-            {isOver ? (
-              <TrendingUp className="w-3.5 h-3.5" />
-            ) : gap < 0 ? (
-              <TrendingDown className="w-3.5 h-3.5" />
-            ) : null}
-            {gap > 0 ? '+' : ''}
-            {gap.toFixed(2)}%
-          </span>
-        );
-      },
-    },
-    {
-      key: 'quantity_difference',
-      header: 'Quantity Difference',
+      header: 'Gap Ratio',
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span
-          className={`font-mono font-medium ${
-            item.quantity_difference > 0
-              ? 'text-[#C95713]'
-              : item.quantity_difference < 0
-              ? 'text-[#237A45]'
-              : 'text-[#555555]'
-          }`}
-        >
-          {item.quantity_difference > 0 ? '+' : ''}
-          {item.quantity_difference.toLocaleString(undefined, {
-            maximumFractionDigits: 2,
-          })}
-        </span>
+        <div className="flex items-center justify-end gap-1 font-mono font-bold">
+          {item.gap_direction === 'shortfall' ? (
+            <span className="text-[#C35A54] flex items-center gap-0.5">
+              <TrendingUp className="w-3 h-3" />
+              +{item.gap_percentage.toFixed(1)}%
+            </span>
+          ) : (
+            <span className="text-[#3F8B66] flex items-center gap-0.5">
+              <TrendingDown className="w-3 h-3" />
+              -{item.gap_percentage.toFixed(1)}%
+            </span>
+          )}
+        </div>
       ),
     },
     {
-      key: 'status',
-      header: 'Record Type',
+      key: 'quantity_difference',
+      header: 'Net Delta (Units)',
       sortable: true,
-      render: () => (
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EAEAEA] bg-[#F8F8F8] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#555555]">
-          <History className="w-3 h-3 text-[#888888]" />
-          Historical Review
+      align: 'right',
+      render: (item) => (
+        <span className="font-mono font-bold text-[#1F211F]">
+          {item.quantity_difference.toLocaleString(undefined, { maximumFractionDigits: 0 })}
         </span>
       ),
     },
   ];
 
-  const priorityOptions = ['all', 'critical', 'high', 'medium', 'low'];
-
-  const totalRecords = recommendations?.length ?? 0;
-  const aboveDemand = recommendations?.filter(
-    (item) => item.gap_percentage > 0
-  ).length ?? 0;
-  const belowDemand = recommendations?.filter(
-    (item) => item.gap_percentage < 0
-  ).length ?? 0;
-
   return (
     <div className="space-y-6">
-      {/* Page heading */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold text-[#171717]">
-            Procurement Recommendations
-          </h2>
-          <p className="mt-0.5 text-xs text-[#888888]">
-            Historical demand-versus-purchase gaps to help identify records
-            that may need procurement review.
-          </p>
-        </div>
-
-        <button
-          onClick={handleManualRefresh}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#F2B184] bg-[#FFF1E7] px-3.5 py-1.5 text-xs font-medium text-[#C95713] transition hover:bg-[#FFE5D3] disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh Data
-        </button>
-      </div>
-
-      {/* Historical data notice */}
-      <div className="flex items-start gap-3 rounded-lg border border-[#F2C6A6] bg-[#FFF1E7] p-4">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A94F16]" />
-        <div>
-          <p className="text-xs font-semibold text-[#A94F16]">
-            Historical analysis only
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[#555555]">
-            These records are based on historical procurement reports.
-            A positive gap means purchases exceeded demand; a negative gap
-            means purchases were below demand. Neither figure alone confirms
-            current inventory, a stockout, or achievable cost savings.
-          </p>
-        </div>
-      </div>
-
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-          <div className="flex items-center gap-2 text-[#888888]">
-            <History className="h-4 w-4 text-[#E87524]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Historical Records</span>
+      {/* 4 KPI Summary Cards */}
+      {recStats && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+              Active Recommendations
+            </label>
+            <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+              {recStats.total}
+            </strong>
+            <span className="text-[11px] text-[#736E67]">Derived from gap ranking</span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
-            {isLoading ? '—' : totalRecords.toLocaleString()}
-          </p>
-          <p className="mt-1 text-[11px] text-[#888888]">
-            Records matching the selected priority
-          </p>
-        </div>
 
-        <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-          <div className="flex items-center gap-2 text-[#C95713]">
-            <TrendingUp className="h-4 w-4" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Purchases Above Demand</span>
+          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+              High Priority Actions
+            </label>
+            <strong className="text-2xl font-extrabold text-[#C35A54] block mt-1">
+              {recStats.high}
+            </strong>
+            <span className="text-[11px] text-[#C35A54] font-semibold">Immediate attention</span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
-            {isLoading ? '—' : aboveDemand.toLocaleString()}
-          </p>
-          <p className="mt-1 text-[11px] text-[#888888]">
-            Positive historical quantity gaps
-          </p>
-        </div>
 
-        <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-          <div className="flex items-center gap-2 text-[#237A45]">
-            <TrendingDown className="h-4 w-4" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">Purchases Below Demand</span>
+          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+              Supply Shortfalls
+            </label>
+            <strong className="text-2xl font-extrabold text-[#E57825] block mt-1">
+              {recStats.shortfalls}
+            </strong>
+            <span className="text-[11px] text-[#E57825] font-semibold">Demand exceeds POs</span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
-            {isLoading ? '—' : belowDemand.toLocaleString()}
-          </p>
-          <p className="mt-1 text-[11px] text-[#888888]">
-            Negative historical quantity gaps
-          </p>
+
+          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+              Inventory Surpluses
+            </label>
+            <strong className="text-2xl font-extrabold text-[#3F8B66] block mt-1">
+              {recStats.surpluses}
+            </strong>
+            <span className="text-[11px] text-[#3F8B66] font-semibold">Excess commitment</span>
+          </div>
         </div>
+      )}
+
+      {/* Priority Filter Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {['all', 'high', 'medium', 'low'].map((p) => (
+          <button
+            key={p}
+            onClick={() => setSelectedPriority(p)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+              selectedPriority === p
+                ? 'bg-[#20231F] text-white shadow-sm'
+                : 'bg-white text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3] border border-[#E2DBD1]'
+            }`}
+          >
+            {p === 'all' ? 'All Priorities' : `${p.toUpperCase()} Priority`}
+          </button>
+        ))}
       </div>
 
-      {/* Priority filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#888888]">
-          Review Priority:
-        </span>
-
-        <div className="flex flex-wrap items-center gap-1 rounded-md border border-[#EAEAEA] bg-white p-1">
-          {priorityOptions.map((priority) => (
-            <button
-              key={priority}
-              onClick={() => setSelectedPriority(priority)}
-              className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors cursor-pointer ${
-                selectedPriority === priority
-                  ? 'bg-[#FFF1E7] text-[#C95713] border border-[#E87524] font-semibold'
-                  : 'text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8]'
-              }`}
-            >
-              {priority === 'all' ? 'All Priorities' : priority}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Data table */}
       <DataTable
         columns={columns as unknown as Column<Record<string, unknown>>[]}
         data={recommendations as unknown as Record<string, unknown>[] | null}
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search by SKU, recommendation, or historical year..."
+        searchPlaceholder="Search recommendations by title or material..."
         searchKey="title"
-        emptyTitle="No historical procurement records found"
-        emptyDescription="Try another priority filter or refresh the historical procurement report."
+        emptyTitle="No recommendations found"
+        emptyDescription="All material requirements and purchase plans are currently aligned."
       />
     </div>
   );

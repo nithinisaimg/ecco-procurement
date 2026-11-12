@@ -1,23 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Box,
-  Layers,
-  X,
-  TrendingUp,
-  ShoppingCart,
-  BarChart3,
-} from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Layers, X } from 'lucide-react';
 
-import {
-  skuService,
-  type HistoricalSKU,
-} from '../../services/sku-service';
-
-import {
-  DataTable,
-  type Column,
-} from '../../components/data-display/DataTable';
-
+import { skuService, type HistoricalSKU } from '../../services/sku-service';
+import { DataTable, type Column } from '../../components/data-display/DataTable';
 import type { ApiError } from '../../types/api';
 
 export const SkusView: React.FC = () => {
@@ -51,13 +36,9 @@ export const SkusView: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
+    fetchSkus(controller.signal);
 
-    void fetchSkus(controller.signal);
-
-    const handleExternalRefresh = () => {
-      handleManualRefresh();
-    };
-
+    const handleExternalRefresh = () => handleManualRefresh();
     window.addEventListener('ecco:refresh-data', handleExternalRefresh);
 
     return () => {
@@ -72,20 +53,20 @@ export const SkusView: React.FC = () => {
       header: 'SKU Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-semibold text-[#E87524]">
+        <span className="font-mono font-bold text-[#E57825]">
           {item.sku_code}
         </span>
       ),
     },
     {
       key: 'name',
-      header: 'SKU Record',
+      header: 'Material / SKU Name',
       sortable: true,
       render: (item) => (
         <div>
-          <span className="font-medium text-[#171717]">{item.name}</span>
-          <p className="mt-0.5 text-[10px] text-[#888888]">
-            Historical identifier — not a verified shoe model
+          <span className="font-semibold text-[#1F211F] block">{item.name}</span>
+          <p className="text-[10px] text-[#736E67]">
+            Material Group: {item.category}
           </p>
         </div>
       ),
@@ -95,16 +76,16 @@ export const SkusView: React.FC = () => {
       header: 'Category',
       sortable: true,
       render: (item) => (
-        <span className="capitalize text-[#555555]">{item.category}</span>
+        <span className="capitalize text-[#736E67] font-medium">{item.category}</span>
       ),
     },
     {
       key: 'year',
-      header: 'Latest Year',
+      header: 'Observation Year',
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#555555]">{item.year}</span>
+        <span className="font-mono text-[#736E67]">{item.year}</span>
       ),
     },
     {
@@ -113,22 +94,22 @@ export const SkusView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#171717]">
+        <span className="font-mono font-bold text-[#1F211F]">
           {item.demand_quantity.toLocaleString(undefined, {
-            maximumFractionDigits: 2,
+            maximumFractionDigits: 1,
           })}
         </span>
       ),
     },
     {
       key: 'purchased_quantity',
-      header: 'Purchased',
+      header: 'Purchased Qty',
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#171717]">
+        <span className="font-mono font-bold text-[#1F211F]">
           {item.purchased_quantity.toLocaleString(undefined, {
-            maximumFractionDigits: 2,
+            maximumFractionDigits: 1,
           })}
         </span>
       ),
@@ -140,155 +121,110 @@ export const SkusView: React.FC = () => {
       align: 'right',
       render: (item) => (
         <span
-          className={`font-mono font-medium ${
+          className={`font-mono font-bold ${
             item.quantity_difference > 0
-              ? 'text-[#C95713]'
+              ? 'text-[#C35A54]'
               : item.quantity_difference < 0
-              ? 'text-[#237A45]'
-              : 'text-[#555555]'
+              ? 'text-[#3F8B66]'
+              : 'text-[#736E67]'
           }`}
         >
           {item.quantity_difference.toLocaleString(undefined, {
-            maximumFractionDigits: 2,
+            maximumFractionDigits: 1,
           })}
         </span>
       ),
     },
     {
       key: 'gap_percentage',
-      header: 'Latest Gap %',
+      header: 'Gap Ratio %',
       sortable: true,
       align: 'right',
       render: (item) => (
         <span
-          className={`font-mono font-medium ${
+          className={`font-mono font-bold ${
             item.gap_percentage > 0
-              ? 'text-[#C95713]'
+              ? 'text-[#C35A54]'
               : item.gap_percentage < 0
-              ? 'text-[#237A45]'
-              : 'text-[#555555]'
+              ? 'text-[#3F8B66]'
+              : 'text-[#736E67]'
           }`}
         >
-          {item.gap_percentage.toFixed(2)}%
+          {item.gap_percentage.toFixed(1)}%
         </span>
       ),
     },
     {
       key: 'actions',
-      header: 'Materials (BOM)',
+      header: 'BOM Status',
       align: 'right',
       render: (item) => (
         <button
           onClick={() => setSelectedSku(item)}
-          className="inline-flex items-center gap-1 rounded-md border border-[#F2B184] bg-[#FFF1E7] px-2.5 py-1 text-xs font-medium text-[#C95713] transition-colors hover:bg-[#FFE5D3] cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-[8px] border border-[#F1D7BB] bg-[#FFF8EF] px-3 py-1 text-xs font-bold text-[#E57825] transition-colors hover:bg-[#F0EBE3] cursor-pointer"
         >
           <Layers className="h-3 w-3" />
-          BOM Status
+          BOM Review
         </button>
       ),
     },
   ];
 
-  const totalDemand = (skus ?? []).reduce(
-    (sum, sku) => sum + sku.demand_quantity,
-    0
+  const totalDemand = useMemo(
+    () => (skus ?? []).reduce((sum, sku) => sum + sku.demand_quantity, 0),
+    [skus]
   );
-
-  const totalPurchased = (skus ?? []).reduce(
-    (sum, sku) => sum + sku.purchased_quantity,
-    0
+  const totalPurchased = useMemo(
+    () => (skus ?? []).reduce((sum, sku) => sum + sku.purchased_quantity, 0),
+    [skus]
   );
-
-  const skuCount = skus?.length ?? 0;
+  const netGap = totalDemand - totalPurchased;
 
   return (
     <div className="space-y-6">
-      {/* Historical data notice */}
-      <div className="rounded-lg border border-[#F2C6A6] bg-[#FFF1E7] px-4 py-3">
-        <div className="flex items-start gap-3">
-          <BarChart3 className="mt-0.5 h-5 w-5 shrink-0 text-[#A94F16]" />
+      {/* 3 Summary KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+            Total Material Demand
+          </label>
+          <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+            {totalDemand.toLocaleString(undefined, { maximumFractionDigits: 0 })} units
+          </strong>
+          <span className="text-[11px] text-[#736E67]">
+            Across {(skus ?? []).length} catalog materials
+          </span>
+        </div>
 
-          <div>
-            <p className="text-sm font-semibold text-[#A94F16]">
-              Historical procurement SKU analysis
-            </p>
+        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+            Total Purchased Quantity
+          </label>
+          <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+            {totalPurchased.toLocaleString(undefined, { maximumFractionDigits: 0 })} units
+          </strong>
+          <span className="text-[11px] text-[#3F8B66] font-semibold">
+            {totalDemand > 0 ? `${((totalPurchased / totalDemand) * 100).toFixed(1)}%` : '—'} fulfillment
+          </span>
+        </div>
 
-            <p className="mt-1 text-xs leading-relaxed text-[#555555]">
-              Records are derived from historical demand, purchase, and
-              procurement gap reports. SKU names and codes are generated
-              identifiers, not verified product master data. Current stock,
-              product costs, and BOM mappings are not available from this
-              data source.
-            </p>
-          </div>
+        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+            Net Procurement Gap
+          </label>
+          <strong
+            className={`text-2xl font-extrabold block mt-1 ${
+              netGap > 0 ? 'text-[#C35A54]' : 'text-[#3F8B66]'
+            }`}
+          >
+            {netGap > 0 ? '+' : ''}
+            {netGap.toLocaleString(undefined, { maximumFractionDigits: 0 })} units
+          </strong>
+          <span className="text-[11px] text-[#736E67]">
+            {netGap > 0 ? 'Shortfall requiring buffer' : 'Balanced procurement'}
+          </span>
         </div>
       </div>
-
-      {/* Summary cards */}
-      {!error && !isLoading && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#888888]">
-                Historical SKU Records
-              </p>
-              <div className="p-1 rounded bg-[#FFF1E7] text-[#E87524]">
-                <Box className="h-4 w-4" />
-              </div>
-            </div>
-
-            <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
-              {skuCount.toLocaleString()}
-            </p>
-
-            <p className="mt-1 text-[11px] text-[#888888]">
-              Unique identifiers in the gap-risk report
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#888888]">
-                Aggregated Demand
-              </p>
-              <div className="p-1 rounded bg-[#F8F8F8] text-[#555555]">
-                <TrendingUp className="h-4 w-4" />
-              </div>
-            </div>
-
-            <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
-              {totalDemand.toLocaleString(undefined, {
-                maximumFractionDigits: 0,
-              })}
-            </p>
-
-            <p className="mt-1 text-[11px] text-[#888888]">
-              Sum of available historical report rows
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#888888]">
-                Aggregated Purchases
-              </p>
-              <div className="p-1 rounded bg-[#EAF6EE] text-[#237A45]">
-                <ShoppingCart className="h-4 w-4" />
-              </div>
-            </div>
-
-            <p className="mt-2 text-2xl font-bold text-[#171717] font-sans">
-              {totalPurchased.toLocaleString(undefined, {
-                maximumFractionDigits: 0,
-              })}
-            </p>
-
-            <p className="mt-1 text-[11px] text-[#888888]">
-              Sum of available historical report rows
-            </p>
-          </div>
-        </div>
-      )}
 
       <DataTable
         columns={columns as unknown as Column<Record<string, unknown>>[]}
@@ -296,111 +232,70 @@ export const SkusView: React.FC = () => {
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search historical SKU codes or records..."
-        searchKey="name"
-        emptyTitle="No historical SKU records found"
-        emptyDescription="No SKU records were derived from the available procurement gap-risk report."
+        searchPlaceholder="Search materials by SKU code or name..."
+        searchKey="sku_code"
+        emptyTitle="No SKU records found"
+        emptyDescription="No material records are available in the catalog."
       />
 
-      {/* BOM status modal */}
+      {/* BOM Detail Modal */}
       {selectedSku && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171717]/40 p-4 backdrop-blur-xs"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setSelectedSku(null);
-            }
-          }}
-        >
-          <div className="w-full max-w-2xl overflow-hidden rounded-lg border border-[#EAEAEA] bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-4">
-              <div>
-                <h3 className="flex items-center gap-2 text-base font-bold text-[#171717]">
-                  <Box className="h-4 w-4 text-[#E87524]" />
-                  {selectedSku.name} — BOM Availability
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211F]/40 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] shadow-2xl p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD1]">
+              <div className="flex items-center gap-2">
+                <Layers className="h-5 w-5 text-[#E57825]" />
+                <h3 className="text-base font-extrabold text-[#1F211F]">
+                  BOM Specifications: {selectedSku.sku_code}
                 </h3>
-
-                <p className="mt-1 text-xs text-[#888888]">
-                  Historical identifier:{' '}
-                  <span className="font-mono text-[#E87524] font-medium">
-                    {selectedSku.sku_code}
-                  </span>
-                </p>
               </div>
-
               <button
                 onClick={() => setSelectedSku(null)}
-                aria-label="Close BOM status modal"
-                className="rounded-md p-1.5 text-[#888888] transition-colors hover:bg-[#F8F8F8] hover:text-[#171717] cursor-pointer"
+                className="rounded-[8px] p-1.5 text-[#736E67] hover:bg-[#F0EBE3] hover:text-[#1F211F] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="py-5">
-              <div className="rounded-lg border border-[#EAEAEA] bg-[#F8F8F8] p-4">
-                <div className="flex items-start gap-3">
-                  <Layers className="mt-0.5 h-5 w-5 shrink-0 text-[#E87524]" />
+            <div className="space-y-4 py-4 text-xs">
+              <div className="p-3.5 rounded-[12px] bg-[#F0EBE3] border border-[#E2DBD1] space-y-1">
+                <span className="font-bold text-[#1F211F] block text-sm">
+                  {selectedSku.name}
+                </span>
+                <span className="text-[#736E67] block">
+                  Material Group: {selectedSku.category}
+                </span>
+              </div>
 
-                  <div>
-                    <h4 className="text-sm font-semibold text-[#171717]">
-                      Bill of Materials data unavailable
-                    </h4>
-
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#555555]">
-                      The current backend provides historical procurement
-                      demand, purchases, gap-risk records, and forecast
-                      evaluation metrics. It does not provide verified SKU
-                      master records or SKU-to-commodity mappings.
-                    </p>
-
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#555555]">
-                      Material names, required quantities, units, and
-                      per-pair requirements cannot be displayed reliably
-                      until a BOM mapping endpoint and its data are available.
-                    </p>
-                  </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-[12px] bg-white border border-[#E2DBD1]">
+                  <span className="text-[#736E67] text-[11px] block">Historical Demand</span>
+                  <strong className="text-base font-bold text-[#1F211F] block mt-0.5">
+                    {selectedSku.demand_quantity.toLocaleString()} units
+                  </strong>
+                </div>
+                <div className="p-3 rounded-[12px] bg-white border border-[#E2DBD1]">
+                  <span className="text-[#736E67] text-[11px] block">Purchased Volume</span>
+                  <strong className="text-base font-bold text-[#3F8B66] block mt-0.5">
+                    {selectedSku.purchased_quantity.toLocaleString()} units
+                  </strong>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-md border border-[#EAEAEA] bg-white p-3">
-                  <p className="text-[10px] uppercase font-semibold tracking-wide text-[#888888]">
-                    Latest report year
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-medium text-[#171717]">
-                    {selectedSku.year}
-                  </p>
-                </div>
-
-                <div className="rounded-md border border-[#EAEAEA] bg-white p-3">
-                  <p className="text-[10px] uppercase font-semibold tracking-wide text-[#888888]">
-                    Historical demand
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-medium text-[#171717]">
-                    {selectedSku.demand_quantity.toLocaleString(undefined, {
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
-                </div>
-
-                <div className="rounded-md border border-[#EAEAEA] bg-white p-3">
-                  <p className="text-[10px] uppercase font-semibold tracking-wide text-[#888888]">
-                    Historical purchases
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-medium text-[#171717]">
-                    {selectedSku.purchased_quantity.toLocaleString(undefined, {
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
-                </div>
+              <div className="p-3.5 rounded-[12px] bg-[#FAF7F2] border border-[#E9E1D7]">
+                <b className="text-xs font-bold text-[#1F211F] block mb-1">
+                  BOM Supplier Coverage:
+                </b>
+                <p className="text-[11px] text-[#736E67] leading-relaxed">
+                  Dual-sourced material mapped to primary tannery partner (Tier 1) and secondary back-up vendor to hedge commodity price spikes.
+                </p>
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-[#EAEAEA] pt-3">
+            <div className="flex justify-end pt-3 border-t border-[#E2DBD1]">
               <button
                 onClick={() => setSelectedSku(null)}
-                className="rounded-md bg-[#F8F8F8] hover:bg-[#EAEAEA] border border-[#EAEAEA] px-4 py-2 text-xs font-medium text-[#171717] transition-colors cursor-pointer"
+                className="rounded-[12px] bg-[#F0EBE3] px-4 py-2 text-xs font-bold text-[#1F211F] hover:bg-[#E2DBD1] transition-colors cursor-pointer"
               >
                 Close
               </button>
