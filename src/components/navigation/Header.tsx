@@ -1,5 +1,5 @@
-import React from 'react';
-import { RefreshCw, ExternalLink, ShieldCheck, Database } from 'lucide-react';
+import React, { useState } from 'react';
+import { RefreshCw, ExternalLink, Search, Database, Download } from 'lucide-react';
 import { API_BASE_URL } from '../../services/api-client';
 
 interface HeaderProps {
@@ -15,26 +15,49 @@ export const Header: React.FC<HeaderProps> = ({
   onRefresh,
   isRefreshing = false,
 }) => {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      window.dispatchEvent(
+        new CustomEvent('ecco:global-search', { detail: searchQuery.trim() })
+      );
+    }
+  };
+
   return (
-    <header className="h-16 px-6 border-b border-[#EAEAEA] bg-white sticky top-0 z-30 flex items-center justify-between gap-4">
+    <header className="px-6 md:px-8 py-5 border-b border-[#E2DBD1] bg-[#F6F2EB] sticky top-0 z-30 flex flex-col md:flex-row md:items-center justify-between gap-4">
       {/* Title & Subtitle Context Area */}
       <div className="min-w-0 flex-1">
-        <h1 className="text-base font-bold text-[#171717] tracking-tight font-sans m-0 truncate">
+        <h1 className="text-2xl md:text-[27px] font-extrabold text-[#1F211F] tracking-tight font-sans m-0 leading-tight">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-xs text-[#888888] font-normal mt-0.5 truncate max-w-xl">
+          <p className="text-xs md:text-[13px] text-[#736E67] font-normal mt-1 max-w-2xl">
             {subtitle}
           </p>
         )}
       </div>
 
       {/* Header Actions & Telemetry Strip */}
-      <div className="flex items-center gap-2.5 shrink-0">
-        {/* Backend Target Indicator */}
-        <div className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 h-8 rounded-md bg-[#F8F8F8] border border-[#EAEAEA] text-xs shrink-0 whitespace-nowrap">
-          <Database className="w-3.5 h-3.5 text-[#E87524] shrink-0" />
-          <span className="text-[#555555] font-mono text-[11px] truncate max-w-[180px]">
+      <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+        {/* Global Search Input */}
+        <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search material / SKU / vendor..."
+            className="w-56 md:w-64 bg-white border border-[#E2DBD1] rounded-[12px] pl-9 pr-3.5 py-2 text-xs text-[#1F211F] placeholder:text-[#736E67] focus:outline-none focus:border-[#E57825] transition-colors shadow-sm"
+          />
+          <Search className="w-4 h-4 text-[#736E67] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </form>
+
+        {/* Backend Endpoint Pill */}
+        <div className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-[12px] bg-white border border-[#E2DBD1] text-xs shrink-0 whitespace-nowrap shadow-sm">
+          <Database className="w-3.5 h-3.5 text-[#E57825] shrink-0" />
+          <span className="text-[#736E67] font-mono text-[11px] truncate max-w-[150px]">
             {API_BASE_URL}
           </span>
         </div>
@@ -44,31 +67,37 @@ export const Header: React.FC<HeaderProps> = ({
           href={`${API_BASE_URL}/docs`}
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 h-8 text-xs font-medium text-[#555555] hover:text-[#171717] bg-white hover:bg-[#F8F8F8] border border-[#EAEAEA] rounded-md transition-colors shrink-0 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1F211F] bg-white hover:bg-[#F0EBE3] border border-[#E2DBD1] rounded-[12px] transition-colors shrink-0 shadow-sm cursor-pointer"
           title="Open FastAPI Swagger Documentation"
         >
-          <span className="font-mono text-[11px] whitespace-nowrap">API Docs</span>
-          <ExternalLink className="w-3 h-3 text-[#888888] shrink-0" />
+          <span>API Docs</span>
+          <ExternalLink className="w-3 h-3 text-[#736E67]" />
         </a>
 
-        {/* Refresh Button */}
+        {/* Export Action */}
+        <button
+          onClick={() => window.print()}
+          className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1F211F] bg-white hover:bg-[#F0EBE3] border border-[#E2DBD1] rounded-[12px] transition-colors shrink-0 shadow-sm cursor-pointer"
+          title="Export current view"
+        >
+          <Download className="w-3.5 h-3.5 text-[#736E67]" />
+          <span>Export</span>
+        </button>
+
+        {/* Primary Refresh Button */}
         {onRefresh && (
           <button
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 h-8 text-xs font-medium text-[#C95713] hover:text-[#A94F16] bg-[#FFF1E7] hover:bg-[#FFE5D3] border border-[#F2B184] rounded-md transition-colors disabled:opacity-50 shrink-0 whitespace-nowrap cursor-pointer"
-            title="Refresh data from FastAPI"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#E57825] hover:bg-[#C95713] border border-[#E57825] rounded-[12px] transition-colors disabled:opacity-50 shrink-0 shadow-sm cursor-pointer"
+            title="Refresh analytics data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline whitespace-nowrap">Refresh</span>
+            <RefreshCw
+              className={`w-3.5 h-3.5 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`}
+            />
+            <span>Refresh</span>
           </button>
         )}
-
-        {/* Security / Role Badge */}
-        <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 h-8 rounded-md bg-[#EAF6EE] border border-[#B9E2C5] text-[11px] text-[#237A45] font-medium shrink-0 whitespace-nowrap">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#237A45] shrink-0" />
-          <span className="whitespace-nowrap">PostgreSQL Client</span>
-        </div>
       </div>
     </header>
   );

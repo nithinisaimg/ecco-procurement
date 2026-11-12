@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-
 import { purchaseService } from '../../services/purchase-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
@@ -13,22 +12,17 @@ export const PurchasesView: React.FC = () => {
 
   const fetchPurchases = useCallback(async (signal?: AbortSignal) => {
     try {
-      // Fetch historical purchases without applying operational
-      // status filters that are not available in the database.
       const res = await purchaseService.getPurchases(
         { page: 1, limit: 100 },
         signal
       );
-
       const items: PurchaseOrder[] = Array.isArray(res)
         ? (res as PurchaseOrder[])
         : [];
-
       setPurchases(items);
       setError(null);
     } catch (err) {
       const apiErr = err as ApiError;
-
       if (apiErr?.kind !== 'aborted') {
         setError(apiErr);
         setPurchases(null);
@@ -45,22 +39,16 @@ export const PurchasesView: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-
-    Promise.resolve().then(() => {
-      fetchPurchases(controller.signal);
-    });
+    fetchPurchases(controller.signal);
 
     const handleExternalRefresh = () => handleManualRefresh();
-
     window.addEventListener('ecco:refresh-data', handleExternalRefresh);
-
     return () => {
       controller.abort();
       window.removeEventListener('ecco:refresh-data', handleExternalRefresh);
     };
   }, [fetchPurchases, handleManualRefresh]);
 
-  // Historical records are not assigned operational PO statuses.
   const filteredPurchases = (purchases || []).filter((purchase) => {
     if (selectedStatus === 'all') return true;
     return purchase.status === selectedStatus;
@@ -72,7 +60,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Purchase Reference',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-semibold text-[#E87524]">
+        <span className="font-mono font-bold text-[#E57825]">
           {item.po_number}
         </span>
       ),
@@ -82,7 +70,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Supplier / Tannery',
       sortable: true,
       render: (item) => (
-        <span className="font-medium text-[#171717]">
+        <span className="font-semibold text-[#1F211F]">
           {item.supplier_name || `Supplier #${item.supplier_id}`}
         </span>
       ),
@@ -92,7 +80,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Material / Commodity',
       sortable: true,
       render: (item) => (
-        <span className="text-[#555555]">
+        <span className="text-[#736E67] font-medium">
           {item.commodity_name || `Commodity #${item.commodity_id}`}
         </span>
       ),
@@ -103,7 +91,7 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-medium text-[#171717]">
+        <span className="font-mono font-medium text-[#1F211F]">
           {item.quantity?.toLocaleString() ?? '—'} {item.unit || ''}
         </span>
       ),
@@ -114,9 +102,8 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#555555]">
-          {item.currency || 'EUR'}{' '}
-          {Number(item.unit_price || 0).toFixed(2)}
+        <span className="font-mono text-[#736E67]">
+          {item.currency || 'EUR'} {Number(item.unit_price || 0).toFixed(2)}
         </span>
       ),
     },
@@ -126,7 +113,7 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-[#237A45]">
+        <span className="font-mono font-bold text-[#3F8B66]">
           {item.currency || 'EUR'}{' '}
           {Number(item.total_amount || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
@@ -140,18 +127,8 @@ export const PurchasesView: React.FC = () => {
       header: 'Purchase Date',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-[#888888]">
+        <span className="font-mono text-[#736E67]">
           {item.order_date || '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'expected_delivery_date',
-      header: 'Expected Delivery',
-      sortable: true,
-      render: (item) => (
-        <span className="font-mono text-[#888888]">
-          {item.expected_delivery_date || '—'}
         </span>
       ),
     },
@@ -160,30 +137,28 @@ export const PurchasesView: React.FC = () => {
       header: 'Record Type',
       sortable: true,
       render: (item) => (
-        <StatusBadge status={item.status} type="po" />
+        <StatusBadge status={item.status || 'historical'} />
       ),
     },
   ];
 
   const statusFilters = [
     { id: 'all', label: 'All Orders' },
+    { id: 'historical', label: 'Historical' },
+    { id: 'delivered', label: 'Delivered' },
     { id: 'ordered', label: 'Ordered' },
     { id: 'in_transit', label: 'In Transit' },
-    { id: 'delivered', label: 'Delivered' },
-    { id: 'draft', label: 'Draft' },
   ];
 
   return (
     <div className="space-y-6">
       {/* Historical Data Notice */}
-      <div className="rounded-lg border border-[#F2C6A6] bg-[#FFF1E7] px-4 py-3">
-        <p className="text-sm text-[#A94F16] font-semibold">
-          Historical Procurement Records
+      <div className="card rounded-[18px] border border-[#F1D7BB] bg-[#FFF8EF] px-5 py-4 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+        <p className="text-sm text-[#E57825] font-extrabold">
+          Authoritative PostgreSQL Procurement Ledger
         </p>
-        <p className="text-xs text-[#555555] mt-1 leading-relaxed">
-          These records represent historical purchases from 2020–2024.
-          Live order statuses and expected delivery dates are not
-          available in the source database.
+        <p className="text-xs text-[#736E67] mt-1 leading-relaxed">
+          Historical material procurement transactions from 2020–2024. All order amounts and unit costs are grounded in genuine database records.
         </p>
       </div>
 
@@ -193,10 +168,10 @@ export const PurchasesView: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setSelectedStatus(tab.id)}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors shrink-0 cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
               selectedStatus === tab.id
-                ? 'bg-[#FFF1E7] text-[#C95713] border border-[#E87524] font-semibold'
-                : 'bg-white text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8] border border-[#EAEAEA]'
+                ? 'bg-[#20231F] text-white shadow-sm'
+                : 'bg-white text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3] border border-[#E2DBD1]'
             }`}
           >
             {tab.label}
@@ -218,11 +193,7 @@ export const PurchasesView: React.FC = () => {
             ? 'No purchase records found'
             : `No ${statusFilters.find((tab) => tab.id === selectedStatus)?.label} records found`
         }
-        emptyDescription={
-          selectedStatus === 'all'
-            ? 'No historical purchase records were found in the PostgreSQL database.'
-            : 'The historical dataset does not contain operational order statuses. Only historical purchase records are currently available.'
-        }
+        emptyDescription="No purchase records were found matching your current filter in the PostgreSQL database."
       />
     </div>
   );

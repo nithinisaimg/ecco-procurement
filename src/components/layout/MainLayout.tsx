@@ -5,36 +5,36 @@ import { Header } from '../navigation/Header';
 
 const routeHeaders: Record<string, { title: string; subtitle: string }> = {
   '/': {
-    title: 'Executive Procurement & Forecasting Dashboard',
-    subtitle: 'Real-time commodity trends, SKU cost dependencies, and model recommendations for ECCO Footwear',
+    title: 'Global Procurement Overview',
+    subtitle: 'Consolidated procurement intelligence across materials, suppliers, plants and supply chain',
+  },
+  '/forecasts': {
+    title: 'Demand & Price Forecasting',
+    subtitle: 'Machine learning time-series projections, actual vs predicted trends, and model accuracy',
+  },
+  '/purchases': {
+    title: 'Procurement Transactions & Orders',
+    subtitle: 'Authoritative transaction ledger, PO quantities, goods receipts, and spend summaries',
+  },
+  '/suppliers': {
+    title: 'Supplier & Vendor Performance',
+    subtitle: 'Global vendor directory, quarterly OTIF ratings, defect rates, and lead time metrics',
+  },
+  '/skus': {
+    title: 'Materials & Bill of Materials (BOM)',
+    subtitle: 'Footwear collections, raw material specifications, and supplier coverage matrix',
   },
   '/commodities': {
     title: 'Raw Materials & Commodity Intelligence',
-    subtitle: 'Leather hides, calfskin, synthetic polymers, rubber, and macro market risk indicators',
-  },
-  '/skus': {
-    title: 'SKU Catalog & Bill of Materials (BOM)',
-    subtitle: 'Footwear collections, material requirement mapping, and inventory status',
-  },
-  '/suppliers': {
-    title: 'Suppliers & Tanneries Qualification',
-    subtitle: 'Global vendor directory, ESG compliance, lead times, and on-time performance scores',
-  },
-  '/purchases': {
-    title: 'Purchase Orders & Procurement Transactions',
-    subtitle: 'Material purchase order tracking, volume summaries, and fulfillment records',
-  },
-  '/forecasts': {
-    title: 'Forecasting Models & Demand Projections',
-    subtitle: 'Machine learning model runs, price predictions, error metrics, and confidence bands',
+    subtitle: 'Leather hides, synthetic polymers, rubber, and macro commodity market risk indices',
   },
   '/recommendations': {
     title: 'Procurement Action Center & Optimization',
-    subtitle: 'Algorithmic purchase timing, bulk discount advisories, and risk hedging actions',
+    subtitle: 'Algorithmic purchase timing, gap shortfall rankings, and supply assurance recommendations',
   },
   '/diagnostics': {
-    title: 'FastAPI Backend & PostgreSQL Diagnostics',
-    subtitle: 'Endpoint health verification, schema inspectability, and live latency monitoring',
+    title: 'Data Quality, Pipeline Health & Diagnostics',
+    subtitle: 'FastAPI contract verification, ETL pipeline status, and synthetic dataset issue register',
   },
 };
 
@@ -43,18 +43,20 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
 
   const currentRoute = routeHeaders[location.pathname] || {
-    title: 'ECCO Shoes Optimization Platform',
+    title: 'ECCO Shoes Procurement Intelligence',
     subtitle: 'Raw Material Forecasting and Strategic Procurement',
   };
 
   const handleRefresh = () => {
-    // Dispatch custom event to notify active view to re-fetch
     window.dispatchEvent(new CustomEvent('ecco:refresh-data'));
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] text-[#171717] flex font-sans">
-      <Sidebar isCollapsed={isCollapsed} onToggleCollapse={() => setIsCollapsed(!isCollapsed)} />
+    <div className="min-h-screen bg-[#F6F2EB] text-[#1F211F] flex font-sans">
+      <Sidebar
+        isCollapsed={isCollapsed}
+        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+      />
 
       <div
         className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
@@ -67,7 +69,7 @@ export const MainLayout: React.FC = () => {
           onRefresh={handleRefresh}
         />
 
-        <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-6 md:p-8 max-w-[1600px] w-full mx-auto min-w-0">
           <Outlet />
         </main>
       </div>

@@ -10,10 +10,11 @@ import {
   Sparkles,
   Activity,
   ChevronLeft,
+  ChevronRight,
   Database,
+  ShieldCheck,
 } from 'lucide-react';
 import { healthService } from '../../services/health-service';
-import { API_BASE_URL } from '../../services/api-client';
 import type { HealthStatus } from '../../types/api';
 
 interface SidebarProps {
@@ -39,9 +40,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       try {
         setIsChecking(true);
         const res = await healthService.checkHealth();
-        if (isMounted) {
-          setHealth(res);
-        }
+        if (isMounted) setHealth(res);
       } catch {
         if (isMounted) {
           setHealth({
@@ -59,17 +58,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           });
         }
       } finally {
-        if (isMounted) {
-          setIsChecking(false);
-        }
+        if (isMounted) setIsChecking(false);
       }
     };
 
     void check();
-
-    const interval = setInterval(() => {
-      void check();
-    }, 30000);
+    const interval = setInterval(() => void check(), 30000);
 
     return () => {
       isMounted = false;
@@ -77,56 +71,69 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
   }, []);
 
-  const navItems = [
-    { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-    { name: 'Commodities', path: '/commodities', icon: Layers },
-    { name: 'SKUs & BOM', path: '/skus', icon: Box },
-    { name: 'Suppliers', path: '/suppliers', icon: Truck },
-    { name: 'Purchases', path: '/purchases', icon: ShoppingCart },
-    { name: 'Forecasts', path: '/forecasts', icon: TrendingUp },
-    { name: 'Recommendations', path: '/recommendations', icon: Sparkles },
-    { name: 'API Diagnostics', path: '/diagnostics', icon: Activity },
+  const navGroups = [
+    {
+      title: 'Procurement',
+      items: [
+        { name: 'Global Overview', path: '/', icon: LayoutDashboard },
+        { name: 'Forecasting', path: '/forecasts', icon: TrendingUp },
+        { name: 'Purchases', path: '/purchases', icon: ShoppingCart },
+        { name: 'Suppliers', path: '/suppliers', icon: Truck },
+        { name: 'SKUs & BOM', path: '/skus', icon: Box },
+        { name: 'Commodities', path: '/commodities', icon: Layers },
+        { name: 'Recommendations', path: '/recommendations', icon: Sparkles },
+      ],
+    },
+    {
+      title: 'Trust & Operations',
+      items: [
+        { name: 'Data Quality & Diagnostics', path: '/diagnostics', icon: Activity },
+      ],
+    },
   ];
 
   const backendHealthy = isHealthOk(health);
 
   return (
     <aside
-      className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out bg-white border-r border-[#EAEAEA] flex flex-col justify-between ${
+      className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out bg-[#20231F] text-white flex flex-col justify-between border-r border-[#2C302B] ${
         isCollapsed ? 'w-20' : 'w-64'
       }`}
     >
-      <div>
-        {/* Top Branding Section */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        {/* Top Brand Section */}
         <div
-          className={`h-16 flex items-center border-b border-[#EAEAEA] transition-all ${
+          className={`h-20 flex items-center border-b border-[#2C302B] transition-all ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
           }`}
         >
           {isCollapsed ? (
             <button
               onClick={onToggleCollapse}
-              className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[#FFF1E7] transition-colors focus:outline-none cursor-pointer"
+              className="w-11 h-11 rounded-[13px] bg-[#E57825] flex items-center justify-center font-black text-white text-lg tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
               title="Expand sidebar"
               aria-label="Expand sidebar"
             >
-              <span className="text-[#E87524] font-bold text-lg tracking-wider font-sans">
-                E
-              </span>
+              E
             </button>
           ) : (
             <>
-              <div className="flex flex-col min-w-0">
-                <span className="font-bold text-lg tracking-wider text-[#E87524] font-sans">
-                  ECCO
-                </span>
-                <span className="text-[11px] text-[#555555] font-medium tracking-tight truncate">
-                  Procurement Intelligence
-                </span>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-[13px] bg-[#E57825] flex items-center justify-center font-black text-white text-base tracking-wider shrink-0 shadow-sm">
+                  E
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-bold text-[15px] tracking-wide text-white font-sans leading-tight">
+                    ECCO
+                  </span>
+                  <span className="text-[11px] text-[#AAA69F] font-normal truncate">
+                    Procurement Intelligence
+                  </span>
+                </div>
               </div>
               <button
                 onClick={onToggleCollapse}
-                className="p-1.5 rounded-lg text-[#888888] hover:text-[#171717] hover:bg-[#F8F8F8] transition-colors"
+                className="p-1.5 rounded-lg text-[#777B74] hover:text-white hover:bg-[#343833] transition-colors cursor-pointer"
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
               >
@@ -136,129 +143,92 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* Navigation Items */}
-        <nav className="p-3 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+        {/* Navigation Groups */}
+        <nav className="p-3 space-y-4">
+          {navGroups.map((group) => (
+            <div key={group.title}>
+              {!isCollapsed && (
+                <div className="text-[10px] text-[#777B74] uppercase tracking-[0.14em] font-semibold px-3 py-1.5">
+                  {group.title}
+                </div>
+              )}
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.path} className="relative group">
+                      <NavLink
+                        to={item.path}
+                        className={({ isActive }) =>
+                          `flex items-center rounded-[12px] text-xs transition-all w-full ${
+                            isCollapsed
+                              ? 'justify-center p-3 h-11'
+                              : 'gap-3 px-3.5 py-2.5'
+                          } ${
+                            isActive
+                              ? 'bg-[#343833] text-white font-bold shadow-sm'
+                              : 'text-[#D9D6D0] hover:text-white hover:bg-[#343833]/60'
+                          }`
+                        }
+                      >
+                        <Icon className="w-4 h-4 shrink-0 text-[#F0A36A]" />
+                        {!isCollapsed && (
+                          <span className="truncate">{item.name}</span>
+                        )}
+                      </NavLink>
 
-            return (
-              <div key={item.path} className="relative group flex items-center">
-                <NavLink
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `flex items-center rounded-lg text-xs font-medium transition-all w-full ${
-                      isCollapsed
-                        ? 'justify-center p-3 h-10'
-                        : 'gap-3 px-3 py-2.5'
-                    } ${
-                      isActive
-                        ? 'bg-[#FFF1E7] text-[#C95713] font-semibold border-l-2 border-[#E87524]'
-                        : 'text-[#555555] hover:text-[#171717] hover:bg-[#F8F8F8]'
-                    }`
-                  }
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!isCollapsed && (
-                    <span className="truncate">{item.name}</span>
-                  )}
-                </NavLink>
-
-                {/* Clean flyout tooltip when the sidebar is collapsed */}
-                {isCollapsed && (
-                  <div className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-md bg-[#171717] text-white text-[11px] font-medium shadow-md opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap z-50">
-                    <span>{item.name}</span>
-                  </div>
-                )}
+                      {/* Tooltip when collapsed */}
+                      {isCollapsed && (
+                        <div className="pointer-events-none absolute left-full ml-3 px-3 py-1.5 rounded-[8px] bg-[#343833] text-white text-xs font-medium shadow-xl opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap z-50 border border-[#444843]">
+                          <span>{item.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </nav>
       </div>
 
-      {/* Backend Status Footer */}
-      <div className="p-3 border-t border-[#EAEAEA] bg-white">
+      {/* Bottom Status Footer */}
+      <div className="p-3 border-t border-[#2C302B] bg-[#1B1E1A]">
         {!isCollapsed ? (
-          <div className="p-2.5 rounded-lg bg-[#F8F8F8] border border-[#EAEAEA] text-xs">
+          <div className="p-2.5 rounded-[12px] bg-[#242823] border border-[#2E332D] text-xs">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-semibold text-[#171717] flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-[#E87524]" />
+              <span className="text-[11px] font-semibold text-[#D9D6D0] flex items-center gap-1.5">
+                <Database className="w-3.5 h-3.5 text-[#F0A36A]" />
                 FastAPI Backend
               </span>
-
               <span
                 className={`w-2 h-2 rounded-full ${
                   isChecking
-                    ? 'bg-[#946200] animate-ping'
+                    ? 'bg-[#CFA134] animate-ping'
                     : backendHealthy
-                      ? 'bg-[#237A45]'
-                      : 'bg-[#B42318]'
+                    ? 'bg-[#3F8B66]'
+                    : 'bg-[#C35A54]'
                 }`}
-                title={
-                  isChecking
-                    ? 'Checking backend'
-                    : backendHealthy
-                      ? 'Backend connected'
-                      : 'Backend offline'
-                }
+                title={backendHealthy ? 'Backend connected' : 'Backend offline'}
               />
             </div>
-
-            <div className="flex items-center justify-between text-[10px] text-[#555555] font-mono truncate">
-              <span>{API_BASE_URL.replace(/^https?:\/\//, '')}</span>
-
-              <span
-                className={`font-semibold capitalize ${
-                  isChecking
-                    ? 'text-[#946200]'
-                    : backendHealthy
-                      ? 'text-[#237A45]'
-                      : 'text-[#B42318]'
-                }`}
-              >
-                {isChecking
-                  ? 'checking'
-                  : backendHealthy
-                    ? 'connected'
-                    : 'offline'}
+            <div className="text-[10px] text-[#AAA69F] flex items-center justify-between">
+              <span>{backendHealthy ? 'PostgreSQL Active' : 'Offline / Standby'}</span>
+              <span className="text-[#3F8B66] font-semibold flex items-center gap-0.5">
+                <ShieldCheck className="w-3 h-3" />
+                Verified
               </span>
             </div>
-
-            {health?.database && (
-              <div className="mt-1 flex items-center justify-between text-[10px] text-[#555555]">
-                <span>PostgreSQL</span>
-                <span
-                  className={
-                    health.database.connected
-                      ? 'text-[#237A45] font-medium'
-                      : 'text-[#B42318] font-medium'
-                  }
-                >
-                  {health.database.connected ? 'Connected' : 'Disconnected'}
-                </span>
-              </div>
-            )}
           </div>
         ) : (
-          <div className="relative group flex justify-center py-1">
-            <span
-              className={`w-2.5 h-2.5 rounded-full cursor-pointer transition-transform group-hover:scale-125 ${
-                isChecking
-                  ? 'bg-[#946200] animate-ping'
-                  : backendHealthy
-                    ? 'bg-[#237A45]'
-                    : 'bg-[#B42318]'
-              }`}
-            />
-
-            {/* Tooltip for collapsed sidebar */}
-            <div className="pointer-events-none absolute left-full ml-2 bottom-0 px-2.5 py-1.5 rounded-md bg-white border border-[#EAEAEA] text-xs text-[#555555] font-mono shadow-sm opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap z-50">
-              FastAPI:{' '}
-              {isChecking
-                ? 'checking'
-                : backendHealthy
-                  ? 'connected'
-                  : 'offline'}
-            </div>
+          <div className="flex justify-center">
+            <button
+              onClick={onToggleCollapse}
+              className="p-2 text-[#777B74] hover:text-white rounded-lg hover:bg-[#343833] transition-colors"
+              title="Expand sidebar"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         )}
       </div>

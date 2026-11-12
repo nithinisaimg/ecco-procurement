@@ -1,4 +1,4 @@
-﻿import { apiClient } from './api-client';
+import { apiClient } from './api-client';
 
 export interface AnnualProcurementSummary {
   year: string;
@@ -31,6 +31,19 @@ export interface ForecastMetric {
   WAPE_pct: string;
 }
 
+export interface ForecastPredictionPoint {
+  month: string;
+  actual?: string | number;
+  seasonal_naive?: string | number;
+  moving_average_3?: string | number;
+  holt_winters?: string | number;
+}
+
+export interface MonthlyDemandPoint {
+  month: string;
+  total_demand: string | number;
+}
+
 export interface ProcurementGapRisk {
   sku_id: string;
   year: string;
@@ -59,10 +72,13 @@ export interface ProcurementOverview {
   monthly_spend: MonthlyPurchaseSpend[];
   top_suppliers: TopSupplier[];
   forecast_metrics: ForecastMetric[];
+  forecast_predictions?: ForecastPredictionPoint[];
   sku_forecast_metrics: Array<Record<string, string>>;
+  sku_forecast_predictions?: Array<Record<string, string>>;
   gap_risk: ProcurementGapRisk[];
   priority_monthly_summary: Array<Record<string, string>>;
   supplier_performance: SupplierPerformance[];
+  monthly_demand?: MonthlyDemandPoint[];
   historical_period: string;
   data_type: string;
 }

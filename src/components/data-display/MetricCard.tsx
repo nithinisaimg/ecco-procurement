@@ -5,7 +5,7 @@ interface MetricCardProps {
   title: string;
   value: string | number | null | undefined;
   subtitle?: string;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   trend?: {
     value: number;
     label?: string;
@@ -27,60 +27,64 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   const isAvailable = value !== null && value !== undefined;
 
   return (
-    <div className="relative overflow-hidden rounded-lg bg-white border border-[#EAEAEA] p-5 transition-all duration-200 hover:border-[#F2B184]">
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
-          {title}
-        </span>
-        <div className="p-1.5 rounded-md bg-[#FFF1E7] text-[#E87524]">
-          {icon}
+    <div className="relative overflow-hidden rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)] transition-all duration-200 hover:border-[#E57825]/40 flex flex-col justify-between">
+      <div>
+        <div className="flex items-center justify-between gap-3 mb-1.5">
+          <label className="text-[11px] font-medium text-[#736E67] tracking-wide uppercase">
+            {title}
+          </label>
+          {icon && (
+            <div className="p-1.5 rounded-[10px] bg-[#F0EBE3] text-[#E57825] shrink-0">
+              {icon}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-baseline gap-2">
+          {isLoading ? (
+            <div className="h-8 w-24 bg-[#F0EBE3] animate-pulse rounded my-1" />
+          ) : isAvailable ? (
+            <strong className="text-[25px] md:text-[27px] font-extrabold tracking-tight text-[#1F211F] font-sans block my-1">
+              {typeof value === 'number' ? value.toLocaleString() : value}
+            </strong>
+          ) : (
+            <span className="text-sm font-medium text-[#736E67] italic my-1 block">
+              Not available
+            </span>
+          )}
+
+          {badge && (
+            <span className="ml-auto text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F0EBE3] text-[#1F211F] border border-[#E2DBD1]">
+              {badge}
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="flex items-baseline gap-2">
-        {isLoading ? (
-          <div className="h-8 w-24 bg-[#F8F8F8] animate-pulse rounded my-1" />
-        ) : isAvailable ? (
-          <span className="text-2xl font-bold tracking-tight text-[#171717] font-sans">
-            {typeof value === 'number' ? value.toLocaleString() : value}
-          </span>
-        ) : (
-          <span className="text-sm font-medium text-[#888888] italic">Not available</span>
-        )}
+      <div className="mt-2 flex items-center justify-between text-xs text-[#736E67] pt-2 border-t border-[#EEE7DF]">
+        {subtitle && <span className="truncate text-[11px]">{subtitle}</span>}
 
-        {badge && (
-          <span className="ml-auto text-[10px] font-medium px-2 py-0.5 rounded bg-[#F8F8F8] text-[#555555] border border-[#EAEAEA]">
-            {badge}
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between text-xs text-[#888888] pt-2.5 border-t border-[#EAEAEA]">
-        {subtitle && <span className="truncate">{subtitle}</span>}
-
-        {trend && isAvailable && (
+        {trend && (
           <div
-            className={`flex items-center gap-1 font-medium shrink-0 ml-2 ${
-              trend.value > 0
-                ? trend.isPositiveGood !== false
-                  ? 'text-[#237A45]'
-                  : 'text-[#B42318]'
-                : trend.value < 0
-                ? trend.isPositiveGood !== false
-                  ? 'text-[#B42318]'
-                  : 'text-[#237A45]'
-                : 'text-[#555555]'
+            className={`inline-flex items-center gap-1 font-semibold text-[11px] px-2 py-0.5 rounded-full ${
+              trend.value === 0
+                ? 'text-[#736E67] bg-[#F0EBE3]'
+                : (trend.value > 0 && (trend.isPositiveGood ?? true)) ||
+                  (trend.value < 0 && !(trend.isPositiveGood ?? true))
+                ? 'text-[#3F8B66] bg-[#E7F2EB]'
+                : 'text-[#C35A54] bg-[#F6E3E1]'
             }`}
           >
             {trend.value > 0 ? (
-              <TrendingUp className="w-3.5 h-3.5" />
+              <TrendingUp className="w-3 h-3" />
             ) : trend.value < 0 ? (
-              <TrendingDown className="w-3.5 h-3.5" />
+              <TrendingDown className="w-3 h-3" />
             ) : (
-              <Minus className="w-3.5 h-3.5" />
+              <Minus className="w-3 h-3" />
             )}
             <span>
-              {trend.value > 0 ? `+${trend.value}%` : `${trend.value}%`} {trend.label || ''}
+              {trend.value > 0 ? '+' : ''}
+              {trend.value}% {trend.label || ''}
             </span>
           </div>
         )}
