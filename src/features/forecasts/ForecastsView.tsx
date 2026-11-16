@@ -8,12 +8,15 @@ import {
   ComposedChart,
   Line,
   Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
   ReferenceLine,
+  Cell,
 } from 'recharts';
 
 import {
@@ -74,6 +77,9 @@ export const ForecastsView: React.FC = () => {
   const [activeModel, setActiveModel] = useState<string>('holt_winters');
   const [horizonMonths, setHorizonMonths] = useState<number>(12);
   const [selectedSku, setSelectedSku] = useState<string>('all');
+  const [forecastViewMode, setForecastViewMode] = useState<'trajectory' | 'benchmark' | 'residuals'>('trajectory');
+  const [showAllModels, setShowAllModels] = useState<boolean>(false);
+  const [benchmarkMetric, setBenchmarkMetric] = useState<'wape' | 'mae' | 'rmse'>('wape');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -208,6 +214,34 @@ export const ForecastsView: React.FC = () => {
       return sum + (Number.isFinite(val) ? val : 0);
     }, 0);
   }, [horizonPredictions]);
+
+  const residualsData = useMemo(() => {
+    return horizonPredictions.map((pt) => {
+      const actual = Number(pt.actual) || 0;
+      const hw = Number(pt.holt_winters) || 0;
+      const sn = Number(pt.seasonal_naive) || 0;
+      const ma = Number(pt.moving_average_3) || 0;
+      const pred = activeModel === 'seasonal_naive' ? sn : activeModel === 'moving_average_3' ? ma : hw;
+      const err = pred - actual;
+      return {
+        month: pt.month,
+        actual,
+        predicted: pred,
+        residual: err,
+        isOver: err >= 0,
+      };
+    });
+  }, [horizonPredictions, activeModel]);
+
+  const benchmarkChartData = useMemo(() => {
+    return metrics.map((m) => ({
+      model: m.model.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase()),
+      rawModel: m.model,
+      wape: Number(m.WAPE_pct) || 0,
+      mae: Number(m.MAE) || 0,
+      rmse: Number(m.RMSE) || 0,
+    }));
+  }, [metrics]);
 
   if (isLoading && metrics.length === 0) {
     return <LoadingSpinner message="Loading historical forecast models and prediction curves..." />;
@@ -347,134 +381,371 @@ export const ForecastsView: React.FC = () => {
 
       {/* Main Forecast Visualization Chart */}
       <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-3">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-4">
           <div>
-            <h3 className="text-base font-extrabold text-[#1F211F] m-0">
-              Demand Forecasting Curve — Historical Actuals vs Projected Demand
-            </h3>
-            <p className="text-xs text-[#736E67] mt-1">
-              Time-series projection displaying historical actual demand ({' '}
-              <span className="text-[#E57825] font-bold">● Solid Orange</span>) and future predicted demand ({' '}
-              <span className="text-[#567E9F] font-bold">--- Dashed Blue</span>) across the {horizonMonths}-month holdout period.
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="text-base font-extrabold text-[#1F211F] m-0">
+                {forecastViewMode === 'trajectory'
+                  ? 'Demand Forecasting Trajectory — Actuals vs Model Predictions'
+                  : forecastViewMode === 'benchmark'
+                  ? 'Candidate Model Benchmark Comparison'
+                  : 'Holdout Residual Error Distribution (Monthly Prediction Gap)'}
+              </h3>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E7F2EB] text-[#3F8B66] border border-[#D0E5D8]">
+                {forecastViewMode === 'trajectory' ? 'Fig 5' : 'Fig 6'}
+              </span>
+            </div>
+            <p className="text-xs text-[#736E67]">
+              {forecastViewMode === 'trajectory'
+                ? `Holdout evaluation displaying historical observations against ${showAllModels ? 'all 3 candidate forecasting models simultaneously' : modelLabel(activeModel)}.`
+                : forecastViewMode === 'benchmark'
+                ? 'Comparative evaluation of Holt-Winters, Seasonal Naive, and 3M Moving Average across error loss functions.'
+                : 'Month-by-month prediction delta (Forecast - Actual Demand) identifying over/under-planning variance.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#E7F2EB] text-[#3F8B66] border border-[#D0E5D8]">
-              Holdout Evaluated
-            </span>
+          {/* Mode Switcher & Chart Controls */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 bg-[#F0EBE3] p-1 rounded-[12px] border border-[#E2DBD1]">
+              <button
+                onClick={() => setForecastViewMode('trajectory')}
+                className={`px-3 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
+                  forecastViewMode === 'trajectory'
+                    ? 'bg-[#20231F] text-white shadow-xs'
+                    : 'text-[#736E67] hover:text-[#1F211F]'
+                }`}
+              >
+                Trajectory (Fig 5)
+              </button>
+              <button
+                onClick={() => setForecastViewMode('benchmark')}
+                className={`px-3 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
+                  forecastViewMode === 'benchmark'
+                    ? 'bg-[#20231F] text-white shadow-xs'
+                    : 'text-[#736E67] hover:text-[#1F211F]'
+                }`}
+              >
+                Benchmark (Fig 6A)
+              </button>
+              <button
+                onClick={() => setForecastViewMode('residuals')}
+                className={`px-3 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
+                  forecastViewMode === 'residuals'
+                    ? 'bg-[#20231F] text-white shadow-xs'
+                    : 'text-[#736E67] hover:text-[#1F211F]'
+                }`}
+              >
+                Residuals (Fig 6B)
+              </button>
+            </div>
+
+            {forecastViewMode === 'trajectory' && (
+              <button
+                onClick={() => setShowAllModels(!showAllModels)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-[10px] border transition-colors cursor-pointer ${
+                  showAllModels
+                    ? 'bg-[#E57825] text-white border-[#E57825]'
+                    : 'bg-white text-[#1F211F] border-[#E2DBD1] hover:bg-[#F0EBE3]'
+                }`}
+              >
+                {showAllModels ? '✓ Showing All 3 Models' : '+ Overlay All 3 Models'}
+              </button>
+            )}
+
+            {forecastViewMode === 'benchmark' && (
+              <div className="flex items-center gap-1 bg-white p-1 rounded-[10px] border border-[#E2DBD1]">
+                {(['wape', 'mae', 'rmse'] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setBenchmarkMetric(m)}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-colors cursor-pointer uppercase ${
+                      benchmarkMetric === m ? 'bg-[#E57825] text-white' : 'text-[#736E67] hover:text-[#1F211F]'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Recharts Container */}
-        <div className="h-[360px] w-full pt-6">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart
-              data={chartData}
-              margin={{ top: 15, right: 25, left: 15, bottom: 15 }}
-            >
-              <defs>
-                <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#E57825" stopOpacity={0.18} />
-                  <stop offset="95%" stopColor="#E57825" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#567E9F" stopOpacity={0.18} />
-                  <stop offset="95%" stopColor="#567E9F" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
+        {/* Dynamic Chart Container */}
+        <div className="h-[380px] w-full pt-4">
+          {forecastViewMode === 'trajectory' ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={chartData}
+                margin={{ top: 15, right: 25, left: 15, bottom: 15 }}
+              >
+                <defs>
+                  <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#E57825" stopOpacity={0.18} />
+                    <stop offset="95%" stopColor="#E57825" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
 
-              <XAxis
-                dataKey="month"
-                stroke="#736E67"
-                fontSize={11}
-                tickLine={false}
-                axisLine={{ stroke: '#E2DBD1' }}
-              />
+                <XAxis
+                  dataKey="month"
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2DBD1' }}
+                />
 
-              <YAxis
-                stroke="#736E67"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(val) => formatUnits(val)}
-                domain={['auto', 'auto']}
-              />
+                <YAxis
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) => formatUnits(val)}
+                  domain={['auto', 'auto']}
+                />
 
-              <Tooltip
-                content={({ active, payload, label }) => {
-                  if (active && payload && payload.length) {
-                    return (
-                      <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1.5">
-                        <p className="font-bold text-[#1F211F] border-b border-[#EEE7DF] pb-1">
-                          Month: {label}
-                        </p>
-                        {payload.map((entry) => (
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1.5">
+                          <p className="font-bold text-[#1F211F] border-b border-[#EEE7DF] pb-1">
+                            Month: {label}
+                          </p>
+                          {payload.map((entry) => (
+                            <div
+                              key={entry.name}
+                              className="flex items-center justify-between gap-4 text-[11px]"
+                            >
+                              <span style={{ color: entry.color }} className="font-semibold">
+                                {entry.name}:
+                              </span>
+                              <span className="font-mono text-[#1F211F] font-bold">
+                                {formatFullNumber(entry.value as number)} units
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  wrapperStyle={{ paddingBottom: '12px', fontSize: '11px' }}
+                />
+
+                <ReferenceLine
+                  x="2023-12"
+                  stroke="#C35A54"
+                  strokeDasharray="4 4"
+                  label={{
+                    value: 'Forecast Origin (2024)',
+                    position: 'insideTopLeft',
+                    fill: '#C35A54',
+                    fontSize: 10,
+                    fontWeight: 'bold',
+                  }}
+                />
+
+                {/* Actuals Area & Line */}
+                <Area
+                  type="monotone"
+                  dataKey="actual"
+                  name="Historical Actual Demand"
+                  stroke="#E57825"
+                  strokeWidth={3}
+                  fill="url(#actualGradient)"
+                  activeDot={{ r: 6, fill: '#E57825' }}
+                />
+
+                {showAllModels ? (
+                  <>
+                    <Line
+                      type="monotone"
+                      dataKey="holt_winters"
+                      name="Holt-Winters Additive (Best)"
+                      stroke="#567E9F"
+                      strokeWidth={2.5}
+                      strokeDasharray="5 5"
+                      dot={{ r: 3, fill: '#567E9F' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="seasonal_naive"
+                      name="Seasonal Naive (Prior Yr)"
+                      stroke="#3F8B66"
+                      strokeWidth={2}
+                      strokeDasharray="3 3"
+                      dot={{ r: 3, fill: '#3F8B66' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="moving_average_3"
+                      name="3M Moving Average"
+                      stroke="#8C63B8"
+                      strokeWidth={2}
+                      strokeDasharray="2 2"
+                      dot={{ r: 3, fill: '#8C63B8' }}
+                    />
+                  </>
+                ) : (
+                  <Line
+                    type="monotone"
+                    dataKey="forecast"
+                    name={`Forecast (${modelLabel(activeModel)})`}
+                    stroke="#567E9F"
+                    strokeWidth={3}
+                    strokeDasharray="5 5"
+                    dot={{ r: 4, fill: '#567E9F', strokeWidth: 1 }}
+                    activeDot={{ r: 6, fill: '#567E9F' }}
+                  />
+                )}
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : forecastViewMode === 'benchmark' ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={benchmarkChartData}
+                margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                <XAxis
+                  dataKey="model"
+                  stroke="#736E67"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2DBD1' }}
+                />
+                <YAxis
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) =>
+                    benchmarkMetric === 'wape' ? `${Number(val).toFixed(1)}%` : formatUnits(val)
+                  }
+                />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload as {
+                        model: string;
+                        wape: number;
+                        mae: number;
+                        rmse: number;
+                      };
+                      return (
+                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                          <p className="font-bold text-[#1F211F]">{data.model}</p>
+                          <div className="flex justify-between gap-4 text-[#3F8B66] font-semibold">
+                            <span>WAPE Loss:</span>
+                            <span className="font-mono">{data.wape.toFixed(2)}%</span>
+                          </div>
+                          <div className="flex justify-between gap-4 text-[#736E67]">
+                            <span>MAE:</span>
+                            <span className="font-mono">{data.mae.toLocaleString()} units</span>
+                          </div>
+                          <div className="flex justify-between gap-4 text-[#736E67]">
+                            <span>RMSE:</span>
+                            <span className="font-mono">{data.rmse.toLocaleString()} units</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Bar dataKey={benchmarkMetric} radius={[8, 8, 0, 0]} maxBarSize={60}>
+                  {benchmarkChartData.map((entry) => (
+                    <Cell
+                      key={entry.rawModel}
+                      fill={
+                        entry.rawModel === 'holt_winters'
+                          ? '#3F8B66'
+                          : entry.rawModel === 'seasonal_naive'
+                          ? '#567E9F'
+                          : '#E57825'
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={residualsData}
+                margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2DBD1' }}
+                />
+                <YAxis
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) => `${Number(val) > 0 ? '+' : ''}${formatUnits(val)}`}
+                />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload as {
+                        month: string;
+                        actual: number;
+                        predicted: number;
+                        residual: number;
+                        isOver: boolean;
+                      };
+                      return (
+                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                          <p className="font-bold text-[#1F211F]">Month: {data.month}</p>
+                          <div className="flex justify-between gap-4 text-[#736E67]">
+                            <span>Actual Demand:</span>
+                            <span className="font-mono">{data.actual.toLocaleString()} units</span>
+                          </div>
+                          <div className="flex justify-between gap-4 text-[#736E67]">
+                            <span>Forecast ({modelLabel(activeModel)}):</span>
+                            <span className="font-mono">{data.predicted.toLocaleString()} units</span>
+                          </div>
                           <div
-                            key={entry.name}
-                            className="flex items-center justify-between gap-4 text-[11px]"
+                            className={`flex justify-between gap-4 font-bold ${
+                              data.isOver ? 'text-[#E57825]' : 'text-[#567E9F]'
+                            }`}
                           >
-                            <span style={{ color: entry.color }} className="font-semibold">
-                              {entry.name}:
-                            </span>
-                            <span className="font-mono text-[#1F211F] font-bold">
-                              {formatFullNumber(entry.value as number)} units
+                            <span>Residual Error:</span>
+                            <span className="font-mono">
+                              {data.residual > 0 ? '+' : ''}
+                              {data.residual.toLocaleString()} units ({data.isOver ? 'Over' : 'Under'})
                             </span>
                           </div>
-                        ))}
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
-
-              <Legend
-                verticalAlign="top"
-                align="right"
-                wrapperStyle={{ paddingBottom: '12px', fontSize: '11px' }}
-              />
-
-              {/* Boundary indicator between historical and forecast */}
-              <ReferenceLine
-                x="2023-12"
-                stroke="#C35A54"
-                strokeDasharray="4 4"
-                label={{
-                  value: 'Forecast Origin (2024)',
-                  position: 'insideTopLeft',
-                  fill: '#C35A54',
-                  fontSize: 10,
-                  fontWeight: 'bold',
-                }}
-              />
-
-              {/* Actuals Area & Line */}
-              <Area
-                type="monotone"
-                dataKey="actual"
-                name="Historical Actual Demand"
-                stroke="#E57825"
-                strokeWidth={3}
-                fill="url(#actualGradient)"
-                activeDot={{ r: 6, fill: '#E57825' }}
-              />
-
-              {/* Forecast Line */}
-              <Line
-                type="monotone"
-                dataKey="forecast"
-                name={`Forecast (${modelLabel(activeModel)})`}
-                stroke="#567E9F"
-                strokeWidth={3}
-                strokeDasharray="5 5"
-                dot={{ r: 4, fill: '#567E9F', strokeWidth: 1 }}
-                activeDot={{ r: 6, fill: '#567E9F' }}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <ReferenceLine y={0} stroke="#736E67" strokeWidth={1} />
+                <Bar dataKey="residual" radius={[4, 4, 0, 0]} maxBarSize={40}>
+                  {residualsData.map((entry) => (
+                    <Cell
+                      key={entry.month}
+                      fill={entry.residual >= 0 ? '#E57825' : '#567E9F'}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   Activity,
   Play,
@@ -9,6 +9,16 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from 'recharts';
 
 import { API_BASE_URL, apiClient } from '../../services/api-client';
 import { syntheticService, type SyntheticDataQuality, type SyntheticMeta } from '../../services/synthetic-service';
@@ -139,6 +149,28 @@ export const DiagnosticsView: React.FC = () => {
   const [metaData, setMetaData] = useState<SyntheticMeta | null>(null);
   const [dqLoading, setDqLoading] = useState(false);
   const [selectedIssueTab, setSelectedIssueTab] = useState<'rules' | 'samples'>('rules');
+  const [dqChartSort, setDqChartSort] = useState<'count' | 'code'>('count');
+  const [dqSeverityFilter, setDqSeverityFilter] = useState<'all' | 'CRITICAL' | 'WARNING'>('all');
+  const [selectedRuleFilter, setSelectedRuleFilter] = useState<string | null>(null);
+
+  const dqChartData = useMemo(() => {
+    let list = [...(dqData?.by_code ?? [])];
+    if (dqSeverityFilter !== 'all') {
+      list = list.filter((r) => r.severity === dqSeverityFilter);
+    }
+    if (dqChartSort === 'count') {
+      list.sort((a, b) => b.occurrence_count - a.occurrence_count);
+    } else {
+      list.sort((a, b) => a.issue_code.localeCompare(b.issue_code));
+    }
+    return list.map((r) => ({
+      code: r.issue_code,
+      name: r.issue_name,
+      count: r.occurrence_count,
+      severity: r.severity,
+      target: `${r.target_table}.${r.target_column}`,
+    }));
+  }, [dqData, dqChartSort, dqSeverityFilter]);
 
   const updateEndpoint = (index: number, changes: Partial<EndpointTest>) => {
     setEndpoints((prev) =>
@@ -469,6 +501,117 @@ export const DiagnosticsView: React.FC = () => {
           This demonstration dataset provides simulated transaction and vendor records to test joins, ETL, and automated DQ detection. It is explicitly separated from production PostgreSQL tables (<code className="font-mono text-[#E57825]">public.sku</code>, <code className="font-mono text-[#E57825]">public.purchase</code>).
         </div>
 
+        {/* Figure 9: Data Quality Check Rules Anomaly Distribution Chart */}
+        <div className="my-5 p-5 rounded-[16px] bg-[#FAF7F2] border border-[#E9E1D7]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E2DBD1] gap-2 mb-3">
+            <div>
+              <h4 className="text-sm font-extrabold text-[#1F211F] m-0">
+                Data Quality Issue Frequency by Check Rule (Figure 9)
+              </h4>
+              <p className="text-[11px] text-[#736E67] mt-0.5">
+                Frequency distribution across {dqData?.total_issues_in_register || 2054} cataloged anomalies in the demonstration registry. Click any bar to inspect samples.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Sort Toggle */}
+              <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[8px] border border-[#E2DBD1]">
+                <button
+                  onClick={() => setDqChartSort('count')}
+                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                    dqChartSort === 'count' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67]'
+                  }`}
+                >
+                  By Count
+                </button>
+                <button
+                  onClick={() => setDqChartSort('code')}
+                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                    dqChartSort === 'code' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67]'
+                  }`}
+                >
+                  By Rule ID
+                </button>
+              </div>
+
+              {/* Severity Filter */}
+              <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[8px] border border-[#E2DBD1]">
+                <button
+                  onClick={() => setDqSeverityFilter('all')}
+                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                    dqSeverityFilter === 'all' ? 'bg-white text-[#1F211F] shadow-xs' : 'text-[#736E67]'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setDqSeverityFilter('CRITICAL')}
+                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                    dqSeverityFilter === 'CRITICAL' ? 'bg-[#C35A54] text-white shadow-xs' : 'text-[#736E67]'
+                  }`}
+                >
+                  Critical
+                </button>
+                <button
+                  onClick={() => setDqSeverityFilter('WARNING')}
+                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                    dqSeverityFilter === 'WARNING' ? 'bg-[#8D6B11] text-white shadow-xs' : 'text-[#736E67]'
+                  }`}
+                >
+                  Warning
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="h-[240px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dqChartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                <XAxis dataKey="code" stroke="#736E67" fontSize={11} tickLine={false} />
+                <YAxis stroke="#736E67" fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const d = payload[0].payload;
+                      return (
+                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                          <p className="font-bold text-[#E57825]">{d.code}: {d.name}</p>
+                          <p className="text-[#1F211F] font-semibold">Anomalies Detected: {d.count}</p>
+                          <p className="text-[#736E67]">Target: {d.target}</p>
+                          <p className="text-[10px] font-bold text-[#8D6B11] uppercase">Severity: {d.severity}</p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Bar
+                  dataKey="count"
+                  name="Detected Issues"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={36}
+                  onClick={(entry) => {
+                    const code = (entry as unknown as { code?: string })?.code;
+                    if (code) {
+                      setSelectedRuleFilter(code);
+                      setSelectedIssueTab('samples');
+                    }
+                  }}
+                >
+                  {dqChartData.map((entry, index) => (
+                    <Cell
+                      key={`dq-cell-${index}`}
+                      fill={entry.severity === 'CRITICAL' ? '#C35A54' : '#567E9F'}
+                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
         {/* Tab Selector */}
         <div className="flex items-center gap-2 mb-4 border-b border-[#EEE7DF] pb-2">
           <button
@@ -536,29 +679,46 @@ export const DiagnosticsView: React.FC = () => {
             </table>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
-                  <th className="p-3">Record ID</th>
-                  <th className="p-3">Rule</th>
-                  <th className="p-3">Description</th>
-                  <th className="p-3">Suggested Remediation</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
-                {(dqData?.sample_issues || []).map((sample) => (
-                  <tr key={sample.record_id} className="hover:bg-[#F0EBE3]/50 transition-colors">
-                    <td className="p-3 font-mono font-bold text-[#736E67]">{sample.record_id}</td>
-                    <td className="p-3 font-bold text-[#E57825]">{sample.issue_code}</td>
-                    <td className="p-3 text-[11px]">{sample.description}</td>
-                    <td className="p-3 text-[11px] text-[#3F8B66] font-medium">
-                      {sample.suggested_remediation}
-                    </td>
+          <div>
+            {selectedRuleFilter && (
+              <div className="mb-3 flex items-center justify-between p-2 rounded-[10px] bg-[#FFF8EF] border border-[#F1D7BB] text-xs">
+                <span className="text-[#E57825] font-bold">
+                  Filtered by check rule: <code className="font-mono">{selectedRuleFilter}</code>
+                </span>
+                <button
+                  onClick={() => setSelectedRuleFilter(null)}
+                  className="text-[#736E67] hover:text-[#1F211F] text-xs font-bold cursor-pointer"
+                >
+                  ✕ Show All Samples
+                </button>
+              </div>
+            )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
+                    <th className="p-3">Record ID</th>
+                    <th className="p-3">Rule</th>
+                    <th className="p-3">Description</th>
+                    <th className="p-3">Suggested Remediation</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
+                  {(dqData?.sample_issues || [])
+                    .filter((s) => !selectedRuleFilter || s.issue_code === selectedRuleFilter)
+                    .map((sample) => (
+                      <tr key={sample.record_id} className="hover:bg-[#F0EBE3]/50 transition-colors">
+                        <td className="p-3 font-mono font-bold text-[#736E67]">{sample.record_id}</td>
+                        <td className="p-3 font-bold text-[#E57825]">{sample.issue_code}</td>
+                        <td className="p-3 text-[11px]">{sample.description}</td>
+                        <td className="p-3 text-[11px] text-[#3F8B66] font-medium">
+                          {sample.suggested_remediation}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Layers, TrendingUp, X } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
 import { commodityService } from '../../services/commodity-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
@@ -238,27 +247,95 @@ export const CommoditiesView: React.FC = () => {
                   description="No historical pricing points found for this commodity in the database."
                 />
               ) : (
-                <div className="max-h-72 overflow-y-auto border border-[#E2DBD1] rounded-[12px]">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold">
-                        <th className="p-2.5">Date</th>
-                        <th className="p-2.5 text-right">Price</th>
-                        <th className="p-2.5 text-right">Volume</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EEE7DF] font-mono text-[#1F211F]">
-                      {priceHistory.map((rec) => (
-                        <tr key={rec.id} className="hover:bg-[#F0EBE3]/50">
-                          <td className="p-2.5 text-[#736E67]">{rec.date}</td>
-                          <td className="p-2.5 text-right font-bold text-[#3F8B66]">
-                            {rec.currency || '€'}{Number(rec.price).toFixed(2)}
-                          </td>
-                          <td className="p-2.5 text-right text-[#736E67]">{rec.volume ?? '—'}</td>
+                <div className="space-y-4">
+                  {/* Visual Price Trend Chart */}
+                  <div className="p-3 bg-[#F0EBE3]/40 border border-[#E2DBD1] rounded-[14px]">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E2DBD1]">
+                      <span className="text-xs font-bold text-[#1F211F]">Price Trend Over Time</span>
+                      <span className="text-[11px] font-mono font-bold text-[#3F8B66]">
+                        Latest: {activeCommodity.currency || '€'}
+                        {Number(priceHistory[0]?.price ?? activeCommodity.current_price ?? 0).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="h-44 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={[...priceHistory]
+                            .sort((a, b) => a.date.localeCompare(b.date))
+                            .map((p) => ({
+                              date: p.date.substring(0, 7),
+                              price: Number(p.price) || 0,
+                              currency: p.currency || '€',
+                            }))}
+                          margin={{ top: 10, right: 15, left: 0, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                          <XAxis
+                            dataKey="date"
+                            stroke="#736E67"
+                            fontSize={10}
+                            tickLine={false}
+                            axisLine={{ stroke: '#E2DBD1' }}
+                          />
+                          <YAxis
+                            stroke="#736E67"
+                            fontSize={10}
+                            tickLine={false}
+                            axisLine={false}
+                            domain={['auto', 'auto']}
+                            tickFormatter={(v) => `€${Number(v).toFixed(1)}`}
+                          />
+                          <Tooltip
+                            content={({ active, payload, label }) => {
+                              if (active && payload && payload.length) {
+                                return (
+                                  <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[8px] p-2 shadow-md text-xs">
+                                    <div className="font-semibold text-[#736E67]">{label}</div>
+                                    <div className="font-bold text-[#E57825]">
+                                      €{Number(payload[0].value).toFixed(2)}
+                                    </div>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="price"
+                            name="Price"
+                            stroke="#E57825"
+                            strokeWidth={2.5}
+                            dot={{ r: 3, fill: '#E57825' }}
+                            activeDot={{ r: 5, fill: '#E57825' }}
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  <div className="max-h-52 overflow-y-auto border border-[#E2DBD1] rounded-[12px]">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold">
+                          <th className="p-2.5">Date</th>
+                          <th className="p-2.5 text-right">Price</th>
+                          <th className="p-2.5 text-right">Volume</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[#EEE7DF] font-mono text-[#1F211F]">
+                        {priceHistory.map((rec) => (
+                          <tr key={rec.id} className="hover:bg-[#F0EBE3]/50">
+                            <td className="p-2.5 text-[#736E67]">{rec.date}</td>
+                            <td className="p-2.5 text-right font-bold text-[#3F8B66]">
+                              {rec.currency || '€'}{Number(rec.price).toFixed(2)}
+                            </td>
+                            <td className="p-2.5 text-right text-[#736E67]">{rec.volume ?? '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

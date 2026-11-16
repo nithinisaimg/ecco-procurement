@@ -1,26 +1,62 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Layers, X } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from 'recharts';
 
 import { skuService, type HistoricalSKU } from '../../services/sku-service';
+import { procurementService, type ProcurementGapRisk } from '../../services/procurement-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import type { ApiError } from '../../types/api';
 
+const numeric = (val: unknown): number => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const formatUnits = (val: number): string => {
+  if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(2)}M`;
+  if (Math.abs(val) >= 1_000) return `${(val / 1_000).toFixed(1)}k`;
+  return val.toLocaleString();
+};
+
 export const SkusView: React.FC = () => {
   const [skus, setSkus] = useState<HistoricalSKU[] | null>(null);
+  const [gapRisks, setGapRisks] = useState<ProcurementGapRisk[]>([]);
+  const [gapDirectionFilter, setGapDirectionFilter] = useState<'all' | 'shortfall' | 'surplus'>('all');
+  const [gapYearFilter, setGapYearFilter] = useState<string>('all');
+  const [gapMetric, setGapMetric] = useState<'quantity' | 'percentage'>('quantity');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [selectedSku, setSelectedSku] = useState<HistoricalSKU | null>(null);
 
   const fetchSkus = useCallback(async (signal?: AbortSignal) => {
     try {
-      const items = await skuService.getSKUs(signal);
-      setSkus(items);
-      setError(null);
-    } catch (err) {
-      const apiErr = err as ApiError;
-      if (apiErr?.kind !== 'aborted') {
-        setError(apiErr);
-        setSkus(null);
+      const [items, overview] = await Promise.allSettled([
+        skuService.getSKUs(signal),
+        procurementService.getOverview(signal),
+      ]);
+
+      if (items.status === 'fulfilled') {
+        setSkus(items.value);
+        setError(null);
+      } else {
+        const apiErr = items.reason as ApiError;
+        if (apiErr?.kind !== 'aborted') {
+          setError(apiErr);
+          setSkus(null);
+        }
+      }
+
+      if (overview.status === 'fulfilled') {
+        setGapRisks(overview.value.gap_risk ?? []);
       }
     } finally {
       if (!signal?.aborted) {
@@ -180,6 +216,53 @@ export const SkusView: React.FC = () => {
   );
   const netGap = totalDemand - totalPurchased;
 
+  const gapChartData = useMemo(() => {
+    let items = [...gapRisks];
+
+    if (gapYearFilter !== 'all') {
+      items = items.filter((x) => String(x.year) === gapYearFilter);
+    }
+
+    if (gapDirectionFilter === 'shortfall') {
+      items = items
+        .filter((x) => x.gap_direction?.toLowerCase().includes('below') || numeric(x.quantity_difference) < 0)
+        .sort((a, b) => numeric(a.quantity_difference) - numeric(b.quantity_difference))
+        .slice(0, 10);
+    } else if (gapDirectionFilter === 'surplus') {
+      items = items
+        .filter((x) => x.gap_direction?.toLowerCase().includes('above') || numeric(x.quantity_difference) > 0)
+        .sort((a, b) => numeric(b.quantity_difference) - numeric(a.quantity_difference))
+        .slice(0, 10);
+    } else {
+      const shortfalls = items
+        .filter((x) => numeric(x.quantity_difference) < 0)
+        .sort((a, b) => numeric(a.quantity_difference) - numeric(b.quantity_difference))
+        .slice(0, 5);
+      const surpluses = items
+        .filter((x) => numeric(x.quantity_difference) > 0)
+        .sort((a, b) => numeric(b.quantity_difference) - numeric(a.quantity_difference))
+        .slice(0, 5);
+      items = [...shortfalls, ...surpluses];
+    }
+
+    return items.map((x) => {
+      const qDiff = numeric(x.quantity_difference);
+      const pct = numeric(x.gap_percentage);
+      return {
+        label: `SKU #${x.sku_id} (${x.year})`,
+        sku_id: x.sku_id,
+        year: x.year,
+        diff: qDiff,
+        pct: pct,
+        val: gapMetric === 'quantity' ? qDiff : pct,
+        demand: numeric(x.demand_quantity),
+        purchased: numeric(x.purchased_quantity),
+        isShortfall: qDiff < 0,
+        priority: x.review_priority || 'Review',
+      };
+    });
+  }, [gapRisks, gapDirectionFilter, gapYearFilter, gapMetric]);
+
   return (
     <div className="space-y-6">
       {/* 3 Summary KPI Cards */}
@@ -223,6 +306,140 @@ export const SkusView: React.FC = () => {
           <span className="text-[11px] text-[#736E67]">
             {netGap > 0 ? 'Shortfall requiring buffer' : 'Balanced procurement'}
           </span>
+        </div>
+      </div>
+
+      {/* Figure 4: Procurement Gap Risk Ranking by Material SKU */}
+      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-3">
+          <div>
+            <h3 className="text-base font-extrabold text-[#1F211F] m-0">
+              Procurement Gap Risk Ranking by Material SKU (Figure 4)
+            </h3>
+            <p className="text-xs text-[#736E67] mt-1">
+              Top material discrepancies between manufacturing demand and purchased volume. Critical shortfalls (<span className="text-[#C35A54] font-bold">Crimson</span>) vs Excess surplus (<span className="text-[#3F8B66] font-bold">Green</span>).
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Direction Filter */}
+            <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[10px] border border-[#E2DBD1]">
+              <button
+                onClick={() => setGapDirectionFilter('all')}
+                className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
+                  gapDirectionFilter === 'all' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67]'
+                }`}
+              >
+                All Gaps
+              </button>
+              <button
+                onClick={() => setGapDirectionFilter('shortfall')}
+                className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
+                  gapDirectionFilter === 'shortfall' ? 'bg-[#C35A54] text-white shadow-xs' : 'text-[#736E67]'
+                }`}
+              >
+                Shortfalls Only
+              </button>
+              <button
+                onClick={() => setGapDirectionFilter('surplus')}
+                className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
+                  gapDirectionFilter === 'surplus' ? 'bg-[#3F8B66] text-white shadow-xs' : 'text-[#736E67]'
+                }`}
+              >
+                Surpluses Only
+              </button>
+            </div>
+
+            {/* Metric Toggle */}
+            <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[10px] border border-[#E2DBD1]">
+              <button
+                onClick={() => setGapMetric('quantity')}
+                className={`px-2 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
+                  gapMetric === 'quantity' ? 'bg-white text-[#1F211F] shadow-xs' : 'text-[#736E67]'
+                }`}
+              >
+                Units
+              </button>
+              <button
+                onClick={() => setGapMetric('percentage')}
+                className={`px-2 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
+                  gapMetric === 'percentage' ? 'bg-white text-[#1F211F] shadow-xs' : 'text-[#736E67]'
+                }`}
+              >
+                Gap %
+              </button>
+            </div>
+
+            {/* Year Selector */}
+            <select
+              value={gapYearFilter}
+              onChange={(e) => setGapYearFilter(e.target.value)}
+              className="bg-white border border-[#E2DBD1] rounded-[10px] px-2.5 py-1 text-xs text-[#1F211F] font-bold focus:outline-none focus:border-[#E57825] shadow-xs cursor-pointer"
+            >
+              <option value="all">All Years</option>
+              <option value="2024">Year 2024</option>
+              <option value="2023">Year 2023</option>
+              <option value="2022">Year 2022</option>
+              <option value="2021">Year 2021</option>
+              <option value="2020">Year 2020</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Recharts Container */}
+        <div className="h-[300px] w-full pt-4">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={gapChartData}
+              layout="vertical"
+              margin={{ top: 10, right: 30, left: 40, bottom: 5 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" horizontal={false} />
+              <XAxis
+                type="number"
+                stroke="#736E67"
+                fontSize={11}
+                tickLine={false}
+                tickFormatter={(val) => (gapMetric === 'quantity' ? formatUnits(val) : `${val}%`)}
+              />
+              <YAxis
+                type="category"
+                dataKey="label"
+                stroke="#736E67"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                width={120}
+              />
+              <Tooltip
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
+                    const d = payload[0].payload;
+                    return (
+                      <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                        <p className="font-bold text-[#1F211F]">{d.label}</p>
+                        <p className="text-[#736E67]">Demand: {formatUnits(d.demand)} units</p>
+                        <p className="text-[#736E67]">Purchases: {formatUnits(d.purchased)} units</p>
+                        <p className={`font-bold ${d.isShortfall ? 'text-[#C35A54]' : 'text-[#3F8B66]'}`}>
+                          Net Gap: {d.diff >= 0 ? `+${formatUnits(d.diff)}` : formatUnits(d.diff)} units ({d.pct.toFixed(1)}%)
+                        </p>
+                        <p className="text-[10px] text-[#736E67] uppercase font-bold">Priority: {d.priority}</p>
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <Bar dataKey="val" name="Sourcing Discrepancy" radius={[0, 6, 6, 0]} maxBarSize={22}>
+                {gapChartData.map((entry, index) => (
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={entry.isShortfall ? '#C35A54' : '#3F8B66'}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
