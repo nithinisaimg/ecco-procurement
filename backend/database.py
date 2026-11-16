@@ -32,6 +32,23 @@ try:
 except Exception:
     pass
 
+# Fallback: parse .env files directly without third-party dependencies
+for _env_candidate in [
+    os.path.join(os.path.dirname(__file__), ".env"),
+    os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env"),
+    r"C:\ecco-procurement\.env",
+]:
+    if os.path.exists(_env_candidate):
+        try:
+            with open(_env_candidate, "r", encoding="utf-8") as _f:
+                for _line in _f:
+                    _line = _line.strip()
+                    if _line and not _line.startswith("#") and "=" in _line:
+                        _k, _v = _line.split("=", 1)
+                        os.environ.setdefault(_k.strip(), _v.strip().strip("'\""))
+        except Exception:
+            pass
+
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:

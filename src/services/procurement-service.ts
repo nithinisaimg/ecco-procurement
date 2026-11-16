@@ -44,6 +44,13 @@ export interface MonthlyDemandPoint {
   total_demand: string | number;
 }
 
+export interface MonthlyDemandComparison {
+  month: string;
+  demand_quantity: string | number;
+  purchase_quantity: string | number;
+  purchase_spend?: string | number;
+}
+
 export interface ProcurementGapRisk {
   sku_id: string;
   year: string;
@@ -79,6 +86,7 @@ export interface ProcurementOverview {
   priority_monthly_summary: Array<Record<string, string>>;
   supplier_performance: SupplierPerformance[];
   monthly_demand?: MonthlyDemandPoint[];
+  monthly_comparison?: MonthlyDemandComparison[];
   historical_period: string;
   data_type: string;
 }

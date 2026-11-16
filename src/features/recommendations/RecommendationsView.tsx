@@ -1,5 +1,15 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+} from 'recharts';
 import { recommendationService, type HistoricalRecommendation } from '../../services/recommendation-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
@@ -8,6 +18,7 @@ import type { ApiError } from '../../types/api';
 export const RecommendationsView: React.FC = () => {
   const [recommendations, setRecommendations] = useState<HistoricalRecommendation[] | null>(null);
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
+  const [recChartMode, setRecChartMode] = useState<'direction' | 'priority'>('direction');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -59,6 +70,42 @@ export const RecommendationsView: React.FC = () => {
     const shortfalls = recommendations.filter((r) => r.gap_direction === 'shortfall').length;
     const surpluses = recommendations.filter((r) => r.gap_direction === 'surplus').length;
     return { total, high, shortfalls, surpluses };
+  }, [recommendations]);
+
+  const recChartData = useMemo(() => {
+    if (!recommendations || recommendations.length === 0) return [];
+    const yearMap = new Map<number, {
+      year: string;
+      shortfalls: number;
+      surpluses: number;
+      high: number;
+      medium: number;
+      low: number;
+    }>();
+
+    for (const r of recommendations) {
+      const yr = Number(r.year) || 2024;
+      if (!yearMap.has(yr)) {
+        yearMap.set(yr, {
+          year: String(yr),
+          shortfalls: 0,
+          surpluses: 0,
+          high: 0,
+          medium: 0,
+          low: 0,
+        });
+      }
+      const entry = yearMap.get(yr)!;
+      if (r.gap_direction === 'shortfall') entry.shortfalls += 1;
+      else if (r.gap_direction === 'surplus') entry.surpluses += 1;
+
+      const prio = r.priority?.toLowerCase() || '';
+      if (prio.includes('high')) entry.high += 1;
+      else if (prio.includes('med')) entry.medium += 1;
+      else entry.low += 1;
+    }
+
+    return Array.from(yearMap.values()).sort((a, b) => a.year.localeCompare(b.year));
   }, [recommendations]);
 
   const columns: Column<HistoricalRecommendation>[] = [
@@ -206,6 +253,138 @@ export const RecommendationsView: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* Recommendations Breakdown Chart */}
+      {recChartData.length > 0 && (
+        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-[#E2DBD1] gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#1F211F] m-0">
+                Procurement Action Distribution by Operational Year
+              </h3>
+              <p className="text-xs text-[#736E67] mt-0.5">
+                {recChartMode === 'direction'
+                  ? 'Annual count of supply shortfalls (stockout exposure) vs inventory surpluses.'
+                  : 'Annual distribution of recommended actions across High, Medium, and Low severity.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1 bg-[#F0EBE3] p-1 rounded-[10px] border border-[#E2DBD1]">
+              <button
+                onClick={() => setRecChartMode('direction')}
+                className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-colors cursor-pointer ${
+                  recChartMode === 'direction'
+                    ? 'bg-[#20231F] text-white shadow-xs'
+                    : 'text-[#736E67] hover:text-[#1F211F]'
+                }`}
+              >
+                By Gap Direction
+              </button>
+              <button
+                onClick={() => setRecChartMode('priority')}
+                className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-colors cursor-pointer ${
+                  recChartMode === 'priority'
+                    ? 'bg-[#20231F] text-white shadow-xs'
+                    : 'text-[#736E67] hover:text-[#1F211F]'
+                }`}
+              >
+                By Priority Level
+              </button>
+            </div>
+          </div>
+
+          <div className="h-60 w-full pt-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={recChartData}
+                margin={{ top: 10, right: 20, left: 0, bottom: 5 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                <XAxis
+                  dataKey="year"
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2DBD1' }}
+                />
+                <YAxis
+                  stroke="#736E67"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[10px] p-2.5 shadow-md text-xs space-y-1">
+                          <p className="font-bold text-[#1F211F]">Year: {label}</p>
+                          {payload.map((entry) => (
+                            <div
+                              key={entry.name}
+                              className="flex items-center justify-between gap-3 text-[11px]"
+                            >
+                              <span style={{ color: entry.color }} className="font-semibold">
+                                {entry.name}:
+                              </span>
+                              <span className="font-mono font-bold text-[#1F211F]">
+                                {entry.value} actions
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  wrapperStyle={{ paddingBottom: '8px', fontSize: '11px' }}
+                />
+                {recChartMode === 'direction' ? (
+                  <>
+                    <Bar
+                      dataKey="shortfalls"
+                      name="Shortfall Actions (Stockout Risk)"
+                      fill="#C35A54"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="surpluses"
+                      name="Surplus Actions (Excess Stock)"
+                      fill="#3F8B66"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Bar
+                      dataKey="high"
+                      name="High Priority"
+                      fill="#C35A54"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="medium"
+                      name="Medium Priority"
+                      fill="#E57825"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="low"
+                      name="Low Priority"
+                      fill="#567E9F"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </>
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       <DataTable
         columns={columns as unknown as Column<Record<string, unknown>>[]}

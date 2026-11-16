@@ -40,6 +40,8 @@ env/
 *.sqlite3
 *.dump
 *.backup
+*.zip
+*.patch
 
 # ==============================
 # Backup files

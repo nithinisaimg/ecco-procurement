@@ -90,6 +90,7 @@ def procurement_overview():
         "priority_monthly_summary": read_report("priority_sku_monthly_summary.csv", 100),
         "supplier_performance": read_report("supplier_performance_summary.csv", 100),
         "monthly_demand": read_report("monthly_demand.csv", 120),
+        "monthly_comparison": read_report("monthly_demand_purchase_comparison.csv", 120),
         "historical_period": "2020-01 to 2024-12",
         "data_type": "historical_analysis",
     }
