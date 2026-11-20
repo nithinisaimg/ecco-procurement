@@ -3,38 +3,46 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '../navigation/Sidebar';
 import { Header } from '../navigation/Header';
 
-const routeHeaders: Record<string, { title: string; subtitle: string }> = {
+const routeHeaders: Record<string, { title: string; subtitle: string; category?: string }> = {
   '/': {
-    title: 'Global Procurement Overview',
-    subtitle: 'Consolidated procurement intelligence across materials, suppliers, plants and supply chain',
+    title: 'Executive Procurement Overview',
+    subtitle: 'Enterprise multi-tier raw material forecasting, spend trajectory, and supplier demand alignment',
+    category: 'Workspace Navigation',
   },
   '/forecasts': {
-    title: 'Demand & Price Forecasting',
-    subtitle: 'Machine learning time-series projections, actual vs predicted trends, and model accuracy',
-  },
-  '/purchases': {
-    title: 'Procurement Transactions & Orders',
-    subtitle: 'Authoritative transaction ledger, PO quantities, goods receipts, and spend summaries',
+    title: 'Price Forecasts',
+    subtitle: 'Machine learning time-series projections, actual vs predicted trends, and model accuracy benchmarks',
+    category: 'Workspace Navigation',
   },
   '/suppliers': {
-    title: 'Supplier & Vendor Performance',
+    title: 'Vendor Intelligence',
     subtitle: 'Global vendor directory, quarterly OTIF ratings, defect rates, and lead time metrics',
+    category: 'Workspace Navigation',
   },
   '/skus': {
-    title: 'Materials & Bill of Materials (BOM)',
+    title: 'Material Groups',
     subtitle: 'Footwear collections, raw material specifications, and supplier coverage matrix',
+    category: 'Analytics & Governance',
   },
   '/commodities': {
-    title: 'Raw Materials & Commodity Intelligence',
+    title: 'Commodity Exposure',
     subtitle: 'Leather hides, synthetic polymers, rubber, and macro commodity market risk indices',
-  },
-  '/recommendations': {
-    title: 'Procurement Action Center & Optimization',
-    subtitle: 'Algorithmic purchase timing, gap shortfall rankings, and supply assurance recommendations',
+    category: 'Analytics & Governance',
   },
   '/diagnostics': {
-    title: 'Data Quality, Pipeline Health & Diagnostics',
+    title: 'Data Quality Audit',
     subtitle: 'FastAPI contract verification, ETL pipeline status, and synthetic dataset issue register',
+    category: 'Analytics & Governance',
+  },
+  '/recommendations': {
+    title: 'Model Backtesting',
+    subtitle: 'Algorithmic purchase timing, gap shortfall rankings, and supply assurance recommendations',
+    category: 'Analytics & Governance',
+  },
+  '/purchases': {
+    title: 'Purchases Ledger',
+    subtitle: 'Authoritative transaction ledger, PO quantities, goods receipts, and spend summaries',
+    category: 'Analytics & Governance',
   },
 };
 
@@ -43,8 +51,9 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
 
   const currentRoute = routeHeaders[location.pathname] || {
-    title: 'ECCO Shoes Procurement Intelligence',
+    title: 'Executive Procurement Overview',
     subtitle: 'Raw Material Forecasting and Strategic Procurement',
+    category: 'Workspace',
   };
 
   const handleRefresh = () => {
@@ -52,15 +61,15 @@ export const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F2EB] text-[#1F211F] flex font-sans">
+    <div className="min-h-screen bg-[#F4F6F7] text-[#17232B] flex font-sans">
       <Sidebar
         isCollapsed={isCollapsed}
         onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
       />
 
       <div
-        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
-          isCollapsed ? 'ml-20' : 'ml-64'
+        className={`flex-1 flex flex-col min-h-screen ${
+          isCollapsed ? 'ml-16' : 'ml-60'
         }`}
       >
         <Header
@@ -69,7 +78,7 @@ export const MainLayout: React.FC = () => {
           onRefresh={handleRefresh}
         />
 
-        <main className="flex-1 p-6 md:p-8 max-w-[1600px] w-full mx-auto min-w-0">
+        <main className="flex-1 p-3.5 md:p-5 w-full min-w-0">
           <Outlet />
         </main>
       </div>

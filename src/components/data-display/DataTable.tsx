@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { LoadingSpinner } from '../feedback/LoadingSpinner';
 import { EmptyState } from '../feedback/EmptyState';
 import { ErrorBanner } from '../feedback/ErrorBanner';
@@ -111,29 +111,65 @@ export function DataTable<T extends Record<string, unknown>>({
 
   if (error) {
     return (
-      <div className="rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
+      <div className="rounded-xl bg-white border border-[#E5EAED] p-6 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
         <ErrorBanner error={error} onRetry={onRetry} />
       </div>
     );
   }
 
   return (
-    <div className="rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] shadow-[0_14px_34px_rgba(37,31,25,0.07)] overflow-hidden">
+    <div className="rounded-xl bg-white border border-[#E5EAED] shadow-[0_1px_3px_rgba(0,0,0,0.05)] overflow-hidden">
       {/* Table Header Controls */}
-      <div className="p-4 border-b border-[#E2DBD1] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFDF9]">
-        <div className="relative flex-1 max-w-sm">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
-            placeholder={searchPlaceholder}
-            className="w-full bg-white border border-[#E2DBD1] rounded-[12px] pl-9 pr-3.5 py-2 text-xs text-[#1F211F] placeholder:text-[#736E67] focus:outline-none focus:border-[#E57825] transition-colors"
-          />
-          <Search className="w-4 h-4 text-[#736E67] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+      <div className="p-4 border-b border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setCurrentPage(1);
+          }}
+          className="flex items-center gap-2 flex-1 max-w-md"
+        >
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder={searchPlaceholder}
+              className="w-full bg-[#F4F6F7] border border-[#E5EAED] rounded-lg pl-8 pr-7 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] focus:bg-white transition-all"
+            />
+            <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setCurrentPage(1);
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
+                title="Clear search text"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#202B32] hover:bg-[#2C3842] rounded-lg transition-colors cursor-pointer shrink-0 shadow-xs"
+            title="Execute search"
+          >
+            <Search className="w-3 h-3" />
+            <span>Search</span>
+          </button>
+
+          {searchTerm.trim() && (
+            <span className="text-[11px] text-[#71808A] whitespace-nowrap hidden md:inline">
+              {filteredData.length} {filteredData.length === 1 ? 'match' : 'matches'}
+            </span>
+          )}
+        </form>
 
         {headerAction && <div className="flex items-center gap-2">{headerAction}</div>}
       </div>
@@ -156,7 +192,7 @@ export function DataTable<T extends Record<string, unknown>>({
         ) : (
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
+              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
                 {columns.map((col) => (
                   <th
                     key={col.key}
@@ -167,7 +203,7 @@ export function DataTable<T extends Record<string, unknown>>({
                         : col.align === 'center'
                         ? 'text-center'
                         : 'text-left'
-                    } ${col.sortable ? 'cursor-pointer select-none hover:text-[#1F211F]' : ''}`}
+                    } ${col.sortable ? 'cursor-pointer select-none hover:text-[#17232B]' : ''}`}
                     onClick={() => col.sortable && handleSort(col.key)}
                   >
                     <div
@@ -177,7 +213,7 @@ export function DataTable<T extends Record<string, unknown>>({
                     >
                       <span>{col.header}</span>
                       {col.sortable && sortKey === col.key && (
-                        <span className="text-[#E57825]">
+                        <span className="text-[#F47721]">
                           {sortDirection === 'asc' ? (
                             <ChevronUp className="w-3.5 h-3.5" />
                           ) : (
@@ -191,11 +227,11 @@ export function DataTable<T extends Record<string, unknown>>({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
+            <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
               {paginatedData.map((item, rowIdx) => (
                 <tr
                   key={rowIdx}
-                  className="hover:bg-[#F0EBE3]/50 transition-colors"
+                  className="hover:bg-[#F8FAFB] transition-colors"
                 >
                   {columns.map((col) => (
                     <td
@@ -222,18 +258,18 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {/* Pagination Footer */}
       {!isLoading && sortedData.length > 0 && (
-        <div className="p-3.5 border-t border-[#E2DBD1] bg-[#FFFDF9] flex items-center justify-between text-xs text-[#736E67]">
+        <div className="p-3.5 border-t border-[#E5EAED] bg-white flex items-center justify-between text-xs text-[#71808A]">
           <div>
             Showing{' '}
-            <strong className="text-[#1F211F] font-bold">
+            <strong className="text-[#17232B] font-bold">
               {(currentPage - 1) * pageSize + 1}
             </strong>{' '}
             to{' '}
-            <strong className="text-[#1F211F] font-bold">
+            <strong className="text-[#17232B] font-bold">
               {Math.min(currentPage * pageSize, sortedData.length)}
             </strong>{' '}
             of{' '}
-            <strong className="text-[#1F211F] font-bold">
+            <strong className="text-[#17232B] font-bold">
               {sortedData.length.toLocaleString()}
             </strong>{' '}
             entries
@@ -243,19 +279,19 @@ export function DataTable<T extends Record<string, unknown>>({
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-[8px] border border-[#E2DBD1] bg-white text-[#1F211F] hover:bg-[#F0EBE3] disabled:opacity-40 transition-colors cursor-pointer"
+              className="p-1.5 rounded-md border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F4F6F7] disabled:opacity-40 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <span className="px-2 text-xs font-semibold text-[#1F211F]">
+            <span className="px-2 text-xs font-semibold text-[#17232B]">
               {currentPage} / {totalPages}
             </span>
 
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-[8px] border border-[#E2DBD1] bg-white text-[#1F211F] hover:bg-[#F0EBE3] disabled:opacity-40 transition-colors cursor-pointer"
+              className="p-1.5 rounded-md border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F4F6F7] disabled:opacity-40 transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

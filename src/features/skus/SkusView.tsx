@@ -89,7 +89,7 @@ export const SkusView: React.FC = () => {
       header: 'SKU Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-bold text-[#E57825]">
+        <span className="font-mono font-bold text-[#F47721]">
           {item.sku_code}
         </span>
       ),
@@ -100,8 +100,8 @@ export const SkusView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div>
-          <span className="font-semibold text-[#1F211F] block">{item.name}</span>
-          <p className="text-[10px] text-[#736E67]">
+          <span className="font-semibold text-[#17232B] block">{item.name}</span>
+          <p className="text-[10px] text-[#71808A]">
             Material Group: {item.category}
           </p>
         </div>
@@ -112,7 +112,7 @@ export const SkusView: React.FC = () => {
       header: 'Category',
       sortable: true,
       render: (item) => (
-        <span className="capitalize text-[#736E67] font-medium">{item.category}</span>
+        <span className="capitalize text-[#71808A] font-medium">{item.category}</span>
       ),
     },
     {
@@ -121,7 +121,7 @@ export const SkusView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#736E67]">{item.year}</span>
+        <span className="font-mono text-[#71808A]">{item.year}</span>
       ),
     },
     {
@@ -130,7 +130,7 @@ export const SkusView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-[#1F211F]">
+        <span className="font-mono font-bold text-[#17232B]">
           {item.demand_quantity.toLocaleString(undefined, {
             maximumFractionDigits: 1,
           })}
@@ -143,7 +143,7 @@ export const SkusView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-[#1F211F]">
+        <span className="font-mono font-bold text-[#17232B]">
           {item.purchased_quantity.toLocaleString(undefined, {
             maximumFractionDigits: 1,
           })}
@@ -159,10 +159,10 @@ export const SkusView: React.FC = () => {
         <span
           className={`font-mono font-bold ${
             item.quantity_difference > 0
-              ? 'text-[#C35A54]'
+              ? 'text-[#D13939]'
               : item.quantity_difference < 0
-              ? 'text-[#3F8B66]'
-              : 'text-[#736E67]'
+              ? 'text-[#16A77A]'
+              : 'text-[#71808A]'
           }`}
         >
           {item.quantity_difference.toLocaleString(undefined, {
@@ -180,10 +180,10 @@ export const SkusView: React.FC = () => {
         <span
           className={`font-mono font-bold ${
             item.gap_percentage > 0
-              ? 'text-[#C35A54]'
+              ? 'text-[#D13939]'
               : item.gap_percentage < 0
-              ? 'text-[#3F8B66]'
-              : 'text-[#736E67]'
+              ? 'text-[#16A77A]'
+              : 'text-[#71808A]'
           }`}
         >
           {item.gap_percentage.toFixed(1)}%
@@ -197,7 +197,7 @@ export const SkusView: React.FC = () => {
       render: (item) => (
         <button
           onClick={() => setSelectedSku(item)}
-          className="inline-flex items-center gap-1 rounded-[8px] border border-[#F1D7BB] bg-[#FFF8EF] px-3 py-1 text-xs font-bold text-[#E57825] transition-colors hover:bg-[#F0EBE3] cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-[8px] border border-[#E5EAED] bg-[#FEF3EC] px-3 py-1 text-xs font-bold text-[#F47721] transition-colors hover:bg-[#FEF3EC]/80 cursor-pointer"
         >
           <Layers className="h-3 w-3" />
           BOM Review
@@ -267,67 +267,67 @@ export const SkusView: React.FC = () => {
     <div className="space-y-6">
       {/* 3 Summary KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Total Material Demand
           </label>
-          <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+          <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
             {totalDemand.toLocaleString(undefined, { maximumFractionDigits: 0 })} units
           </strong>
-          <span className="text-[11px] text-[#736E67]">
+          <span className="text-[11px] text-[#71808A]">
             Across {(skus ?? []).length} catalog materials
           </span>
         </div>
 
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Total Purchased Quantity
           </label>
-          <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+          <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
             {totalPurchased.toLocaleString(undefined, { maximumFractionDigits: 0 })} units
           </strong>
-          <span className="text-[11px] text-[#3F8B66] font-semibold">
+          <span className="text-[11px] text-[#16A77A] font-semibold">
             {totalDemand > 0 ? `${((totalPurchased / totalDemand) * 100).toFixed(1)}%` : '—'} fulfillment
           </span>
         </div>
 
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Net Procurement Gap
           </label>
           <strong
             className={`text-2xl font-extrabold block mt-1 ${
-              netGap > 0 ? 'text-[#C35A54]' : 'text-[#3F8B66]'
+              netGap > 0 ? 'text-[#D13939]' : 'text-[#16A77A]'
             }`}
           >
             {netGap > 0 ? '+' : ''}
             {netGap.toLocaleString(undefined, { maximumFractionDigits: 0 })} units
           </strong>
-          <span className="text-[11px] text-[#736E67]">
+          <span className="text-[11px] text-[#71808A]">
             {netGap > 0 ? 'Shortfall requiring buffer' : 'Balanced procurement'}
           </span>
         </div>
       </div>
 
       {/* Figure 4: Procurement Gap Risk Ranking by Material SKU */}
-      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-3">
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
           <div>
-            <h3 className="text-base font-extrabold text-[#1F211F] m-0">
-              Procurement Gap Risk Ranking by Material SKU (Figure 4)
+            <h3 className="text-base font-extrabold text-[#17232B] m-0">
+              Procurement Gap Risk Ranking by Material SKU
             </h3>
-            <p className="text-xs text-[#736E67] mt-1">
-              Top material discrepancies between manufacturing demand and purchased volume. Critical shortfalls (<span className="text-[#C35A54] font-bold">Crimson</span>) vs Excess surplus (<span className="text-[#3F8B66] font-bold">Green</span>).
+            <p className="text-xs text-[#71808A] mt-1">
+              Top material discrepancies between manufacturing demand and purchased volume. Critical shortfalls (<span className="text-[#D13939] font-bold">Crimson</span>) vs Excess surplus (<span className="text-[#16A77A] font-bold">Green</span>).
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Direction Filter */}
-            <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[10px] border border-[#E2DBD1]">
+            <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[10px] border border-[#E5EAED]">
               <button
                 onClick={() => setGapDirectionFilter('all')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  gapDirectionFilter === 'all' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67]'
+                  gapDirectionFilter === 'all' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 All Gaps
@@ -335,7 +335,7 @@ export const SkusView: React.FC = () => {
               <button
                 onClick={() => setGapDirectionFilter('shortfall')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  gapDirectionFilter === 'shortfall' ? 'bg-[#C35A54] text-white shadow-xs' : 'text-[#736E67]'
+                  gapDirectionFilter === 'shortfall' ? 'bg-[#D13939] text-white shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 Shortfalls Only
@@ -343,7 +343,7 @@ export const SkusView: React.FC = () => {
               <button
                 onClick={() => setGapDirectionFilter('surplus')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  gapDirectionFilter === 'surplus' ? 'bg-[#3F8B66] text-white shadow-xs' : 'text-[#736E67]'
+                  gapDirectionFilter === 'surplus' ? 'bg-[#16A77A] text-white shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 Surpluses Only
@@ -351,11 +351,11 @@ export const SkusView: React.FC = () => {
             </div>
 
             {/* Metric Toggle */}
-            <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[10px] border border-[#E2DBD1]">
+            <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[10px] border border-[#E5EAED]">
               <button
                 onClick={() => setGapMetric('quantity')}
                 className={`px-2 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  gapMetric === 'quantity' ? 'bg-white text-[#1F211F] shadow-xs' : 'text-[#736E67]'
+                  gapMetric === 'quantity' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 Units
@@ -363,7 +363,7 @@ export const SkusView: React.FC = () => {
               <button
                 onClick={() => setGapMetric('percentage')}
                 className={`px-2 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  gapMetric === 'percentage' ? 'bg-white text-[#1F211F] shadow-xs' : 'text-[#736E67]'
+                  gapMetric === 'percentage' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 Gap %
@@ -374,7 +374,7 @@ export const SkusView: React.FC = () => {
             <select
               value={gapYearFilter}
               onChange={(e) => setGapYearFilter(e.target.value)}
-              className="bg-white border border-[#E2DBD1] rounded-[10px] px-2.5 py-1 text-xs text-[#1F211F] font-bold focus:outline-none focus:border-[#E57825] shadow-xs cursor-pointer"
+              className="bg-white border border-[#E5EAED] rounded-[10px] px-2.5 py-1 text-xs text-[#17232B] font-bold focus:outline-none focus:border-[#F47721] shadow-xs cursor-pointer"
             >
               <option value="all">All Years</option>
               <option value="2024">Year 2024</option>
@@ -394,10 +394,10 @@ export const SkusView: React.FC = () => {
               layout="vertical"
               margin={{ top: 10, right: 30, left: 40, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" horizontal={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" horizontal={false} />
               <XAxis
                 type="number"
-                stroke="#736E67"
+                stroke="#71808A"
                 fontSize={11}
                 tickLine={false}
                 tickFormatter={(val) => (gapMetric === 'quantity' ? formatUnits(val) : `${val}%`)}
@@ -405,7 +405,7 @@ export const SkusView: React.FC = () => {
               <YAxis
                 type="category"
                 dataKey="label"
-                stroke="#736E67"
+                stroke="#71808A"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
@@ -416,14 +416,14 @@ export const SkusView: React.FC = () => {
                   if (active && payload && payload.length) {
                     const d = payload[0].payload;
                     return (
-                      <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                        <p className="font-bold text-[#1F211F]">{d.label}</p>
-                        <p className="text-[#736E67]">Demand: {formatUnits(d.demand)} units</p>
-                        <p className="text-[#736E67]">Purchases: {formatUnits(d.purchased)} units</p>
-                        <p className={`font-bold ${d.isShortfall ? 'text-[#C35A54]' : 'text-[#3F8B66]'}`}>
+                      <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                        <p className="font-bold text-[#17232B]">{d.label}</p>
+                        <p className="text-[#71808A]">Demand: {formatUnits(d.demand)} units</p>
+                        <p className="text-[#71808A]">Purchases: {formatUnits(d.purchased)} units</p>
+                        <p className={`font-bold ${d.isShortfall ? 'text-[#D13939]' : 'text-[#16A77A]'}`}>
                           Net Gap: {d.diff >= 0 ? `+${formatUnits(d.diff)}` : formatUnits(d.diff)} units ({d.pct.toFixed(1)}%)
                         </p>
-                        <p className="text-[10px] text-[#736E67] uppercase font-bold">Priority: {d.priority}</p>
+                        <p className="text-[10px] text-[#71808A] uppercase font-bold">Priority: {d.priority}</p>
                       </div>
                     );
                   }
@@ -434,7 +434,7 @@ export const SkusView: React.FC = () => {
                 {gapChartData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={entry.isShortfall ? '#C35A54' : '#3F8B66'}
+                    fill={entry.isShortfall ? '#D13939' : '#16A77A'}
                   />
                 ))}
               </Bar>
@@ -449,70 +449,72 @@ export const SkusView: React.FC = () => {
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search materials by SKU code or name..."
-        searchKey="sku_code"
+        searchPlaceholder="Search materials by SKU code, footwear model, category..."
+        searchKey={(item: Record<string, unknown>) =>
+          `${item.sku_code || ''} ${item.name || ''} ${item.category || ''} ${item.year || ''} ${item.id || ''}`
+        }
         emptyTitle="No SKU records found"
         emptyDescription="No material records are available in the catalog."
       />
 
       {/* BOM Detail Modal */}
       {selectedSku && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211F]/40 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] shadow-2xl p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD1]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202B32]/50 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-[16px] bg-white border border-[#E5EAED] shadow-2xl p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E5EAED]">
               <div className="flex items-center gap-2">
-                <Layers className="h-5 w-5 text-[#E57825]" />
-                <h3 className="text-base font-extrabold text-[#1F211F]">
+                <Layers className="h-5 w-5 text-[#F47721]" />
+                <h3 className="text-base font-extrabold text-[#17232B]">
                   BOM Specifications: {selectedSku.sku_code}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedSku(null)}
-                className="rounded-[8px] p-1.5 text-[#736E67] hover:bg-[#F0EBE3] hover:text-[#1F211F] transition-colors cursor-pointer"
+                className="rounded-[8px] p-1.5 text-[#71808A] hover:bg-[#F4F6F7] hover:text-[#17232B] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-4 py-4 text-xs">
-              <div className="p-3.5 rounded-[12px] bg-[#F0EBE3] border border-[#E2DBD1] space-y-1">
-                <span className="font-bold text-[#1F211F] block text-sm">
+              <div className="p-3.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] space-y-1">
+                <span className="font-bold text-[#17232B] block text-sm">
                   {selectedSku.name}
                 </span>
-                <span className="text-[#736E67] block">
+                <span className="text-[#71808A] block">
                   Material Group: {selectedSku.category}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-[12px] bg-white border border-[#E2DBD1]">
-                  <span className="text-[#736E67] text-[11px] block">Historical Demand</span>
-                  <strong className="text-base font-bold text-[#1F211F] block mt-0.5">
+                <div className="p-3 rounded-[12px] bg-white border border-[#E5EAED]">
+                  <span className="text-[#71808A] text-[11px] block">Historical Demand</span>
+                  <strong className="text-base font-bold text-[#17232B] block mt-0.5">
                     {selectedSku.demand_quantity.toLocaleString()} units
                   </strong>
                 </div>
-                <div className="p-3 rounded-[12px] bg-white border border-[#E2DBD1]">
-                  <span className="text-[#736E67] text-[11px] block">Purchased Volume</span>
-                  <strong className="text-base font-bold text-[#3F8B66] block mt-0.5">
+                <div className="p-3 rounded-[12px] bg-white border border-[#E5EAED]">
+                  <span className="text-[#71808A] text-[11px] block">Purchased Volume</span>
+                  <strong className="text-base font-bold text-[#16A77A] block mt-0.5">
                     {selectedSku.purchased_quantity.toLocaleString()} units
                   </strong>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-[12px] bg-[#FAF7F2] border border-[#E9E1D7]">
-                <b className="text-xs font-bold text-[#1F211F] block mb-1">
+              <div className="p-3.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED]">
+                <b className="text-xs font-bold text-[#17232B] block mb-1">
                   BOM Supplier Coverage:
                 </b>
-                <p className="text-[11px] text-[#736E67] leading-relaxed">
+                <p className="text-[11px] text-[#71808A] leading-relaxed">
                   Dual-sourced material mapped to primary tannery partner (Tier 1) and secondary back-up vendor to hedge commodity price spikes.
                 </p>
               </div>
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-[#E2DBD1]">
+            <div className="flex justify-end pt-3 border-t border-[#E5EAED]">
               <button
                 onClick={() => setSelectedSku(null)}
-                className="rounded-[12px] bg-[#F0EBE3] px-4 py-2 text-xs font-bold text-[#1F211F] hover:bg-[#E2DBD1] transition-colors cursor-pointer"
+                className="rounded-[10px] bg-[#F4F6F7] px-4 py-2 text-xs font-bold text-[#17232B] hover:bg-[#E5EAED] transition-colors cursor-pointer"
               >
                 Close
               </button>

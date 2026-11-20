@@ -8,6 +8,8 @@ import {
   ExternalLink,
   RefreshCw,
   ShieldCheck,
+  Search,
+  X,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -172,6 +174,45 @@ export const DiagnosticsView: React.FC = () => {
     }));
   }, [dqData, dqChartSort, dqSeverityFilter]);
 
+  const [issueSearch, setIssueSearch] = useState('');
+
+  const filteredRules = useMemo(() => {
+    let list = dqData?.by_code ?? [];
+    if (selectedRuleFilter) {
+      list = list.filter((r) => r.issue_code === selectedRuleFilter);
+    }
+    if (issueSearch.trim()) {
+      const term = issueSearch.toLowerCase();
+      list = list.filter(
+        (r) =>
+          r.issue_code.toLowerCase().includes(term) ||
+          r.issue_name.toLowerCase().includes(term) ||
+          r.target_table.toLowerCase().includes(term) ||
+          (r.target_column && r.target_column.toLowerCase().includes(term)) ||
+          r.severity.toLowerCase().includes(term)
+      );
+    }
+    return list;
+  }, [dqData?.by_code, selectedRuleFilter, issueSearch]);
+
+  const filteredSamples = useMemo(() => {
+    let list = dqData?.sample_issues ?? [];
+    if (selectedRuleFilter) {
+      list = list.filter((s) => s.issue_code === selectedRuleFilter);
+    }
+    if (issueSearch.trim()) {
+      const term = issueSearch.toLowerCase();
+      list = list.filter(
+        (s) =>
+          s.record_id.toLowerCase().includes(term) ||
+          s.issue_code.toLowerCase().includes(term) ||
+          (s.description && s.description.toLowerCase().includes(term)) ||
+          (s.suggested_remediation && s.suggested_remediation.toLowerCase().includes(term))
+      );
+    }
+    return list;
+  }, [dqData?.sample_issues, selectedRuleFilter, issueSearch]);
+
   const updateEndpoint = (index: number, changes: Partial<EndpointTest>) => {
     setEndpoints((prev) =>
       prev.map((endpoint, i) => (i === index ? { ...endpoint, ...changes } : endpoint))
@@ -273,15 +314,15 @@ export const DiagnosticsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-[#E57825]" />
-            <h2 className="text-base font-extrabold text-[#1F211F]">
+            <Activity className="w-5 h-5 text-[#F47721]" />
+            <h2 className="text-base font-extrabold text-[#17232B]">
               FastAPI Contract & Data Quality Diagnostic Suite
             </h2>
           </div>
-          <p className="text-xs text-[#736E67] mt-1 max-w-xl">
+          <p className="text-xs text-[#71808A] mt-1 max-w-xl">
             Live health verification across PostgreSQL persistence, ETL pipeline contracts, and isolated synthetic dataset endpoints.
           </p>
         </div>
@@ -291,16 +332,16 @@ export const DiagnosticsView: React.FC = () => {
             href={`${API_BASE_URL}/docs`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1F211F] bg-white hover:bg-[#F0EBE3] border border-[#E2DBD1] rounded-[12px] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#17232B] bg-white hover:bg-[#F4F6F7] border border-[#E5EAED] rounded-[10px] transition-colors"
           >
             <span>Swagger UI</span>
-            <ExternalLink className="w-3.5 h-3.5 text-[#736E67]" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#71808A]" />
           </a>
 
           <button
             onClick={testAll}
             disabled={isTestingAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#E57825] hover:bg-[#C95713] rounded-[12px] transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#F47721] hover:bg-[#e06612] rounded-[10px] transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
           >
             {isTestingAll ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -314,50 +355,50 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* KPI Counters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Total Endpoints
           </label>
-          <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+          <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
             {endpoints.length}
           </strong>
         </div>
 
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Passed Endpoints
           </label>
-          <strong className="text-2xl font-extrabold text-[#3F8B66] block mt-1">
+          <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
             {passedCount}
           </strong>
         </div>
 
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Offline / Failed
           </label>
-          <strong className="text-2xl font-extrabold text-[#C35A54] block mt-1">
+          <strong className="text-2xl font-extrabold text-[#D13939] block mt-1">
             {failedCount}
           </strong>
         </div>
 
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
             Average Latency
           </label>
-          <strong className="text-2xl font-extrabold text-[#E57825] block mt-1">
+          <strong className="text-2xl font-extrabold text-[#F47721] block mt-1">
             {testedCount ? `${avgLatency}ms` : '—'}
           </strong>
         </div>
       </div>
 
       {/* Endpoints Table */}
-      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] shadow-[0_14px_34px_rgba(37,31,25,0.07)] overflow-hidden">
-        <div className="p-4 border-b border-[#E2DBD1] flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-[#1F211F] m-0">
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] shadow-[0_1px_3px_rgba(16,24,40,0.05)] overflow-hidden">
+        <div className="p-4 border-b border-[#E5EAED] flex items-center justify-between">
+          <h3 className="text-sm font-extrabold text-[#17232B] m-0">
             Active REST API Contracts ({endpoints.length} routes)
           </h3>
-          <span className="text-xs text-[#736E67]">
+          <span className="text-xs text-[#71808A]">
             {testedCount}/{endpoints.length} verified
           </span>
         </div>
@@ -365,7 +406,7 @@ export const DiagnosticsView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
+              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
                 <th className="p-3">Category</th>
                 <th className="p-3">Endpoint Path</th>
                 <th className="p-3">Description</th>
@@ -374,29 +415,29 @@ export const DiagnosticsView: React.FC = () => {
                 <th className="p-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
+            <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
               {endpoints.map((endpoint, index) => (
-                <tr key={endpoint.path} className="hover:bg-[#F0EBE3]/50 transition-colors">
+                <tr key={endpoint.path} className="hover:bg-[#F8FAFB] transition-colors">
                   <td className="p-3">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         endpoint.category === 'synthetic'
-                          ? 'bg-[#E6EDF3] text-[#567E9F] border border-[#CCDCE8]'
+                          ? 'bg-[#EBF2FE] text-[#2867E8] border border-[#D0E2FC]'
                           : endpoint.category === 'procurement'
-                          ? 'bg-[#F0EBE3] text-[#E57825] border border-[#E2DBD1]'
-                          : 'bg-[#F0EBE3] text-[#1F211F] border border-[#E2DBD1]'
+                          ? 'bg-[#FEF3EC] text-[#F47721] border border-[#FCDDC8]'
+                          : 'bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]'
                       }`}
                     >
                       {endpoint.category.toUpperCase()}
                     </span>
                   </td>
 
-                  <td className="p-3 font-mono font-bold text-[#1F211F]">{endpoint.path}</td>
-                  <td className="p-3 text-[#736E67]">{endpoint.description}</td>
+                  <td className="p-3 font-mono font-bold text-[#17232B]">{endpoint.path}</td>
+                  <td className="p-3 text-[#71808A]">{endpoint.description}</td>
 
                   <td className="p-3 text-center">
                     {endpoint.isTesting ? (
-                      <span className="text-[#CFA134] inline-flex items-center gap-1 font-semibold">
+                      <span className="text-[#F47721] inline-flex items-center gap-1 font-semibold">
                         <Clock className="w-3.5 h-3.5 animate-spin" />
                         Testing
                       </span>
@@ -404,8 +445,8 @@ export const DiagnosticsView: React.FC = () => {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                           endpoint.status >= 200 && endpoint.status < 300
-                            ? 'bg-[#E7F2EB] text-[#3F8B66] border border-[#D0E5D8]'
-                            : 'bg-[#F6E3E1] text-[#C35A54] border border-[#EDC5C3]'
+                            ? 'bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDB]'
+                            : 'bg-[#FDECEC] text-[#D13939] border border-[#FACDCD]'
                         }`}
                       >
                         {endpoint.status >= 200 && endpoint.status < 300 ? (
@@ -416,11 +457,11 @@ export const DiagnosticsView: React.FC = () => {
                         {endpoint.status === 0 ? 'OFFLINE' : endpoint.status}
                       </span>
                     ) : (
-                      <span className="text-[#736E67]">Untested</span>
+                      <span className="text-[#71808A]">Untested</span>
                     )}
                   </td>
 
-                  <td className="p-3 text-right font-mono text-[#736E67]">
+                  <td className="p-3 text-right font-mono text-[#71808A]">
                     {endpoint.latencyMs !== undefined ? `${endpoint.latencyMs}ms` : '—'}
                   </td>
 
@@ -431,7 +472,7 @@ export const DiagnosticsView: React.FC = () => {
                           onClick={() =>
                             setActivePayload({ path: endpoint.path, data: endpoint.response })
                           }
-                          className="px-2.5 py-1 text-[11px] font-bold text-[#736E67] hover:text-[#1F211F] bg-white border border-[#E2DBD1] rounded-[8px] transition-colors cursor-pointer"
+                          className="px-2.5 py-1 text-[11px] font-bold text-[#71808A] hover:text-[#17232B] bg-white border border-[#E5EAED] rounded-[8px] transition-colors cursor-pointer"
                         >
                           Inspect
                         </button>
@@ -439,7 +480,7 @@ export const DiagnosticsView: React.FC = () => {
                       <button
                         onClick={() => testEndpoint(index)}
                         disabled={endpoint.isTesting || isTestingAll}
-                        className="px-2.5 py-1 text-[11px] font-bold text-white bg-[#E57825] hover:bg-[#C95713] rounded-[8px] disabled:opacity-40 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-bold text-white bg-[#F47721] hover:bg-[#e06612] rounded-[8px] disabled:opacity-40 transition-colors cursor-pointer"
                       >
                         Ping
                       </button>
@@ -454,72 +495,72 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* Payload Inspector Modal */}
       {activePayload && (
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-xl">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E2DBD1]">
-            <span className="font-mono text-xs text-[#E57825] font-bold">
+        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xl">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED]">
+            <span className="font-mono text-xs text-[#F47721] font-bold">
               Response Payload: {activePayload.path}
             </span>
             <button
               onClick={() => setActivePayload(null)}
-              className="text-[#736E67] hover:text-[#1F211F] text-xs font-bold cursor-pointer"
+              className="text-[#71808A] hover:text-[#17232B] text-xs font-bold cursor-pointer"
             >
               ✕ Close
             </button>
           </div>
-          <pre className="mt-3 p-3.5 rounded-[12px] bg-[#F6F2EB] border border-[#E2DBD1] font-mono text-[11px] text-[#1F211F] overflow-x-auto max-h-72">
+          <pre className="mt-3 p-3.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] font-mono text-[11px] text-[#17232B] overflow-x-auto max-h-72">
             {JSON.stringify(activePayload.data, null, 2)}
           </pre>
         </div>
       )}
 
       {/* Synthetic Dataset Provenance & 12 Data Quality Check Rules Explorer */}
-      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-3">
+      <div className="bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#3F8B66]" />
-              <h3 className="text-base font-extrabold text-[#1F211F] m-0">
+              <ShieldCheck className="w-5 h-5 text-[#16A77A]" />
+              <h3 className="text-base font-extrabold text-[#17232B] m-0">
                 Synthetic Demonstration Package & 12 Data Quality Rules
               </h3>
             </div>
-            <p className="text-xs text-[#736E67] mt-1">
+            <p className="text-xs text-[#71808A] mt-1">
               {metaData?.provenance || 'ECCO_Procurement_Synthetic_2020_2026'}: 1,200 SKUs, 95 vendors, 6 plants, 13 commodities (2020-01 to 2026-09).
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            {dqLoading && <span className="text-xs text-[#736E67]">Loading DQ...</span>}
-            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#F6EED5] text-[#8D6B11] border border-[#E9DCB3]">
+            {dqLoading && <span className="text-xs text-[#71808A]">Loading DQ...</span>}
+            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#F4F6F7] text-[#71808A] border border-[#E5EAED]">
               Isolated Namespace (Demo)
             </span>
           </div>
         </div>
 
         {/* Provenance Banner */}
-        <div className="my-4 p-4 rounded-[14px] bg-[#FAF7F2] border border-[#E9E1D7] text-xs leading-relaxed text-[#736E67]">
-          <b className="text-[#1F211F] block mb-1">Data Provenance & Isolation Guarantee:</b>
-          This demonstration dataset provides simulated transaction and vendor records to test joins, ETL, and automated DQ detection. It is explicitly separated from production PostgreSQL tables (<code className="font-mono text-[#E57825]">public.sku</code>, <code className="font-mono text-[#E57825]">public.purchase</code>).
+        <div className="my-4 p-4 rounded-[14px] bg-[#F8FAFB] border border-[#E5EAED] text-xs leading-relaxed text-[#71808A]">
+          <b className="text-[#17232B] block mb-1">Data Provenance & Isolation Guarantee:</b>
+          This demonstration dataset provides simulated transaction and vendor records to test joins, ETL, and automated DQ detection. It is explicitly separated from production PostgreSQL tables (<code className="font-mono text-[#F47721]">public.sku</code>, <code className="font-mono text-[#F47721]">public.purchase</code>).
         </div>
 
         {/* Figure 9: Data Quality Check Rules Anomaly Distribution Chart */}
-        <div className="my-5 p-5 rounded-[16px] bg-[#FAF7F2] border border-[#E9E1D7]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E2DBD1] gap-2 mb-3">
+        <div className="my-5 p-5 rounded-[16px] bg-[#F8FAFB] border border-[#E5EAED]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E5EAED] gap-2 mb-3">
             <div>
-              <h4 className="text-sm font-extrabold text-[#1F211F] m-0">
-                Data Quality Issue Frequency by Check Rule (Figure 9)
+              <h4 className="text-sm font-extrabold text-[#17232B] m-0">
+                Data Quality Issue Frequency by Check Rule
               </h4>
-              <p className="text-[11px] text-[#736E67] mt-0.5">
+              <p className="text-[11px] text-[#71808A] mt-0.5">
                 Frequency distribution across {dqData?.total_issues_in_register || 2054} cataloged anomalies in the demonstration registry. Click any bar to inspect samples.
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               {/* Sort Toggle */}
-              <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[8px] border border-[#E2DBD1]">
+              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[8px] border border-[#E5EAED]">
                 <button
                   onClick={() => setDqChartSort('count')}
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
-                    dqChartSort === 'count' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67]'
+                    dqChartSort === 'count' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
                   By Count
@@ -527,7 +568,7 @@ export const DiagnosticsView: React.FC = () => {
                 <button
                   onClick={() => setDqChartSort('code')}
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
-                    dqChartSort === 'code' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67]'
+                    dqChartSort === 'code' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
                   By Rule ID
@@ -535,11 +576,11 @@ export const DiagnosticsView: React.FC = () => {
               </div>
 
               {/* Severity Filter */}
-              <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[8px] border border-[#E2DBD1]">
+              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[8px] border border-[#E5EAED]">
                 <button
                   onClick={() => setDqSeverityFilter('all')}
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'all' ? 'bg-white text-[#1F211F] shadow-xs' : 'text-[#736E67]'
+                    dqSeverityFilter === 'all' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
                   All
@@ -547,7 +588,7 @@ export const DiagnosticsView: React.FC = () => {
                 <button
                   onClick={() => setDqSeverityFilter('CRITICAL')}
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'CRITICAL' ? 'bg-[#C35A54] text-white shadow-xs' : 'text-[#736E67]'
+                    dqSeverityFilter === 'CRITICAL' ? 'bg-[#D13939] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
                   Critical
@@ -555,7 +596,7 @@ export const DiagnosticsView: React.FC = () => {
                 <button
                   onClick={() => setDqSeverityFilter('WARNING')}
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'WARNING' ? 'bg-[#8D6B11] text-white shadow-xs' : 'text-[#736E67]'
+                    dqSeverityFilter === 'WARNING' ? 'bg-[#F47721] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
                   Warning
@@ -567,19 +608,19 @@ export const DiagnosticsView: React.FC = () => {
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dqChartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
-                <XAxis dataKey="code" stroke="#736E67" fontSize={11} tickLine={false} />
-                <YAxis stroke="#736E67" fontSize={11} tickLine={false} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                <XAxis dataKey="code" stroke="#71808A" fontSize={11} tickLine={false} />
+                <YAxis stroke="#71808A" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const d = payload[0].payload;
                       return (
-                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                          <p className="font-bold text-[#E57825]">{d.code}: {d.name}</p>
-                          <p className="text-[#1F211F] font-semibold">Anomalies Detected: {d.count}</p>
-                          <p className="text-[#736E67]">Target: {d.target}</p>
-                          <p className="text-[10px] font-bold text-[#8D6B11] uppercase">Severity: {d.severity}</p>
+                        <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-lg text-xs space-y-1">
+                          <p className="font-bold text-[#F47721]">{d.code}: {d.name}</p>
+                          <p className="text-[#17232B] font-semibold">Anomalies Detected: {d.count}</p>
+                          <p className="text-[#71808A]">Target: {d.target}</p>
+                          <p className="text-[10px] font-bold text-[#F47721] uppercase">Severity: {d.severity}</p>
                         </div>
                       );
                     }
@@ -602,7 +643,7 @@ export const DiagnosticsView: React.FC = () => {
                   {dqChartData.map((entry, index) => (
                     <Cell
                       key={`dq-cell-${index}`}
-                      fill={entry.severity === 'CRITICAL' ? '#C35A54' : '#567E9F'}
+                      fill={entry.severity === 'CRITICAL' ? '#D13939' : '#2867E8'}
                       className="cursor-pointer hover:opacity-80 transition-opacity"
                     />
                   ))}
@@ -612,35 +653,67 @@ export const DiagnosticsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Tab Selector */}
-        <div className="flex items-center gap-2 mb-4 border-b border-[#EEE7DF] pb-2">
-          <button
-            onClick={() => setSelectedIssueTab('rules')}
-            className={`px-3.5 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
-              selectedIssueTab === 'rules'
-                ? 'bg-[#20231F] text-white'
-                : 'text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3]'
-            }`}
-          >
-            12 Injected DQ Rule Types ({dqData?.by_code?.length || 11})
-          </button>
-          <button
-            onClick={() => setSelectedIssueTab('samples')}
-            className={`px-3.5 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
-              selectedIssueTab === 'samples'
-                ? 'bg-[#20231F] text-white'
-                : 'text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3]'
-            }`}
-          >
-            Sample Injected Issues ({dqData?.sample_issues?.length || 50})
-          </button>
+        {/* Tab & Search Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-[#E5EAED] pb-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setSelectedIssueTab('rules')}
+              className={`px-3.5 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
+                selectedIssueTab === 'rules'
+                  ? 'bg-[#202B32] text-white'
+                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+              }`}
+            >
+              12 Injected DQ Rule Types ({filteredRules.length})
+            </button>
+            <button
+              onClick={() => setSelectedIssueTab('samples')}
+              className={`px-3.5 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
+                selectedIssueTab === 'samples'
+                  ? 'bg-[#202B32] text-white'
+                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+              }`}
+            >
+              Sample Injected Issues ({filteredSamples.length})
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 sm:w-64">
+              <input
+                type="text"
+                value={issueSearch}
+                onChange={(e) => setIssueSearch(e.target.value)}
+                placeholder="Search issues, rules, tables..."
+                className="w-full bg-[#F4F6F7] border border-[#E5EAED] rounded-lg pl-7 pr-6 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] focus:bg-white"
+              />
+              <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              {issueSearch && (
+                <button
+                  type="button"
+                  onClick={() => setIssueSearch('')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              className="px-2.5 py-1.5 bg-[#202B32] hover:bg-[#2C3842] text-white text-xs font-semibold rounded-lg flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+              title="Search issues and rules"
+            >
+              <Search className="w-3 h-3" />
+              <span>Search</span>
+            </button>
+          </div>
         </div>
 
         {selectedIssueTab === 'rules' ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
+                <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
                   <th className="p-3">Code</th>
                   <th className="p-3">Issue Name</th>
                   <th className="p-3">Severity</th>
@@ -648,46 +721,54 @@ export const DiagnosticsView: React.FC = () => {
                   <th className="p-3 text-right">Injected Count</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
-                {(dqData?.by_code || []).map((rule) => (
-                  <tr key={rule.issue_code} className="hover:bg-[#F0EBE3]/50 transition-colors">
-                    <td className="p-3 font-mono font-bold text-[#E57825]">{rule.issue_code}</td>
-                    <td className="p-3 font-semibold">{rule.issue_name}</td>
-                    <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          rule.severity === 'CRITICAL'
-                            ? 'bg-[#F6E3E1] text-[#C35A54]'
-                            : rule.severity === 'WARNING'
-                            ? 'bg-[#F6EED5] text-[#8D6B11]'
-                            : 'bg-[#E6EDF3] text-[#567E9F]'
-                        }`}
-                      >
-                        {rule.severity}
-                      </span>
-                    </td>
-                    <td className="p-3 font-mono text-[11px] text-[#736E67]">
-                      {rule.target_table}
-                      {rule.target_column ? `.${rule.target_column}` : ''}
-                    </td>
-                    <td className="p-3 text-right font-mono font-bold text-[#1F211F]">
-                      {rule.occurrence_count.toLocaleString()}
+              <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
+                {filteredRules.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-xs text-[#71808A]">
+                      No DQ rules match your search "{issueSearch}".
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredRules.map((rule) => (
+                    <tr key={rule.issue_code} className="hover:bg-[#F8FAFB] transition-colors">
+                      <td className="p-3 font-mono font-bold text-[#F47721]">{rule.issue_code}</td>
+                      <td className="p-3 font-semibold">{rule.issue_name}</td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            rule.severity === 'CRITICAL'
+                              ? 'bg-[#FDF2F2] text-[#D13939] border border-[#FDE8E8]'
+                              : rule.severity === 'WARNING'
+                              ? 'bg-[#FFF9F2] text-[#F47721] border border-[#FFE8D6]'
+                              : 'bg-[#F0F5FF] text-[#2867E8] border border-[#D6E4FF]'
+                          }`}
+                        >
+                          {rule.severity}
+                        </span>
+                      </td>
+                      <td className="p-3 font-mono text-[11px] text-[#71808A]">
+                        {rule.target_table}
+                        {rule.target_column ? `.${rule.target_column}` : ''}
+                      </td>
+                      <td className="p-3 text-right font-mono font-bold text-[#17232B]">
+                        {rule.occurrence_count.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         ) : (
           <div>
             {selectedRuleFilter && (
-              <div className="mb-3 flex items-center justify-between p-2 rounded-[10px] bg-[#FFF8EF] border border-[#F1D7BB] text-xs">
-                <span className="text-[#E57825] font-bold">
+              <div className="mb-3 flex items-center justify-between p-2 rounded-[10px] bg-[#FFF9F2] border border-[#FFE8D6] text-xs">
+                <span className="text-[#F47721] font-bold">
                   Filtered by check rule: <code className="font-mono">{selectedRuleFilter}</code>
                 </span>
                 <button
                   onClick={() => setSelectedRuleFilter(null)}
-                  className="text-[#736E67] hover:text-[#1F211F] text-xs font-bold cursor-pointer"
+                  className="text-[#71808A] hover:text-[#17232B] text-xs font-bold cursor-pointer"
                 >
                   ✕ Show All Samples
                 </button>
@@ -696,26 +777,32 @@ export const DiagnosticsView: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold tracking-wider">
+                  <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
                     <th className="p-3">Record ID</th>
                     <th className="p-3">Rule</th>
                     <th className="p-3">Description</th>
                     <th className="p-3">Suggested Remediation</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EEE7DF] text-[#1F211F]">
-                  {(dqData?.sample_issues || [])
-                    .filter((s) => !selectedRuleFilter || s.issue_code === selectedRuleFilter)
-                    .map((sample) => (
-                      <tr key={sample.record_id} className="hover:bg-[#F0EBE3]/50 transition-colors">
-                        <td className="p-3 font-mono font-bold text-[#736E67]">{sample.record_id}</td>
-                        <td className="p-3 font-bold text-[#E57825]">{sample.issue_code}</td>
+                <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
+                  {filteredSamples.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="p-8 text-center text-xs text-[#71808A]">
+                        No sample issues match your search "{issueSearch}".
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredSamples.map((sample) => (
+                      <tr key={sample.record_id} className="hover:bg-[#F8FAFB] transition-colors">
+                        <td className="p-3 font-mono font-bold text-[#71808A]">{sample.record_id}</td>
+                        <td className="p-3 font-bold text-[#F47721]">{sample.issue_code}</td>
                         <td className="p-3 text-[11px]">{sample.description}</td>
-                        <td className="p-3 text-[11px] text-[#3F8B66] font-medium">
+                        <td className="p-3 text-[11px] text-[#16A77A] font-medium">
                           {sample.suggested_remediation}
                         </td>
                       </tr>
-                    ))}
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

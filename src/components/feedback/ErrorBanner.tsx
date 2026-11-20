@@ -19,7 +19,7 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({
 
   return (
     <div
-      className={`rounded-[14px] border border-[#EDC5C3] bg-[#F6E3E1] p-4 text-[#C35A54] ${className}`}
+      className={`rounded-[14px] border border-[#FDE8E8] bg-[#FDF2F2] p-4 text-[#D13939] ${className}`}
     >
       <div className="flex items-start gap-3">
         <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -27,13 +27,13 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({
           <h4 className="text-xs font-bold uppercase tracking-wider">
             Connection Issue
           </h4>
-          <p className="text-xs mt-1 text-[#1F211F]">{message}</p>
+          <p className="text-xs mt-1 text-[#17232B]">{message}</p>
         </div>
 
         {onRetry && (
           <button
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white text-[#C35A54] border border-[#EDC5C3] hover:bg-[#F6E3E1] text-xs font-bold transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white text-[#D13939] border border-[#FDE8E8] hover:bg-[#FDF2F2] text-xs font-bold transition-colors cursor-pointer shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Retry

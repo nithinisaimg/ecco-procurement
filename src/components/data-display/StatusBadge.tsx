@@ -26,20 +26,20 @@ const getVariantStyle = (variant: BadgeVariant) => {
     case 'success':
     case 'active':
     case 'delivered':
-      return 'bg-[#E7F2EB] text-[#3F8B66] border border-[#D0E5D8]';
+      return 'bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDF]';
     case 'warning':
-      return 'bg-[#F6EED5] text-[#8D6B11] border border-[#E9DCB3]';
+      return 'bg-[#FFF5EE] text-[#D86211] border border-[#FAD3B8]';
     case 'danger':
     case 'cancelled':
-      return 'bg-[#F6E3E1] text-[#C35A54] border border-[#EDC5C3]';
+      return 'bg-[#FDEEEE] text-[#D13939] border border-[#F9C9C9]';
     case 'info':
     case 'ordered':
-      return 'bg-[#E6EDF3] text-[#567E9F] border border-[#CCDCE8]';
+      return 'bg-[#EDF4FF] text-[#2867E8] border border-[#CDE0FC]';
     case 'historical':
     case 'draft':
     case 'neutral':
     default:
-      return 'bg-[#F0EBE3] text-[#736E67] border border-[#E2DBD1]';
+      return 'bg-[#F4F6F7] text-[#71808A] border border-[#E5EAED]';
   }
 };
 
@@ -61,23 +61,23 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const resolvedVariant = variant || mapStatusToVariant(status);
   const variantClasses = getVariantStyle(resolvedVariant);
   const sizeClasses =
-    size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]';
+    size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]';
 
   return (
     <span
-      className={`inline-flex items-center gap-1 font-semibold rounded-full capitalize tracking-tight whitespace-nowrap ${variantClasses} ${sizeClasses}`}
+      className={`inline-flex items-center gap-1.5 font-semibold rounded-full capitalize tracking-tight whitespace-nowrap ${variantClasses} ${sizeClasses}`}
     >
       <span
         className={`w-1.5 h-1.5 rounded-full ${
           resolvedVariant === 'success' || resolvedVariant === 'active' || resolvedVariant === 'delivered'
-            ? 'bg-[#3F8B66]'
+            ? 'bg-[#16A77A]'
             : resolvedVariant === 'warning'
-            ? 'bg-[#CFA134]'
+            ? 'bg-[#F47721]'
             : resolvedVariant === 'danger' || resolvedVariant === 'cancelled'
-            ? 'bg-[#C35A54]'
+            ? 'bg-[#D13939]'
             : resolvedVariant === 'info' || resolvedVariant === 'ordered'
-            ? 'bg-[#567E9F]'
-            : 'bg-[#736E67]'
+            ? 'bg-[#2867E8]'
+            : 'bg-[#8C9BA5]'
         }`}
       />
       {status}

@@ -15,18 +15,12 @@ import { purchaseService } from '../../services/purchase-service';
 import { procurementService, type ProcurementOverview } from '../../services/procurement-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
+import { useCurrency } from '../../context/CurrencyContext';
 import type { PurchaseOrder, ApiError } from '../../types/api';
 
 const numeric = (val: unknown): number => {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
-};
-
-const formatEuro = (value: number): string => {
-  if (value >= 1_000_000_000) return `€${(value / 1_000_000_000).toFixed(2)}B`;
-  if (value >= 1_000_000) return `€${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `€${(value / 1_000).toFixed(0)}k`;
-  return `€${value.toLocaleString()}`;
 };
 
 const formatUnits = (value: number): string => {
@@ -46,6 +40,7 @@ interface PurchaseAlignmentPoint {
 }
 
 export const PurchasesView: React.FC = () => {
+  const { formatCurrency, config } = useCurrency();
   const [purchases, setPurchases] = useState<PurchaseOrder[] | null>(null);
   const [overview, setOverview] = useState<ProcurementOverview | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
@@ -178,7 +173,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Purchase Reference',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-bold text-[#E57825]">
+        <span className="font-mono font-bold text-[#F47721]">
           {item.po_number}
         </span>
       ),
@@ -188,7 +183,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Supplier / Tannery',
       sortable: true,
       render: (item) => (
-        <span className="font-semibold text-[#1F211F]">
+        <span className="font-semibold text-[#17232B]">
           {item.supplier_name || `Supplier #${item.supplier_id}`}
         </span>
       ),
@@ -198,7 +193,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Material / Commodity',
       sortable: true,
       render: (item) => (
-        <span className="text-[#736E67] font-medium">
+        <span className="text-[#71808A] font-medium">
           {item.commodity_name || `Commodity #${item.commodity_id}`}
         </span>
       ),
@@ -209,7 +204,7 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-medium text-[#1F211F]">
+        <span className="font-mono font-medium text-[#17232B]">
           {item.quantity?.toLocaleString() ?? '—'} {item.unit || ''}
         </span>
       ),
@@ -220,8 +215,8 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#736E67]">
-          {item.currency || 'EUR'} {Number(item.unit_price || 0).toFixed(2)}
+        <span className="font-mono text-[#71808A]">
+          {formatCurrency(Number(item.unit_price || 0), false)}
         </span>
       ),
     },
@@ -231,12 +226,8 @@ export const PurchasesView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-[#3F8B66]">
-          {item.currency || 'EUR'}{' '}
-          {Number(item.total_amount || 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
+        <span className="font-mono font-bold text-[#16A77A]">
+          {formatCurrency(Number(item.total_amount || 0), false)}
         </span>
       ),
     },
@@ -245,7 +236,7 @@ export const PurchasesView: React.FC = () => {
       header: 'Purchase Date',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-[#736E67]">
+        <span className="font-mono text-[#71808A]">
           {item.order_date || '—'}
         </span>
       ),
@@ -271,50 +262,50 @@ export const PurchasesView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Historical Data Notice */}
-      <div className="card rounded-[18px] border border-[#F1D7BB] bg-[#FFF8EF] px-5 py-4 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-        <p className="text-sm text-[#E57825] font-extrabold">
+      <div className="card rounded-[16px] border border-[#E5EAED] bg-white px-5 py-4 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+        <p className="text-sm text-[#F47721] font-extrabold">
           Authoritative PostgreSQL Procurement Ledger
         </p>
-        <p className="text-xs text-[#736E67] mt-1 leading-relaxed">
+        <p className="text-xs text-[#71808A] mt-1 leading-relaxed">
           Historical material procurement transactions from 2020–2024. All order amounts and unit costs are grounded in genuine database records.
         </p>
       </div>
 
       {/* Figure 3 & Figure 1: Interactive Sourcing & Alignment Chart */}
-      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-3">
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
           <div>
-            <h3 className="text-base font-extrabold text-[#1F211F] m-0">
+            <h3 className="text-base font-extrabold text-[#17232B] m-0">
               {chartMode === 'alignment'
                 ? 'Procurement Demand vs. Purchase Order Alignment'
                 : chartMode === 'spend'
-                ? 'Monthly Sourcing Expenditure Trajectory (EUR)'
+                ? `Monthly Sourcing Expenditure Trajectory (${config.code})`
                 : 'Annual Procurement Totals & Fulfillment Ratio'}
             </h3>
-            <p className="text-xs text-[#736E67] mt-1">
+            <p className="text-xs text-[#71808A] mt-1">
               {chartMode === 'alignment'
-                ? 'Compares manufacturing demand requirements against actual committed purchases (Figure 3).'
+                ? 'Compares manufacturing demand requirements against actual committed purchases.'
                 : chartMode === 'spend'
-                ? 'Tracking monthly committed spend with volume correlation across the 60-month historical trajectory (Figure 1).'
-                : '5-year overview of committed spend and demand fulfillment percentage (Figure 2).'}
+                ? 'Tracking monthly committed spend with volume correlation across the 60-month historical trajectory.'
+                : '5-year overview of committed spend and demand fulfillment percentage.'}
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Chart Mode Toggle */}
-            <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[10px] border border-[#E2DBD1]">
+            <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[10px] border border-[#E5EAED]">
               <button
                 onClick={() => setChartMode('alignment')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  chartMode === 'alignment' ? 'bg-[#E57825] text-white shadow-xs' : 'text-[#736E67] hover:text-[#1F211F]'
+                  chartMode === 'alignment' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A] hover:text-[#17232B]'
                 }`}
               >
-                Demand Alignment (Fig 3)
+                Demand Alignment
               </button>
               <button
                 onClick={() => setChartMode('spend')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  chartMode === 'spend' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67] hover:text-[#1F211F]'
+                  chartMode === 'spend' ? 'bg-[#2867E8] text-white shadow-xs' : 'text-[#71808A] hover:text-[#17232B]'
                 }`}
               >
                 Spend Curve
@@ -322,7 +313,7 @@ export const PurchasesView: React.FC = () => {
               <button
                 onClick={() => setChartMode('annual')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                  chartMode === 'annual' ? 'bg-[#20231F] text-white shadow-xs' : 'text-[#736E67] hover:text-[#1F211F]'
+                  chartMode === 'annual' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A] hover:text-[#17232B]'
                 }`}
               >
                 Annual Summary
@@ -334,7 +325,7 @@ export const PurchasesView: React.FC = () => {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="bg-white border border-[#E2DBD1] rounded-[10px] px-2.5 py-1 text-xs text-[#1F211F] font-bold focus:outline-none focus:border-[#E57825] shadow-xs cursor-pointer"
+                className="bg-white border border-[#E5EAED] rounded-[10px] px-2.5 py-1 text-xs text-[#17232B] font-bold focus:outline-none focus:border-[#F47721] shadow-xs cursor-pointer"
               >
                 <option value="all">All 5 Years (60M)</option>
                 <option value="2024">Year 2024</option>
@@ -348,22 +339,22 @@ export const PurchasesView: React.FC = () => {
         </div>
 
         {/* 4 Mini Metrics for the selected chart slice */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 py-3 border-b border-[#EEE7DF]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 py-3 border-b border-[#E5EAED]">
           <div className="p-1.5">
-            <span className="text-[10px] uppercase font-bold text-[#736E67] block">Selected Spend</span>
-            <b className="text-base text-[#1F211F] block">{formatEuro(chartTotals.totalSpend)}</b>
+            <span className="text-[10px] uppercase font-bold text-[#71808A] block">Selected Spend</span>
+            <b className="text-base text-[#17232B] block">{formatCurrency(chartTotals.totalSpend)}</b>
           </div>
           <div className="p-1.5">
-            <span className="text-[10px] uppercase font-bold text-[#736E67] block">Purchased Volume</span>
-            <b className="text-base text-[#1F211F] block">{formatUnits(chartTotals.totalPurchases)} units</b>
+            <span className="text-[10px] uppercase font-bold text-[#71808A] block">Purchased Volume</span>
+            <b className="text-base text-[#17232B] block">{formatUnits(chartTotals.totalPurchases)} units</b>
           </div>
           <div className="p-1.5">
-            <span className="text-[10px] uppercase font-bold text-[#736E67] block">Factory Demand</span>
-            <b className="text-base text-[#1F211F] block">{formatUnits(chartTotals.totalDemand)} units</b>
+            <span className="text-[10px] uppercase font-bold text-[#71808A] block">Factory Demand</span>
+            <b className="text-base text-[#17232B] block">{formatUnits(chartTotals.totalDemand)} units</b>
           </div>
           <div className="p-1.5">
-            <span className="text-[10px] uppercase font-bold text-[#736E67] block">Net Sourcing Gap</span>
-            <b className={`text-base block ${chartTotals.netGap >= 0 ? 'text-[#3F8B66]' : 'text-[#C35A54]'}`}>
+            <span className="text-[10px] uppercase font-bold text-[#71808A] block">Net Sourcing Gap</span>
+            <b className={`text-base block ${chartTotals.netGap >= 0 ? 'text-[#16A77A]' : 'text-[#D13939]'}`}>
               {chartTotals.netGap >= 0 ? `+${formatUnits(chartTotals.netGap)} (Surplus)` : `${formatUnits(chartTotals.netGap)} (Shortfall)`}
             </b>
           </div>
@@ -374,9 +365,9 @@ export const PurchasesView: React.FC = () => {
           <ResponsiveContainer width="100%" height="100%">
             {chartMode === 'alignment' ? (
               <ComposedChart data={alignmentData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
-                <XAxis dataKey="label" stroke="#736E67" fontSize={11} tickLine={false} />
-                <YAxis stroke="#736E67" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatUnits(v)} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                <XAxis dataKey="label" stroke="#71808A" fontSize={11} tickLine={false} />
+                <YAxis stroke="#71808A" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatUnits(v)} />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
@@ -384,11 +375,11 @@ export const PurchasesView: React.FC = () => {
                       const p = numeric(payload[1]?.value);
                       const g = p - d;
                       return (
-                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                          <p className="font-bold text-[#1F211F]">{label}</p>
-                          <p className="text-[#1F211F] font-semibold">Demand: {formatUnits(d)} units</p>
-                          <p className="text-[#E57825] font-semibold">Purchases: {formatUnits(p)} units</p>
-                          <p className={`font-bold ${g >= 0 ? 'text-[#3F8B66]' : 'text-[#C35A54]'}`}>
+                        <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                          <p className="font-bold text-[#17232B]">{label}</p>
+                          <p className="text-[#17232B] font-semibold">Demand: {formatUnits(d)} units</p>
+                          <p className="text-[#2867E8] font-semibold">Purchases: {formatUnits(p)} units</p>
+                          <p className={`font-bold ${g >= 0 ? 'text-[#16A77A]' : 'text-[#D13939]'}`}>
                             Net Gap: {g >= 0 ? `+${formatUnits(g)} (Surplus)` : `${formatUnits(g)} (Shortfall)`}
                           </p>
                         </div>
@@ -398,35 +389,35 @@ export const PurchasesView: React.FC = () => {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
-                <Line type="monotone" dataKey="demand" name="Demand Requirements" stroke="#1F211F" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="purchases" name="Committed Purchases" stroke="#E57825" strokeWidth={2.5} strokeDasharray="4 4" dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="demand" name="Demand Requirements" stroke="#17232B" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="purchases" name="Committed Purchases" stroke="#2867E8" strokeWidth={2.5} strokeDasharray="4 4" dot={{ r: 3, fill: '#2867E8' }} />
               </ComposedChart>
             ) : chartMode === 'spend' ? (
               <ComposedChart data={alignmentData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
                 <defs>
                   <linearGradient id="poSpendGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#E57825" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#E57825" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#2867E8" stopOpacity={0.18} />
+                    <stop offset="95%" stopColor="#2867E8" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
-                <XAxis dataKey="label" stroke="#736E67" fontSize={11} tickLine={false} />
-                <YAxis stroke="#736E67" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatEuro(v)} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                <XAxis dataKey="label" stroke="#71808A" fontSize={11} tickLine={false} />
+                <YAxis stroke="#71808A" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrency(v)} />
                 <Tooltip
-                  formatter={(val: unknown) => [formatEuro(numeric(val)), 'Committed Spend']}
+                  formatter={(val: unknown) => [formatCurrency(numeric(val)), 'Committed Spend']}
                 />
-                <Area type="monotone" dataKey="spend" name="Monthly Sourcing Spend (EUR)" stroke="#E57825" strokeWidth={3} fill="url(#poSpendGrad)" />
+                <Area type="monotone" dataKey="spend" name={`Monthly Sourcing Spend (${config.code})`} stroke="#2867E8" strokeWidth={3} fill="url(#poSpendGrad)" />
               </ComposedChart>
             ) : (
               <ComposedChart data={alignmentData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
-                <XAxis dataKey="label" stroke="#736E67" fontSize={11} tickLine={false} />
-                <YAxis yAxisId="left" stroke="#736E67" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatEuro(v)} />
-                <YAxis yAxisId="right" orientation="right" stroke="#3F8B66" fontSize={11} tickLine={false} axisLine={false} domain={[99.5, 100.5]} tickFormatter={(v) => `${v.toFixed(1)}%`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                <XAxis dataKey="label" stroke="#71808A" fontSize={11} tickLine={false} />
+                <YAxis yAxisId="left" stroke="#71808A" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrency(v)} />
+                <YAxis yAxisId="right" orientation="right" stroke="#16A77A" fontSize={11} tickLine={false} axisLine={false} domain={[99.5, 100.5]} tickFormatter={(v) => `${v.toFixed(1)}%`} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
-                <Bar yAxisId="left" dataKey="spend" name="Committed Spend (EUR)" fill="#E57825" radius={[6, 6, 0, 0]} maxBarSize={50} />
-                <Line yAxisId="right" type="monotone" dataKey="fulfillment" name="Fulfillment Ratio (%)" stroke="#3F8B66" strokeWidth={3} dot={{ r: 5 }} />
+                <Bar yAxisId="left" dataKey="spend" name={`Committed Spend (${config.code})`} fill="#2867E8" radius={[6, 6, 0, 0]} maxBarSize={50} />
+                <Line yAxisId="right" type="monotone" dataKey="fulfillment" name="Fulfillment Ratio (%)" stroke="#16A77A" strokeWidth={3} dot={{ r: 5 }} />
               </ComposedChart>
             )}
           </ResponsiveContainer>
@@ -441,8 +432,8 @@ export const PurchasesView: React.FC = () => {
             onClick={() => setSelectedStatus(tab.id)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
               selectedStatus === tab.id
-                ? 'bg-[#20231F] text-white shadow-sm'
-                : 'bg-white text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3] border border-[#E2DBD1]'
+                ? 'bg-[#202B32] text-white shadow-sm'
+                : 'bg-white text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] border border-[#E5EAED]'
             }`}
           >
             {tab.label}
@@ -457,8 +448,10 @@ export const PurchasesView: React.FC = () => {
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search by reference or supplier name..."
-        searchKey="po_number"
+        searchPlaceholder="Search by reference, supplier, material or status..."
+        searchKey={(item: Record<string, unknown>) =>
+          `${item.po_number || ''} ${item.supplier_name || ''} ${item.commodity_name || ''} ${item.status || ''} ${item.order_date || ''} ${item.currency || ''} ${item.total_amount || ''} ${item.unit_price || ''}`
+        }
         emptyTitle={
           selectedStatus === 'all'
             ? 'No purchase records found'

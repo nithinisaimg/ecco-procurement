@@ -19,10 +19,10 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   return (
     <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
       <Loader2
-        className={`${sizeMap[size]} text-[#E57825] animate-spin`}
+        className={`${sizeMap[size]} text-[#F47721] animate-spin`}
       />
       {message && (
-        <span className="text-xs text-[#736E67] font-medium font-sans">
+        <span className="text-xs text-[#71808A] font-medium font-sans">
           {message}
         </span>
       )}
