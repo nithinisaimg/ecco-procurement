@@ -697,6 +697,42 @@ def list_purchases(
 
 
 # Read-only procurement analytics endpoints
+# Read-only catalog SKUs backed by PostgreSQL public.sku
+@app.get("/api/v1/skus")
+@app.get("/api/skus")
+def list_skus(db: Session = Depends(get_db)):
+    query = text("""
+        SELECT 
+            sku_id, article_sku, sku_code, style_code, color_code, 
+            article_name, sku_name, collection_line, gender, 
+            product_type, colorway, category, unit
+        FROM public.sku
+        ORDER BY sku_id;
+    """)
+    rows = db.execute(query).mappings().all()
+    return [
+        {
+            "sku_id": row["sku_id"],
+            "sku_code": row["sku_code"],
+            "sku_name": row["sku_name"],
+            "article_name": row["article_name"],
+            "collection_line": row["collection_line"],
+            "gender": row["gender"],
+            "product_type": row["product_type"],
+            "colorway": row["colorway"],
+            "category": row["category"],
+            "display_name": (
+                f"{row['sku_name']} - {row['colorway']} ({row['sku_code']})"
+                if row["colorway"] and row["sku_code"]
+                else f"{row['sku_name']} ({row['sku_code']})"
+                if row["sku_code"]
+                else row["sku_name"]
+            ),
+        }
+        for row in rows
+    ]
+
+
 from procurement_analytics import router as procurement_router
 app.include_router(procurement_router)
 

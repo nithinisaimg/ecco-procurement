@@ -1,5 +1,8 @@
 
 import { procurementService } from './procurement-service';
+import { SKU_CATALOG, getSkuDisplayName, getSkuShortName } from '../data/sku_catalog';
+
+export { SKU_CATALOG, getSkuDisplayName, getSkuShortName };
 
 export interface HistoricalSKU {
   id: string;
@@ -32,6 +35,7 @@ export const skuService = {
       const gap = Number(row.gap_percentage) || 0;
 
       const existing = skuMap.get(skuId);
+      const cat = SKU_CATALOG[skuId];
 
       if (existing) {
         existing.demand_quantity += demand;
@@ -45,9 +49,9 @@ export const skuService = {
       } else {
         skuMap.set(skuId, {
           id: skuId,
-          sku_code: `SKU-${skuId.padStart(3, '0')}`,
-          name: `Historical SKU ${skuId}`,
-          category: 'Unclassified',
+          sku_code: cat?.sku_code || `SKU-${skuId.padStart(3, '0')}`,
+          name: cat ? `${cat.sku_name} - ${cat.colorway || ''}` : `Historical SKU ${skuId}`,
+          category: cat?.category || 'Sneakers',
           year: String(row.year),
           demand_quantity: demand,
           purchased_quantity: purchased,

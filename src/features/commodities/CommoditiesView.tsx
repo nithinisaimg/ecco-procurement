@@ -14,9 +14,11 @@ import { DataTable, type Column } from '../../components/data-display/DataTable'
 import { StatusBadge } from '../../components/data-display/StatusBadge';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { EmptyState } from '../../components/feedback/EmptyState';
+import { useCurrency } from '../../context/CurrencyContext';
 import type { Commodity, CommodityPriceHistory, ApiError } from '../../types/api';
 
 export const CommoditiesView: React.FC = () => {
+  const { formatCurrency } = useCurrency();
   const [commodities, setCommodities] = useState<Commodity[] | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -96,7 +98,7 @@ export const CommoditiesView: React.FC = () => {
       header: 'Commodity Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-bold text-[#E57825]">{item.code}</span>
+        <span className="font-mono font-bold text-[#F47721]">{item.code}</span>
       ),
     },
     {
@@ -104,7 +106,7 @@ export const CommoditiesView: React.FC = () => {
       header: 'Material Name',
       sortable: true,
       render: (item) => (
-        <span className="font-semibold text-[#1F211F]">{item.name}</span>
+        <span className="font-semibold text-[#17232B]">{item.name}</span>
       ),
     },
     {
@@ -112,7 +114,7 @@ export const CommoditiesView: React.FC = () => {
       header: 'Category',
       sortable: true,
       render: (item) => (
-        <span className="capitalize text-[#736E67] font-medium">{item.category}</span>
+        <span className="capitalize text-[#71808A] font-medium">{item.category}</span>
       ),
     },
     {
@@ -120,7 +122,7 @@ export const CommoditiesView: React.FC = () => {
       header: 'Unit',
       sortable: true,
       render: (item) => (
-        <span className="font-mono text-[#736E67]">{item.unit_of_measure}</span>
+        <span className="font-mono text-[#71808A]">{item.unit_of_measure}</span>
       ),
     },
     {
@@ -130,11 +132,11 @@ export const CommoditiesView: React.FC = () => {
       align: 'right',
       render: (item) =>
         item.current_price !== undefined && item.current_price !== null ? (
-          <span className="font-mono font-bold text-[#3F8B66]">
-            {item.currency || '€'}{Number(item.current_price).toFixed(2)}
+          <span className="font-mono font-bold text-[#16A77A]">
+            {formatCurrency(Number(item.current_price), false)}
           </span>
         ) : (
-          <span className="text-[#736E67] italic text-[11px]">Unavailable</span>
+          <span className="text-[#71808A] italic text-[11px]">Unavailable</span>
         ),
     },
     {
@@ -144,9 +146,9 @@ export const CommoditiesView: React.FC = () => {
       align: 'center',
       render: (item) =>
         item.lead_time_days !== undefined && item.lead_time_days !== null ? (
-          <span className="text-[#736E67] font-medium">{item.lead_time_days} days</span>
+          <span className="text-[#71808A] font-medium">{item.lead_time_days} days</span>
         ) : (
-          <span className="text-[#736E67] italic text-[11px]">Unavailable</span>
+          <span className="text-[#71808A] italic text-[11px]">Unavailable</span>
         ),
     },
     {
@@ -157,7 +159,7 @@ export const CommoditiesView: React.FC = () => {
         item.risk_level ? (
           <StatusBadge status={item.risk_level} />
         ) : (
-          <span className="text-[#736E67]">—</span>
+          <span className="text-[#71808A]">—</span>
         ),
     },
     {
@@ -167,7 +169,7 @@ export const CommoditiesView: React.FC = () => {
       render: (item) => (
         <button
           onClick={() => handleOpenPriceHistory(item)}
-          className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-[#E57825] bg-[#FFF8EF] hover:bg-[#F0EBE3] border border-[#F1D7BB] rounded-[8px] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-[#F47721] bg-[#FEF3EC] hover:bg-[#FEF3EC]/80 border border-[#E5EAED] rounded-[8px] transition-colors cursor-pointer"
         >
           <TrendingUp className="w-3 h-3" />
           Prices
@@ -189,8 +191,8 @@ export const CommoditiesView: React.FC = () => {
             }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
               selectedCategory === cat.id
-                ? 'bg-[#20231F] text-white shadow-sm'
-                : 'bg-white text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3] border border-[#E2DBD1]'
+                ? 'bg-[#202B32] text-white shadow-sm'
+                : 'bg-white text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] border border-[#E5EAED]'
             }`}
           >
             {cat.label}
@@ -205,29 +207,31 @@ export const CommoditiesView: React.FC = () => {
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search materials by name or code..."
-        searchKey="name"
+        searchPlaceholder="Search materials by name, commodity code, category, or unit..."
+        searchKey={(item: Record<string, unknown>) =>
+          `${item.name || ''} ${item.code || ''} ${item.category || ''} ${item.unit || ''} ${item.source || ''}`
+        }
         emptyTitle="No commodity records found"
         emptyDescription="No raw material records are available in the PostgreSQL database for this category."
       />
 
       {/* Price History Modal */}
       {activeCommodity && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F211F]/40 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-[18px] bg-[#FFFDF9] border border-[#E9E1D7] shadow-2xl p-6 overflow-hidden">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD1]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#202B32]/50 backdrop-blur-xs">
+          <div className="w-full max-w-2xl rounded-[16px] bg-white border border-[#E5EAED] shadow-2xl p-6 overflow-hidden">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E5EAED]">
               <div>
-                <h3 className="text-base font-extrabold text-[#1F211F] flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#E57825]" />
+                <h3 className="text-base font-extrabold text-[#17232B] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#F47721]" />
                   {activeCommodity.name} ({activeCommodity.code})
                 </h3>
-                <p className="text-xs text-[#736E67] mt-0.5">
+                <p className="text-xs text-[#71808A] mt-0.5">
                   Historical price recordings from PostgreSQL database
                 </p>
               </div>
               <button
                 onClick={() => setActiveCommodity(null)}
-                className="p-1.5 rounded-[8px] text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3] transition-colors cursor-pointer"
+                className="p-1.5 rounded-[8px] text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -249,10 +253,10 @@ export const CommoditiesView: React.FC = () => {
               ) : (
                 <div className="space-y-4">
                   {/* Visual Price Trend Chart */}
-                  <div className="p-3 bg-[#F0EBE3]/40 border border-[#E2DBD1] rounded-[14px]">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E2DBD1]">
-                      <span className="text-xs font-bold text-[#1F211F]">Price Trend Over Time</span>
-                      <span className="text-[11px] font-mono font-bold text-[#3F8B66]">
+                  <div className="p-3 bg-[#F8FAFB] border border-[#E5EAED] rounded-[14px]">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E5EAED]">
+                      <span className="text-xs font-bold text-[#17232B]">Price Trend Over Time</span>
+                      <span className="text-[11px] font-mono font-bold text-[#16A77A]">
                         Latest: {activeCommodity.currency || '€'}
                         {Number(priceHistory[0]?.price ?? activeCommodity.current_price ?? 0).toFixed(2)}
                       </span>
@@ -269,30 +273,30 @@ export const CommoditiesView: React.FC = () => {
                             }))}
                           margin={{ top: 10, right: 15, left: 0, bottom: 5 }}
                         >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
                           <XAxis
                             dataKey="date"
-                            stroke="#736E67"
+                            stroke="#71808A"
                             fontSize={10}
                             tickLine={false}
-                            axisLine={{ stroke: '#E2DBD1' }}
+                            axisLine={{ stroke: '#E5EAED' }}
                           />
                           <YAxis
-                            stroke="#736E67"
+                            stroke="#71808A"
                             fontSize={10}
                             tickLine={false}
                             axisLine={false}
                             domain={['auto', 'auto']}
-                            tickFormatter={(v) => `€${Number(v).toFixed(1)}`}
+                            tickFormatter={(v) => formatCurrency(Number(v), false)}
                           />
                           <Tooltip
                             content={({ active, payload, label }) => {
                               if (active && payload && payload.length) {
                                 return (
-                                  <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[8px] p-2 shadow-md text-xs">
-                                    <div className="font-semibold text-[#736E67]">{label}</div>
-                                    <div className="font-bold text-[#E57825]">
-                                      €{Number(payload[0].value).toFixed(2)}
+                                  <div className="bg-white border border-[#E5EAED] rounded-[8px] p-2 shadow-md text-xs">
+                                    <div className="font-semibold text-[#71808A]">{label}</div>
+                                    <div className="font-bold text-[#2867E8]">
+                                      {formatCurrency(Number(payload[0].value), false)}
                                     </div>
                                   </div>
                                 );
@@ -304,33 +308,33 @@ export const CommoditiesView: React.FC = () => {
                             type="monotone"
                             dataKey="price"
                             name="Price"
-                            stroke="#E57825"
+                            stroke="#2867E8"
                             strokeWidth={2.5}
-                            dot={{ r: 3, fill: '#E57825' }}
-                            activeDot={{ r: 5, fill: '#E57825' }}
+                            dot={{ r: 3, fill: '#2867E8' }}
+                            activeDot={{ r: 5, fill: '#2867E8' }}
                           />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
                   </div>
 
-                  <div className="max-h-52 overflow-y-auto border border-[#E2DBD1] rounded-[12px]">
+                  <div className="max-h-52 overflow-y-auto border border-[#E5EAED] rounded-[12px]">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#E2DBD1] bg-[#F0EBE3] text-[#736E67] uppercase text-[10px] font-bold">
+                        <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold">
                           <th className="p-2.5">Date</th>
                           <th className="p-2.5 text-right">Price</th>
                           <th className="p-2.5 text-right">Volume</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EEE7DF] font-mono text-[#1F211F]">
+                      <tbody className="divide-y divide-[#E5EAED] font-mono text-[#17232B]">
                         {priceHistory.map((rec) => (
-                          <tr key={rec.id} className="hover:bg-[#F0EBE3]/50">
-                            <td className="p-2.5 text-[#736E67]">{rec.date}</td>
-                            <td className="p-2.5 text-right font-bold text-[#3F8B66]">
+                          <tr key={rec.id} className="hover:bg-[#F8FAFB]">
+                            <td className="p-2.5 text-[#71808A]">{rec.date}</td>
+                            <td className="p-2.5 text-right font-bold text-[#16A77A]">
                               {rec.currency || '€'}{Number(rec.price).toFixed(2)}
                             </td>
-                            <td className="p-2.5 text-right text-[#736E67]">{rec.volume ?? '—'}</td>
+                            <td className="p-2.5 text-right text-[#71808A]">{rec.volume ?? '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -340,10 +344,10 @@ export const CommoditiesView: React.FC = () => {
               )}
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-[#E2DBD1]">
+            <div className="flex justify-end pt-3 border-t border-[#E5EAED]">
               <button
                 onClick={() => setActiveCommodity(null)}
-                className="px-4 py-2 text-xs font-bold text-[#1F211F] bg-[#F0EBE3] hover:bg-[#E2DBD1] border border-[#E2DBD1] rounded-[12px] transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-bold text-[#17232B] bg-[#F4F6F7] hover:bg-[#E5EAED] border border-[#E5EAED] rounded-[10px] transition-colors cursor-pointer"
               >
                 Close
               </button>

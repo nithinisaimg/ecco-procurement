@@ -13,18 +13,12 @@ import { supplierService } from '../../services/supplier-service';
 import { procurementService, type TopSupplier } from '../../services/procurement-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
+import { useCurrency } from '../../context/CurrencyContext';
 import type { Supplier, ApiError } from '../../types/api';
 
 const numeric = (val: unknown): number => {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
-};
-
-const formatEuro = (value: number): string => {
-  if (value >= 1_000_000_000) return `€${(value / 1_000_000_000).toFixed(2)}B`;
-  if (value >= 1_000_000) return `€${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `€${(value / 1_000).toFixed(0)}k`;
-  return `€${value.toLocaleString()}`;
 };
 
 const formatUnits = (value: number): string => {
@@ -44,6 +38,7 @@ interface SupplierChartPoint {
 }
 
 export const SuppliersView: React.FC = () => {
+  const { formatCurrency, config } = useCurrency();
   const [suppliers, setSuppliers] = useState<Supplier[] | null>(null);
   const [topSuppliers, setTopSuppliers] = useState<TopSupplier[]>([]);
   const [selectedTier, setSelectedTier] = useState<string>('all');
@@ -171,7 +166,7 @@ export const SuppliersView: React.FC = () => {
       header: 'Supplier Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-bold text-[#E57825]">{item.code}</span>
+        <span className="font-mono font-bold text-[#F47721]">{item.code}</span>
       ),
     },
     {
@@ -180,9 +175,9 @@ export const SuppliersView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div>
-          <span className="font-semibold text-[#1F211F] block">{item.name}</span>
+          <span className="font-semibold text-[#17232B] block">{item.name}</span>
           {item.contact_email && (
-            <span className="text-[11px] text-[#736E67] font-mono">
+            <span className="text-[11px] text-[#71808A] font-mono">
               {item.contact_email}
             </span>
           )}
@@ -193,7 +188,7 @@ export const SuppliersView: React.FC = () => {
       key: 'country',
       header: 'Location',
       sortable: true,
-      render: (item) => <span className="text-[#736E67] font-medium">{item.country}</span>,
+      render: (item) => <span className="text-[#71808A] font-medium">{item.country}</span>,
     },
     {
       key: 'tier',
@@ -208,11 +203,11 @@ export const SuppliersView: React.FC = () => {
       align: 'center',
       render: (item) =>
         item.rating !== undefined && item.rating !== null ? (
-          <span className="font-mono font-bold text-[#E57825]">
+          <span className="font-mono font-bold text-[#F47721]">
             {item.rating} / 5.0
           </span>
         ) : (
-          <span className="text-[#736E67] italic text-[11px]">Unavailable</span>
+          <span className="text-[#71808A] italic text-[11px]">Unavailable</span>
         ),
     },
     {
@@ -225,16 +220,16 @@ export const SuppliersView: React.FC = () => {
           <span
             className={`font-mono font-bold ${
               item.on_time_delivery_rate >= 90
-                ? 'text-[#3F8B66]'
+                ? 'text-[#16A77A]'
                 : item.on_time_delivery_rate >= 80
-                ? 'text-[#8D6B11]'
-                : 'text-[#C35A54]'
+                ? 'text-[#F47721]'
+                : 'text-[#D13939]'
             }`}
           >
             {item.on_time_delivery_rate}%
           </span>
         ) : (
-          <span className="text-[#736E67] italic text-[11px]">Unavailable</span>
+          <span className="text-[#71808A] italic text-[11px]">Unavailable</span>
         ),
     },
     {
@@ -244,11 +239,11 @@ export const SuppliersView: React.FC = () => {
       align: 'right',
       render: (item) =>
         item.esg_compliance_score !== undefined && item.esg_compliance_score !== null ? (
-          <span className="font-mono font-bold text-[#3F8B66]">
+          <span className="font-mono font-bold text-[#16A77A]">
             {item.esg_compliance_score}/100
           </span>
         ) : (
-          <span className="text-[#736E67] italic text-[11px]">Unavailable</span>
+          <span className="text-[#71808A] italic text-[11px]">Unavailable</span>
         ),
     },
     {
@@ -264,82 +259,82 @@ export const SuppliersView: React.FC = () => {
       {/* 4 Quick Supplier KPI Cards */}
       {supplierStats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Total Qualified Suppliers
             </label>
-            <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
               {supplierStats.total}
             </strong>
-            <span className="text-[11px] text-[#3F8B66] font-semibold">
+            <span className="text-[11px] text-[#16A77A] font-semibold">
               Global Sourcing Network
             </span>
           </div>
 
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Tier 1 Tanneries & Vendors
             </label>
-            <strong className="text-2xl font-extrabold text-[#E57825] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#F47721] block mt-1">
               {supplierStats.tier1Count}
             </strong>
-            <span className="text-[11px] text-[#736E67]">
+            <span className="text-[11px] text-[#71808A]">
               Strategic Primary Partners
             </span>
           </div>
 
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Average Network OTIF
             </label>
-            <strong className="text-2xl font-extrabold text-[#3F8B66] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
               {supplierStats.avgOTIF}%
             </strong>
-            <span className="text-[11px] text-[#3F8B66] font-semibold">
+            <span className="text-[11px] text-[#16A77A] font-semibold">
               Target ≥ 95.0%
             </span>
           </div>
 
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Average ESG Rating
             </label>
-            <strong className="text-2xl font-extrabold text-[#3F8B66] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
               {supplierStats.avgESG}/100
             </strong>
-            <span className="text-[11px] text-[#3F8B66] font-semibold">
+            <span className="text-[11px] text-[#16A77A] font-semibold">
               Leather Working Group Gold
             </span>
           </div>
         </div>
       )}
 
-      {/* Figure 7: Interactive Supplier Spend & Performance Chart */}
-      <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E2DBD1] gap-3">
+      {/* Interactive Supplier Spend & Performance Chart */}
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
           <div>
-            <h3 className="text-base font-extrabold text-[#1F211F] m-0">
-              Supplier Sourcing Concentration & Performance (Figure 7)
+            <h3 className="text-base font-extrabold text-[#17232B] m-0">
+              Supplier Sourcing Concentration & Performance
             </h3>
-            <p className="text-xs text-[#736E67] mt-1">
+            <p className="text-xs text-[#71808A] mt-1">
               Allocation of procurement capital across global tanneries and certified tier-1/tier-2 material vendors.
             </p>
           </div>
 
           {/* Metric Selector */}
-          <div className="flex items-center bg-[#F0EBE3] p-0.5 rounded-[10px] border border-[#E2DBD1]">
+          <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[10px] border border-[#E5EAED]">
             <button
               onClick={() => setChartMetric('spend')}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'spend' ? 'bg-[#E57825] text-white shadow-xs' : 'text-[#736E67]'
+                chartMetric === 'spend' ? 'bg-[#2867E8] text-white shadow-xs' : 'text-[#71808A]'
               }`}
             >
-              Committed Spend (€)
+              Committed Spend ({config.symbol})
             </button>
             <button
               onClick={() => setChartMetric('volume')}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'volume' ? 'bg-white text-[#567E9F] shadow-xs' : 'text-[#736E67]'
+                chartMetric === 'volume' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
               }`}
             >
               Purchased Volume
@@ -347,7 +342,7 @@ export const SuppliersView: React.FC = () => {
             <button
               onClick={() => setChartMetric('otif')}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'otif' ? 'bg-white text-[#3F8B66] shadow-xs' : 'text-[#736E67]'
+                chartMetric === 'otif' ? 'bg-[#16A77A] text-white shadow-xs' : 'text-[#71808A]'
               }`}
             >
               OTIF Delivery %
@@ -355,7 +350,7 @@ export const SuppliersView: React.FC = () => {
             <button
               onClick={() => setChartMetric('lead')}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'lead' ? 'bg-white text-[#8D6B11] shadow-xs' : 'text-[#736E67]'
+                chartMetric === 'lead' ? 'bg-[#F47721] text-white shadow-xs' : 'text-[#71808A]'
               }`}
             >
               Lead Time
@@ -371,14 +366,14 @@ export const SuppliersView: React.FC = () => {
               layout="vertical"
               margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" horizontal={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" horizontal={false} />
               <XAxis
                 type="number"
-                stroke="#736E67"
+                stroke="#71808A"
                 fontSize={11}
                 tickLine={false}
                 tickFormatter={(val) => {
-                  if (chartMetric === 'spend') return formatEuro(val);
+                  if (chartMetric === 'spend') return formatCurrency(val);
                   if (chartMetric === 'volume') return formatUnits(val);
                   if (chartMetric === 'otif') return `${val}%`;
                   return `${val}d`;
@@ -387,7 +382,7 @@ export const SuppliersView: React.FC = () => {
               <YAxis
                 type="category"
                 dataKey="label"
-                stroke="#736E67"
+                stroke="#71808A"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
@@ -398,23 +393,23 @@ export const SuppliersView: React.FC = () => {
                   if (active && payload && payload.length) {
                     const d = payload[0].payload;
                     return (
-                      <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                        <p className="font-bold text-[#1F211F]">{d.label}</p>
+                      <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
+                        <p className="font-bold text-[#17232B]">{d.label}</p>
                         {d.spend !== undefined && (
-                          <p className="text-[#E57825] font-semibold">
-                            Total Spend: {formatEuro(d.spend)}
+                          <p className="text-[#2867E8] font-semibold">
+                            Total Spend: {formatCurrency(d.spend)}
                           </p>
                         )}
                         {d.quantity !== undefined && (
-                          <p className="text-[#567E9F] font-semibold">
+                          <p className="text-[#71808A] font-semibold">
                             Volume: {formatUnits(d.quantity)} units
                           </p>
                         )}
                         {d.records !== undefined && (
-                          <p className="text-[#736E67]">PO Lines: {d.records} orders</p>
+                          <p className="text-[#71808A]">PO Lines: {d.records} orders</p>
                         )}
-                        {d.tier && <p className="text-[#736E67]">Tier: {d.tier}</p>}
-                        {d.country && <p className="text-[#736E67]">Country: {d.country}</p>}
+                        {d.tier && <p className="text-[#71808A]">Tier: {d.tier}</p>}
+                        {d.country && <p className="text-[#71808A]">Country: {d.country}</p>}
                       </div>
                     );
                   }
@@ -427,12 +422,12 @@ export const SuppliersView: React.FC = () => {
                     key={`supp-cell-${index}`}
                     fill={
                       chartMetric === 'spend'
-                        ? '#E57825'
+                        ? '#2867E8'
                         : chartMetric === 'volume'
-                        ? '#567E9F'
+                        ? '#71808A'
                         : chartMetric === 'otif'
-                        ? '#3F8B66'
-                        : '#8D6B11'
+                        ? '#16A77A'
+                        : '#F47721'
                     }
                   />
                 ))}
@@ -444,7 +439,7 @@ export const SuppliersView: React.FC = () => {
 
       {/* Tier & Status Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-white border border-[#E2DBD1] p-1 rounded-[12px] shadow-sm">
+        <div className="flex items-center gap-1.5 bg-white border border-[#E5EAED] p-1 rounded-[12px] shadow-sm">
           {['all', 'Tier 1', 'Tier 2', 'Tier 3'].map((tier) => (
             <button
               key={tier}
@@ -454,8 +449,8 @@ export const SuppliersView: React.FC = () => {
               }}
               className={`px-3 py-1.5 rounded-[8px] text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === tier
-                  ? 'bg-[#20231F] text-white shadow-sm'
-                  : 'text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3]'
+                  ? 'bg-[#202B32] text-white shadow-sm'
+                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
               }`}
             >
               {tier === 'all' ? 'All Tiers' : tier}
@@ -463,7 +458,7 @@ export const SuppliersView: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 bg-white border border-[#E2DBD1] p-1 rounded-[12px] shadow-sm">
+        <div className="flex items-center gap-1.5 bg-white border border-[#E5EAED] p-1 rounded-[12px] shadow-sm">
           {['all', 'preferred', 'approved', 'under_review', 'inactive'].map((st) => (
             <button
               key={st}
@@ -473,8 +468,8 @@ export const SuppliersView: React.FC = () => {
               }}
               className={`px-3 py-1.5 rounded-[8px] text-xs font-bold capitalize transition-all cursor-pointer ${
                 selectedStatus === st
-                  ? 'bg-[#20231F] text-white shadow-sm'
-                  : 'text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3]'
+                  ? 'bg-[#202B32] text-white shadow-sm'
+                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
               }`}
             >
               {st === 'all' ? 'All Statuses' : st.replace('_', ' ')}
@@ -489,8 +484,10 @@ export const SuppliersView: React.FC = () => {
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search suppliers by name, code or location..."
-        searchKey="name"
+        searchPlaceholder="Search suppliers by name, vendor code, country, or tier..."
+        searchKey={(item: Record<string, unknown>) =>
+          `${item.name || ''} ${item.code || ''} ${item.location || ''} ${item.country || ''} ${item.tier || ''} ${item.status || ''} ${item.preferred_currency || ''}`
+        }
         emptyTitle="No supplier records found"
         emptyDescription="No tannery or vendor records exist in the PostgreSQL database matching your filter."
       />

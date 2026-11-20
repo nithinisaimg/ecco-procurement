@@ -121,8 +121,8 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div className="min-w-[220px]">
-          <span className="font-bold text-[#1F211F] block">{item.title}</span>
-          <span className="text-[11px] text-[#736E67] mt-1 line-clamp-2 leading-relaxed block">
+          <span className="font-bold text-[#17232B] block">{item.title}</span>
+          <span className="text-[11px] text-[#71808A] mt-1 line-clamp-2 leading-relaxed block">
             {item.description}
           </span>
         </div>
@@ -132,7 +132,7 @@ export const RecommendationsView: React.FC = () => {
       key: 'year',
       header: 'Year',
       sortable: true,
-      render: (item) => <span className="font-mono text-[#736E67]">{item.year}</span>,
+      render: (item) => <span className="font-mono text-[#71808A]">{item.year}</span>,
     },
     {
       key: 'demand_quantity',
@@ -140,7 +140,7 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#1F211F] font-semibold">
+        <span className="font-mono text-[#17232B] font-semibold">
           {item.demand_quantity.toLocaleString()}
         </span>
       ),
@@ -151,7 +151,7 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono text-[#1F211F] font-semibold">
+        <span className="font-mono text-[#17232B] font-semibold">
           {item.purchased_quantity.toLocaleString()}
         </span>
       ),
@@ -164,12 +164,12 @@ export const RecommendationsView: React.FC = () => {
       render: (item) => (
         <div className="flex items-center justify-end gap-1 font-mono font-bold">
           {item.gap_direction === 'shortfall' ? (
-            <span className="text-[#C35A54] flex items-center gap-0.5">
+            <span className="text-[#D13939] flex items-center gap-0.5">
               <TrendingUp className="w-3 h-3" />
               +{item.gap_percentage.toFixed(1)}%
             </span>
           ) : (
-            <span className="text-[#3F8B66] flex items-center gap-0.5">
+            <span className="text-[#16A77A] flex items-center gap-0.5">
               <TrendingDown className="w-3 h-3" />
               -{item.gap_percentage.toFixed(1)}%
             </span>
@@ -183,7 +183,7 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-[#1F211F]">
+        <span className="font-mono font-bold text-[#17232B]">
           {item.quantity_difference.toLocaleString(undefined, { maximumFractionDigits: 0 })}
         </span>
       ),
@@ -195,44 +195,44 @@ export const RecommendationsView: React.FC = () => {
       {/* 4 KPI Summary Cards */}
       {recStats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Active Recommendations
             </label>
-            <strong className="text-2xl font-extrabold text-[#1F211F] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
               {recStats.total}
             </strong>
-            <span className="text-[11px] text-[#736E67]">Derived from gap ranking</span>
+            <span className="text-[11px] text-[#71808A]">Derived from gap ranking</span>
           </div>
 
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               High Priority Actions
             </label>
-            <strong className="text-2xl font-extrabold text-[#C35A54] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#D13939] block mt-1">
               {recStats.high}
             </strong>
-            <span className="text-[11px] text-[#C35A54] font-semibold">Immediate attention</span>
+            <span className="text-[11px] text-[#D13939] font-semibold">Immediate attention</span>
           </div>
 
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Supply Shortfalls
             </label>
-            <strong className="text-2xl font-extrabold text-[#E57825] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#F47721] block mt-1">
               {recStats.shortfalls}
             </strong>
-            <span className="text-[11px] text-[#E57825] font-semibold">Demand exceeds POs</span>
+            <span className="text-[11px] text-[#F47721] font-semibold">Demand exceeds POs</span>
           </div>
 
-          <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-5 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#736E67] block mb-1">
+          <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
               Inventory Surpluses
             </label>
-            <strong className="text-2xl font-extrabold text-[#3F8B66] block mt-1">
+            <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
               {recStats.surpluses}
             </strong>
-            <span className="text-[11px] text-[#3F8B66] font-semibold">Excess commitment</span>
+            <span className="text-[11px] text-[#16A77A] font-semibold">Excess commitment</span>
           </div>
         </div>
       )}
@@ -245,8 +245,8 @@ export const RecommendationsView: React.FC = () => {
             onClick={() => setSelectedPriority(p)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
               selectedPriority === p
-                ? 'bg-[#20231F] text-white shadow-sm'
-                : 'bg-white text-[#736E67] hover:text-[#1F211F] hover:bg-[#F0EBE3] border border-[#E2DBD1]'
+                ? 'bg-[#202B32] text-white shadow-xs'
+                : 'bg-white text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] border border-[#E5EAED]'
             }`}
           >
             {p === 'all' ? 'All Priorities' : `${p.toUpperCase()} Priority`}
@@ -256,25 +256,25 @@ export const RecommendationsView: React.FC = () => {
 
       {/* Recommendations Breakdown Chart */}
       {recChartData.length > 0 && (
-        <div className="card bg-[#FFFDF9] border border-[#E9E1D7] rounded-[18px] p-6 shadow-[0_14px_34px_rgba(37,31,25,0.07)]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-[#E2DBD1] gap-3">
+        <div className="bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-[#E5EAED] gap-3">
             <div>
-              <h3 className="text-sm font-extrabold text-[#1F211F] m-0">
+              <h3 className="text-sm font-extrabold text-[#17232B] m-0">
                 Procurement Action Distribution by Operational Year
               </h3>
-              <p className="text-xs text-[#736E67] mt-0.5">
+              <p className="text-xs text-[#71808A] mt-0.5">
                 {recChartMode === 'direction'
                   ? 'Annual count of supply shortfalls (stockout exposure) vs inventory surpluses.'
                   : 'Annual distribution of recommended actions across High, Medium, and Low severity.'}
               </p>
             </div>
-            <div className="flex items-center gap-1 bg-[#F0EBE3] p-1 rounded-[10px] border border-[#E2DBD1]">
+            <div className="flex items-center gap-1 bg-[#F4F6F7] p-1 rounded-[10px] border border-[#E5EAED]">
               <button
                 onClick={() => setRecChartMode('direction')}
                 className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-colors cursor-pointer ${
                   recChartMode === 'direction'
-                    ? 'bg-[#20231F] text-white shadow-xs'
-                    : 'text-[#736E67] hover:text-[#1F211F]'
+                    ? 'bg-[#202B32] text-white shadow-xs'
+                    : 'text-[#71808A] hover:text-[#17232B]'
                 }`}
               >
                 By Gap Direction
@@ -283,8 +283,8 @@ export const RecommendationsView: React.FC = () => {
                 onClick={() => setRecChartMode('priority')}
                 className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-colors cursor-pointer ${
                   recChartMode === 'priority'
-                    ? 'bg-[#20231F] text-white shadow-xs'
-                    : 'text-[#736E67] hover:text-[#1F211F]'
+                    ? 'bg-[#202B32] text-white shadow-xs'
+                    : 'text-[#71808A] hover:text-[#17232B]'
                 }`}
               >
                 By Priority Level
@@ -298,16 +298,16 @@ export const RecommendationsView: React.FC = () => {
                 data={recChartData}
                 margin={{ top: 10, right: 20, left: 0, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2DBD1" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
                 <XAxis
                   dataKey="year"
-                  stroke="#736E67"
+                  stroke="#71808A"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: '#E2DBD1' }}
+                  axisLine={{ stroke: '#E5EAED' }}
                 />
                 <YAxis
-                  stroke="#736E67"
+                  stroke="#71808A"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -317,8 +317,8 @@ export const RecommendationsView: React.FC = () => {
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
-                        <div className="bg-[#FFFDF9] border border-[#E2DBD1] rounded-[10px] p-2.5 shadow-md text-xs space-y-1">
-                          <p className="font-bold text-[#1F211F]">Year: {label}</p>
+                        <div className="bg-white border border-[#E5EAED] rounded-[10px] p-2.5 shadow-md text-xs space-y-1">
+                          <p className="font-bold text-[#17232B]">Year: {label}</p>
                           {payload.map((entry) => (
                             <div
                               key={entry.name}
@@ -327,7 +327,7 @@ export const RecommendationsView: React.FC = () => {
                               <span style={{ color: entry.color }} className="font-semibold">
                                 {entry.name}:
                               </span>
-                              <span className="font-mono font-bold text-[#1F211F]">
+                              <span className="font-mono font-bold text-[#17232B]">
                                 {entry.value} actions
                               </span>
                             </div>
@@ -348,13 +348,13 @@ export const RecommendationsView: React.FC = () => {
                     <Bar
                       dataKey="shortfalls"
                       name="Shortfall Actions (Stockout Risk)"
-                      fill="#C35A54"
+                      fill="#D13939"
                       radius={[4, 4, 0, 0]}
                     />
                     <Bar
                       dataKey="surpluses"
                       name="Surplus Actions (Excess Stock)"
-                      fill="#3F8B66"
+                      fill="#16A77A"
                       radius={[4, 4, 0, 0]}
                     />
                   </>
@@ -363,19 +363,19 @@ export const RecommendationsView: React.FC = () => {
                     <Bar
                       dataKey="high"
                       name="High Priority"
-                      fill="#C35A54"
+                      fill="#D13939"
                       radius={[4, 4, 0, 0]}
                     />
                     <Bar
                       dataKey="medium"
                       name="Medium Priority"
-                      fill="#E57825"
+                      fill="#F47721"
                       radius={[4, 4, 0, 0]}
                     />
                     <Bar
                       dataKey="low"
                       name="Low Priority"
-                      fill="#567E9F"
+                      fill="#2867E8"
                       radius={[4, 4, 0, 0]}
                     />
                   </>
@@ -392,8 +392,10 @@ export const RecommendationsView: React.FC = () => {
         isLoading={isLoading}
         error={error}
         onRetry={handleManualRefresh}
-        searchPlaceholder="Search recommendations by title or material..."
-        searchKey="title"
+        searchPlaceholder="Search recommendations by title, material code, action, or priority..."
+        searchKey={(item: Record<string, unknown>) =>
+          `${item.title || ''} ${item.sku_code || ''} ${item.material_id || ''} ${item.action_type || ''} ${item.priority || ''} ${item.rationale || ''} ${item.gap_direction || ''}`
+        }
         emptyTitle="No recommendations found"
         emptyDescription="All material requirements and purchase plans are currently aligned."
       />
