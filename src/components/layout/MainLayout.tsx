@@ -29,6 +29,11 @@ const routeHeaders: Record<string, { title: string; subtitle: string; category?:
     subtitle: 'Leather hides, synthetic polymers, rubber, and macro commodity market risk indices',
     category: 'Analytics & Governance',
   },
+  '/commodity-intelligence': {
+    title: 'Commodity Intelligence',
+    subtitle: 'Raw material commodity mappings, LangGraph external market agent & hybrid RAG assistant',
+    category: 'Analytics & Governance',
+  },
   '/diagnostics': {
     title: 'Data Quality Audit',
     subtitle: 'FastAPI contract verification, ETL pipeline status, and synthetic dataset issue register',
@@ -68,7 +73,7 @@ export const MainLayout: React.FC = () => {
       />
 
       <div
-        className={`flex-1 flex flex-col min-h-screen ${
+        className={`flex-1 flex flex-col min-h-screen min-w-0 overflow-x-hidden ${
           isCollapsed ? 'ml-16' : 'ml-60'
         }`}
       >

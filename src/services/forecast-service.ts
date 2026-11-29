@@ -45,6 +45,20 @@ export interface ForecastAnalytics {
   monthly_demand?: MonthlyDemandPoint[];
   historical_period: string;
   data_type: string;
+  forecast_window?: {
+    train_period: string;
+    train_months: number;
+    holdout_period: string;
+    holdout_months: number;
+    origin_month: string;
+    evaluated_skus: number;
+  };
+  meta?: {
+    synthetic: boolean;
+    provenance: string;
+    disclaimer: string;
+    sku_count: number;
+  };
 }
 
 export const forecastService = {
@@ -53,6 +67,16 @@ export const forecastService = {
   ): Promise<ForecastAnalytics> => {
     return apiClient.get<ForecastAnalytics>(
       '/api/v1/procurement/overview',
+      { signal }
+    );
+  },
+
+  getSkuForecast: async (
+    skuId: string,
+    signal?: AbortSignal
+  ): Promise<{ sku_id: string; metrics: SkuForecastMetric[]; predictions: SkuForecastPrediction[] }> => {
+    return apiClient.get<{ sku_id: string; metrics: SkuForecastMetric[]; predictions: SkuForecastPrediction[] }>(
+      `/api/v1/procurement/sku-forecast/${encodeURIComponent(skuId)}`,
       { signal }
     );
   },

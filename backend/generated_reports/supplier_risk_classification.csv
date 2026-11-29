@@ -1,0 +1,96 @@
+supplier_id,supplier_name,purchase_records,total_spend_eur,spend_share_pct,avg_reliability,avg_lead_time_days,review_category
+100045,Summit Rubber Co 025,1439,7496794.09,3.227,88.3,50.67,High Review Priority
+100070,Lotus Leatherworks 050,1364,7272087.57,3.13,87.49,42.42,High Review Priority
+100021,Althaf Shoes PVT. Ltd.,1417,6868295.47,2.957,88.87,49.52,High Review Priority
+100095,Global Trading 075,1463,6865159.89,2.955,88.2,53.6,High Review Priority
+100093,Delta Polymers 073,1615,6545267.09,2.818,88.2,48.48,High Review Priority
+100036,Sunrise Leatherworks 016,1322,6371386.71,2.743,88.22,49.51,High Review Priority
+100082,Meridian Materials 062,1268,6286024.9,2.706,87.9,53.38,High Review Priority
+100057,Vertex Materials 037,1255,6166746.69,2.655,87.55,48.02,High Review Priority
+100022,Meridian Materials 002,1332,6036427.83,2.599,86.75,52.19,High Review Priority
+100046,Aster Accessories 026,1249,5999944.33,2.583,87.72,51.58,High Review Priority
+100081,Atlas Footwear Components 061,1560,5997338.75,2.582,87.14,55.36,High Review Priority
+100043,Nova Trading 023,1467,5936810.75,2.556,87.6,51.89,High Review Priority
+100060,Boreal Industrial Supply 040,1131,5798067.54,2.496,88.23,48.05,High Review Priority
+100059,Silver Polymers 039,1100,5700255.79,2.454,87.88,51.17,High Review Priority
+100031,Orion Materials 011,1252,5676444.88,2.444,89.19,37.97,High Review Priority
+100024,Evergreen Polymers 004,1312,5565251.01,2.396,88.9,44.99,High Review Priority
+100047,Pacific Footwear Components 027,1104,5540013.76,2.385,86.82,54.17,High Review Priority
+100084,Evergreen Polymers 064,1168,5504974.68,2.37,87.0,51.49,High Review Priority
+100035,Global Trading 015,1298,5390025.43,2.32,88.03,52.16,High Review Priority
+100055,Global Accessories 035,1348,5351700.61,2.304,88.63,52.73,High Review Priority
+100072,Crest Accessories 052,1032,5268096.15,2.268,87.12,47.57,High Review Priority
+100103,Nova Trading 083,1181,5263945.26,2.266,89.14,47.1,High Review Priority
+100105,Summit Rubber Co 085,1243,5237595.35,2.255,87.29,45.73,High Review Priority
+100094,Sierra Industrial Supply 074,1196,5232637.67,2.253,87.58,52.18,High Review Priority
+100106,Aster Accessories 086,1216,5218514.64,2.246,88.62,52.48,High Review Priority
+100079,Silver Leatherworks 059,1005,5067085.69,2.181,87.56,53.78,High Review Priority
+100033,Delta Polymers 013,1052,5003173.92,2.154,87.02,52.59,High Review Priority
+100067,Pacific Polymers 047,1097,4967723.7,2.138,87.95,54.69,High Review Priority
+100083,Nova Textiles 063,1066,4848860.12,2.087,87.66,48.23,High Review Priority
+100107,Pacific Footwear Components 087,984,4696777.13,2.022,87.77,44.12,High Review Priority
+100115,Global Accessories 095,1082,4669712.59,2.01,87.09,49.08,High Review Priority
+100048,Prime Materials 028,956,4504268.83,1.939,88.67,46.13,Medium Review Priority
+100108,Prime Materials 088,1079,4350134.73,1.873,88.11,52.8,Medium Review Priority
+100071,Orion Rubber Co 051,1032,4331477.63,1.865,88.48,55.87,Medium Review Priority
+100023,Nova Textiles 003,853,4264909.32,1.836,88.26,64.13,Medium Review Priority
+100058,Crown Textiles 038,1039,4194581.08,1.806,88.89,50.76,Medium Review Priority
+100096,Sunrise Leatherworks 076,965,4173225.49,1.796,87.52,58.26,Medium Review Priority
+100091,Orion Materials 071,824,4027137.85,1.734,87.51,47.22,Medium Review Priority
+100034,Sierra Industrial Supply 014,764,3785198.79,1.629,88.12,51.77,Medium Review Priority
+100069,Sterling Trading 049,890,3048029.07,1.312,89.32,52.5,Medium Review Priority
+100080,Boreal Rubber Co 060,1525,1557601.19,0.671,87.54,44.11,Medium Review Priority
+100056,Sunrise Footwear Components 036,1287,1308192.57,0.563,87.86,46.29,Medium Review Priority
+100092,Crest Textiles 072,1172,1155821.96,0.498,86.67,47.09,Medium Review Priority
+100104,Evergreen Leatherworks 084,977,1121307.41,0.483,89.03,42.39,Medium Review Priority
+100032,Crest Textiles 012,1029,959683.03,0.413,88.25,57.78,Medium Review Priority
+100068,Prime Industrial Supply 048,862,879428.44,0.379,88.83,47.74,Medium Review Priority
+100073,Delta Footwear Components 053,1569,864467.09,0.372,88.28,50.57,Medium Review Priority
+100044,Evergreen Leatherworks 024,828,777553.13,0.335,87.17,54.55,Medium Review Priority
+100061,Atlas Leatherworks 041,1201,644345.9,0.277,87.91,52.58,Medium Review Priority
+100037,Vertex Rubber Co 017,1023,569114.32,0.245,86.91,52.67,Medium Review Priority
+100027,Pacific Leatherworks 007,1051,556363.51,0.239,89.52,47.45,Medium Review Priority
+100111,Orion Industrial Supply 091,1091,556229.07,0.239,88.1,41.63,Medium Review Priority
+100025,Summit Industrial Supply 005,976,556057.6,0.239,86.77,42.83,Medium Review Priority
+100087,Pacific Leatherworks 067,1185,529591.91,0.228,89.67,52.66,Medium Review Priority
+100097,Vertex Rubber Co 077,1292,512185.42,0.22,87.93,47.08,Medium Review Priority
+100075,Global Textiles 055,969,509189.59,0.219,87.57,58.29,Medium Review Priority
+100099,Silver Footwear Components 079,952,481113.16,0.207,87.31,53.83,Medium Review Priority
+100039,Silver Footwear Components 019,856,462246.26,0.199,86.76,56.35,Medium Review Priority
+100063,Nova Accessories 043,915,433652.64,0.187,88.2,52.28,Medium Review Priority
+100051,Orion Industrial Supply 031,890,433300.68,0.187,87.63,48.15,Medium Review Priority
+100109,Sterling Textiles 089,927,391572.3,0.169,88.2,51.38,Medium Review Priority
+100085,Summit Industrial Supply 065,1047,388521.46,0.167,88.0,44.98,Medium Review Priority
+100049,Sterling Textiles 029,669,377893.17,0.163,88.03,55.35,Medium Review Priority
+100053,Delta Leatherworks 033,1491,229029.28,0.099,88.12,44.96,Medium Review Priority
+100101,Atlas Polymers 081,1592,196133.52,0.084,87.77,48.89,Medium Review Priority
+100077,Vertex Industrial Supply 057,1350,191171.16,0.082,88.24,51.73,Medium Review Priority
+100113,Delta Leatherworks 093,1253,188651.53,0.081,87.77,54.43,Medium Review Priority
+100065,Summit Materials 045,1230,180973.32,0.078,86.54,49.42,Medium Review Priority
+100041,Atlas Polymers 021,1321,168691.62,0.073,88.36,46.15,Medium Review Priority
+100029,Sterling Accessories 009,1172,139670.66,0.06,87.98,53.63,Medium Review Priority
+100089,Sterling Accessories 069,790,86116.84,0.037,88.99,53.51,Medium Review Priority
+100062,Meridian Rubber Co 042,1240,70457.81,0.03,88.72,50.63,Medium Review Priority
+100110,Lotus Polymers 090,985,51320.77,0.022,87.61,51.59,Medium Review Priority
+100086,Aster Trading 066,930,46350.1,0.02,87.72,55.26,Medium Review Priority
+100074,Sierra Materials 054,929,46037.02,0.02,87.73,56.0,Medium Review Priority
+100026,Aster Trading 006,950,44645.51,0.019,88.68,50.66,Medium Review Priority
+100038,Crown Accessories 018,980,44640.28,0.019,87.53,56.18,Medium Review Priority
+100050,Lotus Polymers 030,806,33171.23,0.014,86.82,44.67,Medium Review Priority
+100098,Crown Accessories 078,632,32945.08,0.014,88.04,48.62,Medium Review Priority
+100114,Sierra Rubber Co 094,1795,549.28,0.0,87.92,49.07,Medium Review Priority
+100066,Aster Textiles 046,1604,411.45,0.0,88.24,50.9,Medium Review Priority
+100042,Meridian Industrial Supply 022,1511,408.78,0.0,88.44,54.86,Medium Review Priority
+100102,Meridian Industrial Supply 082,988,362.55,0.0,87.79,51.08,Medium Review Priority
+100054,Sierra Rubber Co 034,1257,338.9,0.0,86.94,41.66,Medium Review Priority
+100030,Lotus Footwear Components 010,982,306.51,0.0,87.3,49.6,Medium Review Priority
+100078,Crown Trading 058,870,296.65,0.0,87.99,50.55,Medium Review Priority
+100088,Prime Rubber Co 068,1407,288.36,0.0,88.2,53.34,Medium Review Priority
+100090,Lotus Footwear Components 070,916,281.41,0.0,88.01,60.46,Medium Review Priority
+100028,Prime Rubber Co 008,1179,253.45,0.0,87.44,52.5,Medium Review Priority
+100076,Sunrise Polymers 056,1451,248.56,0.0,87.41,53.37,Medium Review Priority
+100052,Crest Trading 032,1218,234.49,0.0,86.83,44.92,Medium Review Priority
+100100,Boreal Materials 080,1269,219.53,0.0,87.5,50.02,Medium Review Priority
+100112,Crest Trading 092,1175,214.88,0.0,88.05,47.54,Medium Review Priority
+100064,Evergreen Footwear Components 044,953,202.03,0.0,87.04,49.01,Medium Review Priority
+100040,Boreal Materials 020,705,120.27,0.0,87.99,42.26,Medium Review Priority

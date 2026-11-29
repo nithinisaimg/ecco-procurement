@@ -19,9 +19,57 @@ export interface MonthlyPurchaseSpend {
 export interface TopSupplier {
   supplier_id: string;
   supplier_name: string;
+  vendor_country?: string;
+  vendor_tier?: string;
   total_spend: string;
   total_quantity: string;
+  total_gr_quantity?: string;
   purchase_records: string;
+}
+
+export interface MaterialGroupSpend {
+  name: string;
+  spend: number;
+  percentage: number;
+  color: string;
+  count: string;
+  sku_count: number;
+}
+
+export interface TopCatalogMaterialItem {
+  materialId: string;
+  skuCode: string;
+  description: string;
+  materialGroup: string;
+  baseUom: string;
+  totalSpend: number;
+  minUnitPrice: number;
+  maxUnitPrice: number;
+  transactions: number;
+}
+
+export interface OverviewKpis {
+  total_converted_spend_eur: number;
+  eligible_spend_eur: number;
+  compliance_pct: number;
+  fulfillment_pct: number;
+  pending_local_spend_eur: number;
+  pending_sku_count: number;
+  source_preserved_rows: number;
+  dedup_rows: number;
+  active_rows: number;
+  yoy_spend_change_pct: number;
+  total_months: number;
+  plant_count: number;
+}
+
+export interface ForecastWindowInfo {
+  train_period: string;
+  train_months: number;
+  holdout_period: string;
+  holdout_months: number;
+  origin_month: string;
+  evaluated_skus: number;
 }
 
 export interface ForecastMetric {
@@ -53,6 +101,9 @@ export interface MonthlyDemandComparison {
 
 export interface ProcurementGapRisk {
   sku_id: string;
+  material_description?: string;
+  material_group_name?: string;
+  base_uom?: string;
   year: string;
   demand_quantity: string;
   purchased_quantity: string;
@@ -88,7 +139,33 @@ export interface ProcurementOverview {
   monthly_demand?: MonthlyDemandPoint[];
   monthly_comparison?: MonthlyDemandComparison[];
   historical_period: string;
+  comparison_basis?: string;
   data_type: string;
+  forecast_window?: ForecastWindowInfo;
+  kpis?: OverviewKpis;
+  material_groups?: MaterialGroupSpend[];
+  top_materials?: TopCatalogMaterialItem[];
+  top_commodity_volatility?: {
+    commodity_name: string;
+    index_unit: string;
+    avg_price: number;
+    std_dev: number;
+    cv_pct: number;
+  } | null;
+  dq_summary?: {
+    total_register_issues: number;
+  };
+  meta?: {
+    synthetic: boolean;
+    provenance: string;
+    disclaimer: string;
+    period_start: string;
+    period_end: string;
+    sku_count: number;
+    vendor_count: number;
+    commodity_count: number;
+    plant_count: number;
+  };
 }
 
 export const procurementService = {

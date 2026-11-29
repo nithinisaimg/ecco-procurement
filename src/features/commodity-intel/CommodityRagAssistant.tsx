@@ -1,0 +1,276 @@
+import React, { useRef, useState } from 'react';
+import {
+  Send,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  commodityIntelService,
+  type RagQueryResponse,
+} from '../../services/commodity-intel-service';
+
+interface ChatTurn {
+  id: string;
+  question: string;
+  response?: RagQueryResponse;
+  error?: string;
+}
+
+const STARTER_PROMPTS = [
+  'Which material has the highest spend?',
+  'Which mapped commodities have the highest ECCO spend?',
+  'What are the latest prices retrieved for World Bank Energy, Cotton, Corrugated Paper, and ANRPC Rubber?',
+  'Compare World Bank Energy Index and FRED Corrugated Paper PPI trends over time.',
+  'Why is SunSirs blocked and how many materials are unmapped?',
+  'Which commodity showed the highest price volatility in the retrieved window?',
+];
+
+const renderInline = (line: string) => {
+  return line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((seg, si) => {
+    if (seg.startsWith('**') && seg.endsWith('**')) {
+      return (
+        <strong key={si} className="font-bold text-[#17232B]">
+          {seg.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (seg.startsWith('`') && seg.endsWith('`')) {
+      return (
+        <code
+          key={si}
+          className="px-1.5 py-0.5 rounded bg-[#F4F6F7] text-[#17232B] font-mono text-[11px]"
+        >
+          {seg.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={si}>{seg}</React.Fragment>;
+  });
+};
+
+const renderFormattedAnswer = (text: string) => {
+  return text.split('\n\n').map((block, bi) => {
+    const lines = block.split('\n');
+    return (
+      <div key={bi} className="space-y-1.5">
+        {lines.map((line, li) => {
+          if (line.startsWith('### ')) {
+            return (
+              <h5 key={li} className="text-xs font-extrabold text-[#17232B] pt-1">
+                {renderInline(line.replace(/^###\s+/, ''))}
+              </h5>
+            );
+          }
+          if (line.startsWith('> ')) {
+            return (
+              <div
+                key={li}
+                className="p-2.5 rounded-[8px] bg-[#FEF3EC] border border-[#F47721]/30 text-[11px] text-[#17232B]"
+              >
+                {renderInline(line.replace(/^>\s+/, ''))}
+              </div>
+            );
+          }
+          return (
+            <p key={li} className="text-xs text-[#17232B]/90 leading-relaxed">
+              {renderInline(line)}
+            </p>
+          );
+        })}
+      </div>
+    );
+  });
+};
+
+export const CommodityRagAssistant: React.FC = () => {
+  const turnSeqRef = useRef(0);
+  const [question, setQuestion] = useState('');
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [expandedCitations, setExpandedCitations] = useState<Record<string, boolean>>({});
+  const [isQuerying, setIsQuerying] = useState(false);
+  const [isRebuilding, setIsRebuilding] = useState(false);
+  const [kbMessage, setKbMessage] = useState<string | null>(null);
+
+  const askQuestion = async (qText: string) => {
+    const trimmed = qText.trim();
+    if (!trimmed || isQuerying) return;
+    turnSeqRef.current += 1;
+    const id = `turn-${turnSeqRef.current}`;
+    setTurns((prev) => [...prev, { id, question: trimmed }]);
+    setQuestion('');
+    setIsQuerying(true);
+    try {
+      const res = await commodityIntelService.queryRag(trimmed, 8);
+      setTurns((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, response: res } : t))
+      );
+    } catch (err: any) {
+      setTurns((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? { ...t, error: err?.message || 'Failed to query Commodity RAG engine.' }
+            : t
+        )
+      );
+    } finally {
+      setIsQuerying(false);
+    }
+  };
+
+  const handleRebuildKb = async () => {
+    setIsRebuilding(true);
+    setKbMessage(null);
+    try {
+      const res = await commodityIntelService.rebuildKb();
+      setKbMessage(`Re-indexed ${res.documents_indexed} grounded documents in PostgreSQL KB.`);
+    } catch (err: any) {
+      setKbMessage(err?.message || 'Failed to rebuild knowledge base.');
+    } finally {
+      setIsRebuilding(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-extrabold text-[#17232B]">
+              Commodity Intelligence RAG Assistant (Hybrid Vector + FTS + SQL)
+            </h3>
+            <p className="text-xs text-[#71808A] mt-0.5">
+              Answers strictly from your ECCO Commodity Mapping dataset, ingested World Bank / FRED / ANRPC series, and agent retrieval logs with exact source/date provenance.
+            </p>
+          </div>
+          <button
+            onClick={handleRebuildKb}
+            disabled={isRebuilding}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-xs font-bold border border-[#E5EAED] bg-[#F8FAFB] text-[#17232B] hover:bg-white cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRebuilding ? 'animate-spin' : ''}`} />
+            Rebuild KB Index
+          </button>
+        </div>
+
+        {kbMessage && (
+          <div className="px-3 py-2 rounded-[9px] bg-[#ECFDF5] border border-[#16A77A]/30 text-xs text-[#16A77A]">
+            <span>{kbMessage}</span>
+          </div>
+        )}
+
+        {/* Starter Prompts */}
+        <div className="flex flex-wrap gap-1.5">
+          {STARTER_PROMPTS.map((sp) => (
+            <button
+              key={sp}
+              onClick={() => askQuestion(sp)}
+              disabled={isQuerying}
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F4F6F7] hover:bg-[#FEF3EC] text-[#17232B] hover:text-[#F47721] border border-[#E5EAED] transition-colors cursor-pointer"
+            >
+              {sp}
+            </button>
+          ))}
+        </div>
+
+        {/* Query Input Bar */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            askQuestion(question);
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask about commodity spend, BASF/Gore suppliers, World Bank vs FRED trends, volatility, blocked SunSirs feeds..."
+            className="flex-1 px-4 py-2.5 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B] focus:outline-none focus:border-[#F47721]"
+          />
+          <button
+            type="submit"
+            disabled={isQuerying || !question.trim()}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] text-xs font-extrabold text-white bg-[#202B32] hover:bg-[#17232B] disabled:opacity-50 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Ask Assistant
+          </button>
+        </form>
+      </div>
+
+      {/* Conversation History */}
+      <div className="space-y-4">
+        {turns.map((turn) => (
+          <div
+            key={turn.id}
+            className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#E5EAED]">
+              <p className="text-xs font-extrabold text-[#17232B]">{turn.question}</p>
+              {turn.response && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EFF6FF] text-[#2867E8] shrink-0">
+                  {turn.response.synthesis_mode}
+                </span>
+              )}
+            </div>
+
+            {!turn.response && !turn.error ? (
+              <p className="text-xs text-[#71808A] animate-pulse">
+                Retrieving PostgreSQL KB embeddings, FTS documents, and structured commodity SQL...
+              </p>
+            ) : turn.error ? (
+              <p className="text-xs text-[#D13939]">{turn.error}</p>
+            ) : turn.response ? (
+              <>
+                <div className="space-y-3">{renderFormattedAnswer(turn.response.answer)}</div>
+
+                {turn.response.citations.length > 0 && (
+                  <div className="pt-2.5 border-t border-[#E5EAED]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedCitations((prev) => ({
+                          ...prev,
+                          [turn.id]: !prev[turn.id],
+                        }))
+                      }
+                      className="text-[11px] font-bold text-[#2867E8] hover:underline cursor-pointer"
+                    >
+                      {expandedCitations[turn.id]
+                        ? `Hide source citations (${turn.response.citations.length})`
+                        : `View source citations (${turn.response.citations.length})`}
+                    </button>
+
+                    {expandedCitations[turn.id] && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2.5">
+                        {turn.response.citations.map((c) => (
+                          <div
+                            key={c.doc_id}
+                            className="p-2.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] text-[11px]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#17232B] truncate">{c.title}</span>
+                              <span className="font-mono text-[10px] text-[#2867E8] shrink-0">
+                                score {c.score}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-[#71808A] mt-0.5">
+                              {c.doc_type} • Source: {c.source_key || 'ECCO Sheet'} • Date:{' '}
+                              {c.observation_date || 'Baseline'}
+                            </p>
+                            <p className="text-[11px] text-[#17232B]/80 mt-1 line-clamp-2">
+                              {c.snippet}...
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

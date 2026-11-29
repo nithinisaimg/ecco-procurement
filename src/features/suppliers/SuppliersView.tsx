@@ -102,36 +102,32 @@ export const SuppliersView: React.FC = () => {
     if (!suppliers || suppliers.length === 0) return null;
     const total = suppliers.length;
     const tier1Count = suppliers.filter((s) => s.tier === 'Tier 1').length;
-    const avgOTIF =
-      suppliers.reduce((acc, s) => acc + (Number(s.on_time_delivery_rate) || 0), 0) / (total || 1);
-    const avgESG =
-      suppliers.reduce((acc, s) => acc + (Number(s.esg_compliance_score) || 0), 0) / (total || 1);
-    return { total, tier1Count, avgOTIF: avgOTIF.toFixed(1), avgESG: avgESG.toFixed(1) };
+    const withOtif = suppliers.filter((s) => s.on_time_delivery_rate !== null && s.on_time_delivery_rate !== undefined);
+    const avgOTIF = withOtif.length
+      ? withOtif.reduce((acc, s) => acc + Number(s.on_time_delivery_rate), 0) / withOtif.length
+      : 0;
+    const withEsg = suppliers.filter((s) => s.esg_compliance_score !== null && s.esg_compliance_score !== undefined);
+    const avgESG = withEsg.length
+      ? (withEsg.reduce((acc, s) => acc + Number(s.esg_compliance_score), 0) / withEsg.length).toFixed(1)
+      : null;
+    return { total, tier1Count, avgOTIF: avgOTIF.toFixed(1), avgESG };
   }, [suppliers]);
 
   const supplierChartData: SupplierChartPoint[] = useMemo(() => {
     if (chartMetric === 'spend' || chartMetric === 'volume') {
-      let list = [...topSuppliers];
-      if (list.length === 0 && suppliers) {
-        list = suppliers.slice(0, 6).map((s) => ({
-          supplier_id: String(s.id),
-          supplier_name: s.name,
-          total_spend: '150000000',
-          total_quantity: '2500000',
-          purchase_records: '120',
-        }));
-      }
-      return list.map((item) => {
+      const suppMap = new Map((suppliers ?? []).map((s) => [String(s.id), s]));
+      return [...topSuppliers].slice(0, 8).map((item) => {
         const sp = numeric(item.total_spend);
         const qty = numeric(item.total_quantity);
+        const matched = suppMap.get(String(item.supplier_id));
         return {
           label: item.supplier_name,
           val: chartMetric === 'spend' ? sp : qty,
           spend: sp,
           quantity: qty,
           records: numeric(item.purchase_records),
-          tier: 'Tier 1',
-          country: 'Global',
+          tier: matched?.tier || item.vendor_tier || 'Strategic',
+          country: matched?.country || item.vendor_country || '—',
         };
       });
     }
@@ -300,10 +296,10 @@ export const SuppliersView: React.FC = () => {
               Average ESG Rating
             </label>
             <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
-              {supplierStats.avgESG}/100
+              {supplierStats.avgESG !== null ? `${supplierStats.avgESG}/100` : 'N/A'}
             </strong>
-            <span className="text-[11px] text-[#16A77A] font-semibold">
-              Leather Working Group Gold
+            <span className="text-[11px] text-[#71808A] font-semibold">
+              {supplierStats.avgESG !== null ? 'Verified Compliance Score' : 'Not recorded in synthetic dataset'}
             </span>
           </div>
         </div>

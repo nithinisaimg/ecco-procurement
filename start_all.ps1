@@ -265,4 +265,3 @@ Write-Host "  Synthetic Data     : http://127.0.0.1:$BackendPort/api/v1/syntheti
 Write-Host "==================================================================" -ForegroundColor Green
 Write-Host "Ready for HR demo video recording. Press Ctrl+C in server windows to stop." -ForegroundColor DarkGray
 Write-Host ""
-

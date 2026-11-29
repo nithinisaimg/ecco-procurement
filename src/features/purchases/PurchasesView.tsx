@@ -267,7 +267,7 @@ export const PurchasesView: React.FC = () => {
           Authoritative PostgreSQL Procurement Ledger
         </p>
         <p className="text-xs text-[#71808A] mt-1 leading-relaxed">
-          Historical material procurement transactions from 2020–2024. All order amounts and unit costs are grounded in genuine database records.
+          Synthetic demonstration procurement transactions from 2020-01 through 2026-09 (81 months). All order amounts and EUR conversions are served from PostgreSQL with data-quality anomalies preserved for auditability.
         </p>
       </div>
 
@@ -277,17 +277,17 @@ export const PurchasesView: React.FC = () => {
           <div>
             <h3 className="text-base font-extrabold text-[#17232B] m-0">
               {chartMode === 'alignment'
-                ? 'Procurement Demand vs. Purchase Order Alignment'
+                ? 'Ordered PO Volume vs. Goods Receipt Alignment'
                 : chartMode === 'spend'
                 ? `Monthly Sourcing Expenditure Trajectory (${config.code})`
                 : 'Annual Procurement Totals & Fulfillment Ratio'}
             </h3>
             <p className="text-xs text-[#71808A] mt-1">
               {chartMode === 'alignment'
-                ? 'Compares manufacturing demand requirements against actual committed purchases.'
+                ? 'Compares monthly ordered PO quantities against goods-received quantities across all plants.'
                 : chartMode === 'spend'
-                ? 'Tracking monthly committed spend with volume correlation across the 60-month historical trajectory.'
-                : '5-year overview of committed spend and demand fulfillment percentage.'}
+                ? 'Tracking monthly committed spend across the 81-month synthetic trajectory (2020-01 to 2026-09).'
+                : '7-year overview of committed spend and goods-receipt fulfillment percentage.'}
             </p>
           </div>
 
@@ -327,12 +327,13 @@ export const PurchasesView: React.FC = () => {
                 onChange={(e) => setSelectedYear(e.target.value)}
                 className="bg-white border border-[#E5EAED] rounded-[10px] px-2.5 py-1 text-xs text-[#17232B] font-bold focus:outline-none focus:border-[#F47721] shadow-xs cursor-pointer"
               >
-                <option value="all">All 5 Years (60M)</option>
-                <option value="2024">Year 2024</option>
-                <option value="2023">Year 2023</option>
-                <option value="2022">Year 2022</option>
-                <option value="2021">Year 2021</option>
-                <option value="2020">Year 2020</option>
+                <option value="all">All Years (81M)</option>
+                {(overview?.annual_summary?.length
+                  ? [...overview.annual_summary].sort((a, b) => Number(b.year) - Number(a.year)).map((r) => String(r.year))
+                  : ['2026', '2025', '2024', '2023', '2022', '2021', '2020']
+                ).map((yr) => (
+                  <option key={yr} value={yr}>Year {yr}</option>
+                ))}
               </select>
             )}
           </div>
@@ -413,7 +414,7 @@ export const PurchasesView: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
                 <XAxis dataKey="label" stroke="#71808A" fontSize={11} tickLine={false} />
                 <YAxis yAxisId="left" stroke="#71808A" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrency(v)} />
-                <YAxis yAxisId="right" orientation="right" stroke="#16A77A" fontSize={11} tickLine={false} axisLine={false} domain={[99.5, 100.5]} tickFormatter={(v) => `${v.toFixed(1)}%`} />
+                <YAxis yAxisId="right" orientation="right" stroke="#16A77A" fontSize={11} tickLine={false} axisLine={false} domain={[70, 105]} tickFormatter={(v) => `${v.toFixed(1)}%`} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
                 <Bar yAxisId="left" dataKey="spend" name={`Committed Spend (${config.code})`} fill="#2867E8" radius={[6, 6, 0, 0]} maxBarSize={50} />

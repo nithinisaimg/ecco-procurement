@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Target,
-  Sparkles,
   Search,
   X,
 } from 'lucide-react';
@@ -29,9 +28,9 @@ import {
   type ForecastPredictionPoint,
   type MonthlyDemandPoint,
 } from '../../services/forecast-service';
+import { apiClient } from '../../services/api-client';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
-import { getSkuDisplayName } from '../../services/sku-service';
 
 const formatUnits = (value: number | string | undefined | null) => {
   if (value === undefined || value === null) return '—';
@@ -76,10 +75,20 @@ export const ForecastsView: React.FC = () => {
   const [monthlyDemand, setMonthlyDemand] = useState<MonthlyDemandPoint[]>([]);
   const [skuMetrics, setSkuMetrics] = useState<SkuForecastMetric[]>([]);
   const [skuPredictions, setSkuPredictions] = useState<SkuForecastPrediction[]>([]);
+  const [skuLabels, setSkuLabels] = useState<Record<string, string>>({});
+  const [forecastWindow, setForecastWindow] = useState<{
+    train_period: string;
+    train_months: number;
+    holdout_period: string;
+    holdout_months: number;
+    origin_month: string;
+    evaluated_skus: number;
+  } | null>(null);
 
   const [activeModel, setActiveModel] = useState<string>('holt_winters');
   const [horizonMonths, setHorizonMonths] = useState<number>(12);
   const [selectedSku, setSelectedSku] = useState<string>('all');
+  const [selectedSkuPreds, setSelectedSkuPreds] = useState<SkuForecastPrediction[]>([]);
   const [forecastViewMode, setForecastViewMode] = useState<'trajectory' | 'benchmark' | 'residuals'>('trajectory');
   const [showAllModels, setShowAllModels] = useState<boolean>(false);
   const [benchmarkMetric, setBenchmarkMetric] = useState<'wape' | 'mae' | 'rmse'>('wape');
@@ -88,12 +97,23 @@ export const ForecastsView: React.FC = () => {
 
   const fetchForecasts = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await forecastService.getForecastAnalytics(signal);
+      const [response, skusList] = await Promise.all([
+        forecastService.getForecastAnalytics(signal),
+        apiClient.get<Array<{ sku_id: string; sku_name?: string; material_group_name?: string }>>('/api/v1/skus', { signal }).catch(() => []),
+      ]);
+
+      const labelMap: Record<string, string> = {};
+      for (const item of skusList) {
+        const id = String(item.sku_id);
+        labelMap[id] = item.sku_name ? `${item.sku_name} (${id})` : id;
+      }
+      setSkuLabels(labelMap);
 
       setMetrics(response.forecast_metrics || []);
       setPredictions(response.forecast_predictions || []);
       setSkuMetrics(response.sku_forecast_metrics || []);
       setMonthlyDemand(response.monthly_demand || []);
+      setForecastWindow(response.forecast_window || null);
       if (response.sku_forecast_predictions) {
         setSkuPredictions(response.sku_forecast_predictions);
       }
@@ -107,6 +127,24 @@ export const ForecastsView: React.FC = () => {
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (selectedSku === 'all') {
+      setSelectedSkuPreds([]);
+      return;
+    }
+    const existing = skuPredictions.filter((p) => String(p.sku_id) === selectedSku);
+    if (existing.length > 0) {
+      setSelectedSkuPreds(existing);
+      return;
+    }
+    const controller = new AbortController();
+    void forecastService
+      .getSkuForecast(selectedSku, controller.signal)
+      .then((res) => setSelectedSkuPreds(res.predictions || []))
+      .catch(() => setSelectedSkuPreds([]));
+    return () => controller.abort();
+  }, [selectedSku, skuPredictions]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,18 +175,23 @@ export const ForecastsView: React.FC = () => {
   const skuCount = useMemo(() => new Set(skuMetrics.map((item) => item.sku_id)).size, [skuMetrics]);
 
   const skuOptions = useMemo(() => {
-    return Array.from(new Set(skuMetrics.map((item) => String(item.sku_id)))).sort(
-      (a, b) => Number(a) - Number(b)
+    return Array.from(new Set(skuMetrics.map((item) => String(item.sku_id)))).sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true })
     );
   }, [skuMetrics]);
+
+  const formatSkuLabel = useCallback(
+    (id: string) => skuLabels[id] || id,
+    [skuLabels]
+  );
 
   const filteredSkuOptions = useMemo(() => {
     if (!skuSearchQuery.trim()) return skuOptions;
     const term = skuSearchQuery.toLowerCase();
-    return skuOptions.filter((id) =>
-      getSkuDisplayName(id).toLowerCase().includes(term) || id.includes(term)
+    return skuOptions.filter(
+      (id) => formatSkuLabel(id).toLowerCase().includes(term) || id.toLowerCase().includes(term)
     );
-  }, [skuOptions, skuSearchQuery]);
+  }, [skuOptions, skuSearchQuery, formatSkuLabel]);
 
   const handleSkuSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,28 +200,35 @@ export const ForecastsView: React.FC = () => {
     }
   };
 
+  const firstPredMonth = predictions[0]?.month ? String(predictions[0].month) : '2025-10-01';
+  const originMonth = forecastWindow?.origin_month || '2025-09';
+
   // Build chart dataset with unified type
   const chartData: ForecastChartPoint[] = useMemo(() => {
-    if (selectedSku !== 'all' && skuPredictions.length > 0) {
-      return skuPredictions
-        .filter((item) => String(item.sku_id) === selectedSku)
-        .slice(0, horizonMonths)
-        .map((item) => ({
-          month: String(item.month).substring(0, 7),
-          actual: item.actual !== undefined ? Number(item.actual) : undefined,
-          forecast:
-            activeModel === 'seasonal_naive'
-              ? Number(item.seasonal_naive)
-              : Number(item.holt_winters),
-          periodType: 'Forecast Evaluation',
-        }));
+    if (selectedSku !== 'all') {
+      const source = selectedSkuPreds.length > 0
+        ? selectedSkuPreds
+        : skuPredictions.filter((item) => String(item.sku_id) === selectedSku);
+      return source.slice(0, horizonMonths).map((item) => ({
+        month: String(item.month).substring(0, 7),
+        actual: item.actual !== undefined ? Number(item.actual) : undefined,
+        forecast:
+          activeModel === 'seasonal_naive'
+            ? Number(item.seasonal_naive)
+            : Number(item.holt_winters),
+        holt_winters: Number(item.holt_winters),
+        seasonal_naive: Number(item.seasonal_naive),
+        periodType: 'Forecast Evaluation',
+      }));
     }
 
     const slicedPreds = predictions.slice(0, horizonMonths);
 
-    // Prior 6 months of historical observations before 2024
-    const priorHistory: ForecastChartPoint[] = monthlyDemand
-      .filter((d) => String(d.month) >= '2023-07-01' && String(d.month) < '2024-01-01')
+    // Prior 6 months of historical observations immediately preceding holdout start
+    const priorHistory: ForecastChartPoint[] = [...monthlyDemand]
+      .filter((d) => String(d.month) < firstPredMonth)
+      .sort((a, b) => String(a.month).localeCompare(String(b.month)))
+      .slice(-6)
       .map((d) => ({
         month: String(d.month).substring(0, 7),
         actual: Number(d.total_demand),
@@ -208,13 +258,23 @@ export const ForecastsView: React.FC = () => {
     });
 
     return [...priorHistory, ...forecastPoints];
-  }, [predictions, monthlyDemand, skuPredictions, selectedSku, activeModel, horizonMonths]);
+  }, [predictions, monthlyDemand, skuPredictions, selectedSkuPreds, selectedSku, activeModel, horizonMonths, firstPredMonth]);
 
-  // Derived KPI values over selected horizon
-  const horizonPredictions = useMemo(
-    () => predictions.slice(0, horizonMonths),
-    [predictions, horizonMonths]
-  );
+  // Derived KPI values over selected horizon (supports both Portfolio and individual SKU drilldown)
+  const horizonPredictions = useMemo<ForecastPredictionPoint[]>(() => {
+    if (selectedSku !== 'all') {
+      const source = selectedSkuPreds.length > 0
+        ? selectedSkuPreds
+        : skuPredictions.filter((item) => String(item.sku_id) === selectedSku);
+      return source.slice(0, horizonMonths).map((item) => ({
+        month: String(item.month),
+        actual: item.actual,
+        seasonal_naive: item.seasonal_naive,
+        holt_winters: item.holt_winters,
+      }));
+    }
+    return predictions.slice(0, horizonMonths);
+  }, [predictions, skuPredictions, selectedSkuPreds, selectedSku, horizonMonths]);
 
   const totalForecastDemand = useMemo(() => {
     return horizonPredictions.reduce((sum, item) => {
@@ -374,7 +434,7 @@ export const ForecastsView: React.FC = () => {
               <option value="all">Portfolio Total (All SKUs)</option>
               {filteredSkuOptions.map((id) => (
                 <option key={id} value={id}>
-                  {getSkuDisplayName(id)}
+                  {formatSkuLabel(id)}
                 </option>
               ))}
             </select>
@@ -401,7 +461,7 @@ export const ForecastsView: React.FC = () => {
             Model WAPE Accuracy
           </label>
           <strong className="text-2xl md:text-3xl font-extrabold text-[#16A77A] block my-1">
-            {bestModel ? formatWape(bestModel.WAPE_pct) : '1.48%'}
+            {bestModel ? formatWape(bestModel.WAPE_pct) : '—'}
           </strong>
           <span className="text-[11px] text-[#16A77A] font-semibold">
             {modelLabel(activeModel)}
@@ -410,12 +470,14 @@ export const ForecastsView: React.FC = () => {
 
         <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
           <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
-            Next Period (M+1) Demand
+            Next Period (M+1) Volume
           </label>
           <strong className="text-2xl md:text-3xl font-extrabold text-[#F47721] block my-1">
-            {predictions.length > 0 ? formatUnits(predictions[0].holt_winters) : '1.81M'} units
+            {predictions.length > 0 ? formatUnits(predictions[0].holt_winters) : '—'} units
           </strong>
-          <span className="text-[11px] text-[#71808A]">Jan 2024 Forecast</span>
+          <span className="text-[11px] text-[#71808A]">
+            {firstPredMonth.substring(0, 7)} Holdout Start
+          </span>
         </div>
 
         <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
@@ -423,10 +485,10 @@ export const ForecastsView: React.FC = () => {
             Holdout Evaluation Window
           </label>
           <strong className="text-xl md:text-2xl font-extrabold text-[#17232B] block my-1">
-            2024 (12M)
+            {forecastWindow?.holdout_period ?? '2025-10 to 2026-09'}
           </strong>
           <span className="text-[11px] text-[#71808A]">
-            48M Training (2020–2023)
+            {forecastWindow?.train_months ?? 69}M Training ({forecastWindow?.train_period ?? '2020-01 to 2025-09'})
           </span>
         </div>
       </div>
@@ -500,7 +562,7 @@ export const ForecastsView: React.FC = () => {
                     : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F4F6F7]'
                 }`}
               >
-                {showAllModels ? '✓ Showing All 3 Models' : '+ Overlay All 3 Models'}
+                {showAllModels ? 'Showing All 3 Models' : '+ Overlay All 3 Models'}
               </button>
             )}
 
@@ -591,11 +653,11 @@ export const ForecastsView: React.FC = () => {
                 />
 
                 <ReferenceLine
-                  x="2023-12"
+                  x={originMonth}
                   stroke="#D13939"
                   strokeDasharray="4 4"
                   label={{
-                    value: 'Forecast Origin (2024)',
+                    value: `Holdout Origin (${firstPredMonth.substring(0, 7)})`,
                     position: 'insideTopLeft',
                     fill: '#D13939',
                     fontSize: 10,
@@ -870,14 +932,13 @@ export const ForecastsView: React.FC = () => {
         <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 pb-3 border-b border-[#E5EAED] mb-3">
-              <Sparkles className="w-4 h-4 text-[#F47721]" />
               <h3 className="text-sm font-extrabold text-[#17232B] m-0">
                 Forecasting Safeguards
               </h3>
             </div>
 
             <p className="text-xs text-[#71808A] leading-relaxed mb-3">
-              Models are evaluated chronologically on holdout observations (2024-01 through 2024-12) strictly using information available prior to the forecast origin.
+              Models are evaluated chronologically on synthetic historical holdout observations ({forecastWindow?.holdout_period ?? '2025-10 to 2026-09'}) strictly using information prior to the origin. No actual future material price predictions are claimed.
             </p>
 
             <div className="space-y-2 text-xs">
@@ -898,7 +959,7 @@ export const ForecastsView: React.FC = () => {
           </div>
 
           <div className="pt-4 border-t border-[#E5EAED] text-[11px] text-[#71808A] flex items-center justify-between">
-            <span>Evaluated SKUs: {skuCount || 156}</span>
+            <span>Evaluated SKUs: {skuCount || 0}</span>
             <span className="text-[#16A77A] font-bold">Validated</span>
           </div>
         </div>
