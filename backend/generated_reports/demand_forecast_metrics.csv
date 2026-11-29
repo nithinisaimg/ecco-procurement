@@ -1,0 +1,4 @@
+model,MAE,RMSE,WAPE_pct
+holt_winters,52838.7924,66995.0854,4.7968
+seasonal_naive,73869.25,85288.1326,6.706
+moving_average_3,76744.2686,110328.294,6.967

@@ -486,34 +486,50 @@ def list_dq_validations(pipeline_run_id: Optional[str] = None, status: Optional[
     return results
 
 # -----------------------------------------------------------------------------
-# PostgreSQL Schema Inspector
+# PostgreSQL Schema Inspector (public + synthetic schemas)
 # -----------------------------------------------------------------------------
 
 @app.get("/api/v1/datasets/tables")
-def get_tables(db: Session = Depends(get_db)):
+def get_tables(schema: Optional[str] = None, db: Session = Depends(get_db)):
     inspector = inspect(engine)
-    table_names = inspector.get_table_names()
+    target_schemas = [schema] if schema else ["synthetic", "public"]
     results = []
-    for t in table_names:
-        cols = inspector.get_columns(t)
-        results.append({
-            "table_name": t,
-            "table_schema": "public",
-            "row_count_estimate": 0,
-            "column_count": len(cols),
-        })
+    for sch in target_schemas:
+        try:
+            table_names = inspector.get_table_names(schema=sch)
+        except Exception:
+            continue
+        for t in table_names:
+            cols = inspector.get_columns(t, schema=sch)
+            cnt = 0
+            try:
+                cnt = int(db.execute(text(f'SELECT COUNT(*) FROM "{sch}"."{t}"')).scalar_one())
+            except Exception:
+                cnt = 0
+            results.append({
+                "table_name": t,
+                "table_schema": sch,
+                "row_count_estimate": cnt,
+                "column_count": len(cols),
+            })
     return results
 
 @app.get("/api/v1/datasets/tables/{table_name}/schema")
-def get_table_schema(table_name: str, db: Session = Depends(get_db)):
+def get_table_schema(table_name: str, schema: Optional[str] = None, db: Session = Depends(get_db)):
     inspector = inspect(engine)
-    if not inspector.has_table(table_name):
+    resolved_schema = schema
+    if not resolved_schema:
+        if inspector.has_table(table_name, schema="synthetic"):
+            resolved_schema = "synthetic"
+        elif inspector.has_table(table_name, schema="public"):
+            resolved_schema = "public"
+    if not resolved_schema or not inspector.has_table(table_name, schema=resolved_schema):
         raise HTTPException(status_code=404, detail=f"Table '{table_name}' not found in database.")
 
-    columns_raw = inspector.get_columns(table_name)
-    pk_constraint = inspector.get_pk_constraint(table_name)
+    columns_raw = inspector.get_columns(table_name, schema=resolved_schema)
+    pk_constraint = inspector.get_pk_constraint(table_name, schema=resolved_schema)
     pk_cols = pk_constraint.get("constrained_columns", [])
-    fks = inspector.get_foreign_keys(table_name)
+    fks = inspector.get_foreign_keys(table_name, schema=resolved_schema)
     fk_map = {}
     for fk in fks:
         for c in fk.get("constrained_columns", []):
@@ -532,7 +548,7 @@ def get_table_schema(table_name: str, db: Session = Depends(get_db)):
 
     return {
         "table_name": table_name,
-        "table_schema": "public",
+        "table_schema": resolved_schema,
         "columns": cols,
     }
 
@@ -544,8 +560,23 @@ def get_table_schema(table_name: str, db: Session = Depends(get_db)):
 def list_audit_logs(limit: int = 50, db: Session = Depends(get_db)):
     return db.query(AuditLogModel).order_by(AuditLogModel.created_at.desc()).limit(limit).all()
 
-# Read-only supplier management endpoint backed by PostgreSQL supplier tables.
-# Both paths are provided to support the versioned API and the existing frontend route.
+# Read-only supplier management endpoint backed by PostgreSQL `synthetic.dim_vendor`
+# and `synthetic.fact_vendor_performance_quarterly` (weighted by delivery_lines).
+_COUNTRY_TO_REGION = {
+    "PT": "Europe", "SK": "Europe", "IT": "Europe", "ES": "Europe", "DE": "Europe",
+    "TR": "EMEA", "IN": "South Asia", "CN": "APAC", "VN": "APAC", "TH": "APAC",
+    "ID": "APAC", "BR": "LATAM",
+}
+_TIER_MAP = {
+    "Strategic": "Tier 1",
+    "Preferred": "Tier 2",
+    "Approved": "Tier 3",
+}
+_STATUS_MAP = {
+    "Approved": "approved",
+    "Conditional": "under_review",
+}
+
 @app.get("/api/v1/suppliers")
 @app.get("/api/suppliers")
 def list_suppliers(
@@ -554,64 +585,131 @@ def list_suppliers(
     db: Session = Depends(get_db),
 ):
     query = text("""
+        WITH vpq AS (
+            SELECT
+                vendor_id,
+                plant_id,
+                quarter_start,
+                AVG(delivery_lines)::numeric AS delivery_lines,
+                AVG(on_time_delivery_pct)::numeric AS otif,
+                AVG(defect_rate_pct)::numeric AS defect_pct,
+                AVG(avg_actual_lead_days)::numeric AS lead_days
+            FROM synthetic.fact_vendor_performance_quarterly
+            GROUP BY vendor_id, plant_id, quarter_start
+        ),
+        vp_agg AS (
+            SELECT
+                vendor_id,
+                ROUND((SUM(otif * delivery_lines) / NULLIF(SUM(delivery_lines), 0))::numeric, 1)::float AS avg_otif,
+                ROUND((SUM(defect_pct * delivery_lines) / NULLIF(SUM(delivery_lines), 0))::numeric, 2)::float AS avg_defect,
+                ROUND((SUM(lead_days * delivery_lines) / NULLIF(SUM(delivery_lines), 0))::numeric, 1)::float AS avg_lead_days
+            FROM vpq
+            GROUP BY vendor_id
+        ),
+        dedup_proc AS (
+            SELECT DISTINCT ON (f.vendor_material_id, f.month)
+                b.vendor_id,
+                COALESCE(f.order_value_eur, 0)::float AS order_value_eur,
+                COALESCE(f.po_qty, 0)::float AS po_qty
+            FROM synthetic.fact_procurement_monthly f
+            JOIN synthetic.bridge_vendor_material b
+                ON f.vendor_material_id = b.vendor_material_id
+            ORDER BY f.vendor_material_id, f.month, f.procurement_id ASC
+        ),
+        spend_agg AS (
+            SELECT
+                vendor_id,
+                ROUND(SUM(order_value_eur)::numeric, 2)::float AS total_spend_eur,
+                ROUND(SUM(po_qty)::numeric, 2)::float AS total_po_qty
+            FROM dedup_proc
+            GROUP BY vendor_id
+        )
         SELECT
-            s.supplier_id,
-            s.supplier_name,
-            s.country,
-            s.region,
-            ROUND(AVG(p.reliability_score), 2) AS avg_reliability,
-            ROUND(AVG(p.avg_lead_time_days), 2) AS avg_lead_time_days
-        FROM supplier s
-        LEFT JOIN supplier_performance p
-            ON p.supplier_id = s.supplier_id
-        GROUP BY
-            s.supplier_id,
-            s.supplier_name,
-            s.country,
-            s.region
-        ORDER BY s.supplier_id
+            v.vendor_id,
+            v.vendor_name,
+            v.vendor_country,
+            v.preferred_currency,
+            v.approved_status,
+            v.payment_terms_days,
+            v.incoterm,
+            v.vendor_tier,
+            vp.avg_otif,
+            vp.avg_defect,
+            vp.avg_lead_days,
+            COALESCE(sa.total_spend_eur, 0)::float AS total_spend_eur,
+            COALESCE(sa.total_po_qty, 0)::float AS total_po_qty
+        FROM synthetic.dim_vendor v
+        LEFT JOIN vp_agg vp ON v.vendor_id = vp.vendor_id
+        LEFT JOIN spend_agg sa ON v.vendor_id = sa.vendor_id
+        ORDER BY sa.total_spend_eur DESC NULLS LAST, v.vendor_id ASC
     """)
 
     rows = db.execute(query).mappings().all()
-    suppliers = [
-        {
-            "id": str(row["supplier_id"]),
-            "code": f"SUP-{row['supplier_id']:03d}",
-            "name": row["supplier_name"],
-            "country": row["country"],
-            "region": row["region"],
-            # These classifications are not stored in the inspected schema.
-            "tier": "Unclassified",
-            "rating": None,
-            "on_time_delivery_rate": float(row["avg_reliability"])
-                if row["avg_reliability"] is not None else None,
-            "avg_lead_time_days": float(row["avg_lead_time_days"])
-                if row["avg_lead_time_days"] is not None else None,
-            "quality_score": None,
+    suppliers = []
+    for row in rows:
+        otif = float(row["avg_otif"]) if row["avg_otif"] is not None else None
+        defect = float(row["avg_defect"]) if row["avg_defect"] is not None else None
+        lead_days = float(row["avg_lead_days"]) if row["avg_lead_days"] is not None else None
+        quality_score = round(max(0.0, 100.0 - defect), 2) if defect is not None else None
+        rating = (
+            round(max(1.0, min(5.0, ((otif * 0.7) + ((100.0 - min(15.0, defect * 5.0)) * 0.3)) / 20.0)), 2)
+            if (otif is not None and defect is not None)
+            else None
+        )
+        mapped_tier = _TIER_MAP.get(row["vendor_tier"], row["vendor_tier"])
+        mapped_status = _STATUS_MAP.get(row["approved_status"], "under_review")
+
+        suppliers.append({
+            "id": str(row["vendor_id"]),
+            "code": f"VND-{row['vendor_id']}",
+            "name": row["vendor_name"],
+            "country": row["vendor_country"],
+            "region": _COUNTRY_TO_REGION.get(row["vendor_country"], "Global"),
+            "tier": mapped_tier,
+            "vendor_tier": row["vendor_tier"],
+            "preferred_currency": row["preferred_currency"],
+            "payment_terms_days": row["payment_terms_days"],
+            "incoterm": row["incoterm"],
+            "rating": rating,
+            "on_time_delivery_rate": otif,
+            "avg_lead_time_days": lead_days,
+            "defect_rate_pct": defect,
+            "quality_score": quality_score,
             "esg_compliance_score": None,
-            "status": "under_review",
+            "total_spend_eur": float(row["total_spend_eur"] or 0.0),
+            "total_po_qty": float(row["total_po_qty"] or 0.0),
+            "status": mapped_status,
+            "approved_status": row["approved_status"],
             "contact_email": None,
-        }
-        for row in rows
-    ]
+        })
 
     if tier and tier.lower() != "all":
-        suppliers = [supplier for supplier in suppliers if supplier["tier"] == tier]
+        t_norm = tier.lower().strip()
+        suppliers = [
+            s for s in suppliers
+            if s["tier"].lower() == t_norm or (s.get("vendor_tier") or "").lower() == t_norm
+        ]
 
     if status and status.lower() != "all":
-        suppliers = [supplier for supplier in suppliers if supplier["status"] == status.lower()]
+        st_norm = status.lower().strip()
+        suppliers = [
+            s for s in suppliers
+            if s["status"].lower() == st_norm or (s.get("approved_status") or "").lower() == st_norm
+        ]
 
     return suppliers
 
 
-
-# Read-only historical purchase transactions backed by PostgreSQL.
-# These are historical purchase records, not active purchase-order workflow items.
+# Read-only historical monthly procurement aggregates backed by PostgreSQL `synthetic`.
+# Uses canonical join via `vendor_material_id -> bridge_vendor_material` and flags DQ conditions.
 @app.get("/api/v1/purchases")
 @app.get("/api/purchases")
 def list_purchases(
     status: Optional[str] = None,
-    supplier_id: Optional[int] = None,
+    supplier_id: Optional[str] = None,
+    plant_id: Optional[str] = None,
+    year: Optional[int] = None,
+    include_zero_activity: bool = False,
     page: int = 1,
     limit: int = 100,
     db: Session = Depends(get_db),
@@ -621,113 +719,189 @@ def list_purchases(
     if limit < 1 or limit > 1000:
         raise HTTPException(status_code=400, detail="limit must be between 1 and 1000")
 
-    # The source schema has no operational PO status. Only expose the truthful
-    # historical classification; unsupported workflow statuses return no rows.
     if status and status.lower() not in ("all", "historical"):
         return []
 
-    # Build the supplier filter only when a supplier ID is supplied.
-    # This avoids passing an untyped NULL parameter to PostgreSQL.
-    where_clause = ""
-    params = {
+    filters = []
+    params: Dict[str, Any] = {
         "limit": limit,
         "offset": (page - 1) * limit,
     }
+    if not include_zero_activity:
+        filters.append("f.is_zero_activity = 0")
+    if supplier_id is not None and str(supplier_id).strip():
+        filters.append("b.vendor_id = :supplier_id")
+        params["supplier_id"] = str(supplier_id).strip()
+    if plant_id:
+        filters.append("f.plant_id = :plant_id")
+        params["plant_id"] = plant_id
+    if year is not None:
+        filters.append("EXTRACT(YEAR FROM f.month)::int = :year")
+        params["year"] = year
 
-    if supplier_id is not None:
-        where_clause = "WHERE p.supplier_id = :supplier_id"
-        params["supplier_id"] = supplier_id
+    where_clause = f"WHERE {' AND '.join(filters)}" if filters else ""
 
     query = text(f"""
         SELECT
-            p.purchase_id,
-            p.supplier_id,
-            s.supplier_name,
-            p.sku_id,
-            k.sku_code,
-            COALESCE(
-                NULLIF(k.sku_name, ''),
-                k.article_name,
-                k.sku_code
-            ) AS sku_name,
-            k.unit,
-            p.quantity,
-            p.unit_price,
-            p.total_cost,
-            p.currency,
-            p.purchase_date
-        FROM purchase AS p
-        INNER JOIN supplier AS s
-            ON s.supplier_id = p.supplier_id
-        INNER JOIN sku AS k
-            ON k.sku_id = p.sku_id
+            f.procurement_id,
+            b.vendor_id AS canonical_vendor_id,
+            f.vendor_id AS reported_vendor_id,
+            v.vendor_name,
+            f.material_id,
+            m.material_7,
+            m.material_description,
+            m.base_uom,
+            f.plant_id,
+            pl.plant_name,
+            f.po_qty,
+            f.po_uom,
+            f.gr_qty,
+            f.gr_uom,
+            f.unit_price_local,
+            f.order_value_local,
+            f.order_value_eur,
+            f.order_currency,
+            f.month,
+            f.is_zero_activity
+        FROM synthetic.fact_procurement_monthly f
+        INNER JOIN synthetic.bridge_vendor_material b
+            ON b.vendor_material_id = f.vendor_material_id
+        INNER JOIN synthetic.dim_vendor v
+            ON v.vendor_id = b.vendor_id
+        INNER JOIN synthetic.dim_material m
+            ON m.material_id = f.material_id
+        INNER JOIN synthetic.dim_plant pl
+            ON pl.plant_id = f.plant_id
         {where_clause}
-        ORDER BY p.purchase_date DESC NULLS LAST, p.purchase_id DESC
+        ORDER BY f.month DESC, f.procurement_id ASC
         LIMIT :limit
         OFFSET :offset
     """)
 
     rows = db.execute(query, params).mappings().all()
+    results = []
+    for row in rows:
+        po_qty = float(row["po_qty"]) if row["po_qty"] is not None else 0.0
+        gr_qty = float(row["gr_qty"]) if row["gr_qty"] is not None else 0.0
+        eur_val = float(row["order_value_eur"]) if row["order_value_eur"] is not None else 0.0
+        unit_price_eur = round(eur_val / po_qty, 4) if (po_qty > 0 and row["order_value_eur"] is not None) else 0.0
 
-    return [
-        {
-            "id": str(row["purchase_id"]),
-            "po_number": f"HPO-{int(row['purchase_id']):06d}",
-            "supplier_id": str(row["supplier_id"]),
-            "supplier_name": row["supplier_name"],
-            # The existing PurchaseOrder interface uses commodity_* names.
-            # These values are SKU references, not commodity-table references.
-            "commodity_id": str(row["sku_id"]),
-            "commodity_name": (
-                f"{row['sku_name']} ({row['sku_code']})"
-                if row["sku_code"] else row["sku_name"]
-            ),
-            "quantity": float(row["quantity"]) if row["quantity"] is not None else 0.0,
-            "unit": row["unit"] or "—",
-            "unit_price": float(row["unit_price"]) if row["unit_price"] is not None else 0.0,
-            "total_amount": float(row["total_cost"]) if row["total_cost"] is not None else 0.0,
-            "currency": row["currency"] or "EUR",
-            "order_date": row["purchase_date"].isoformat() if row["purchase_date"] else None,
+        dq_flags = []
+        if row["reported_vendor_id"] != row["canonical_vendor_id"]:
+            dq_flags.append("DQ07:vendor_mismatch")
+        if row["order_value_local"] is None:
+            dq_flags.append("DQ01:missing_order_value")
+        if row["po_qty"] is None:
+            dq_flags.append("DQ02:missing_po_qty")
+        if gr_qty < 0:
+            dq_flags.append("DQ04:negative_gr")
+        if row["order_currency"] == "EURO":
+            dq_flags.append("DQ06:invalid_currency")
+        if row["po_uom"] != row["base_uom"]:
+            dq_flags.append("DQ09:uom_mismatch")
+
+        results.append({
+            "id": row["procurement_id"],
+            "po_number": row["procurement_id"],
+            "supplier_id": row["canonical_vendor_id"],
+            "reported_vendor_id": row["reported_vendor_id"],
+            "supplier_name": row["vendor_name"],
+            "commodity_id": row["material_id"],
+            "commodity_name": f"{row['material_description']} ({row['material_id']})",
+            "plant_id": row["plant_id"],
+            "plant_name": row["plant_name"],
+            "quantity": po_qty,
+            "gr_qty": gr_qty,
+            "unit": row["po_uom"] or row["base_uom"] or "—",
+            "base_uom": row["base_uom"],
+            "unit_price": unit_price_eur,
+            "unit_price_local": float(row["unit_price_local"]) if row["unit_price_local"] is not None else None,
+            "total_amount": eur_val,
+            "order_value_local": float(row["order_value_local"]) if row["order_value_local"] is not None else None,
+            "currency": row["order_currency"] or "EUR",
+            "order_date": row["month"].isoformat() if row["month"] else None,
             "expected_delivery_date": None,
             "status": "historical",
-        }
-        for row in rows
-    ]
+            "dq_flags": dq_flags,
+        })
+    return results
 
 
-
-# Read-only procurement analytics endpoints
-# Read-only catalog SKUs backed by PostgreSQL public.sku
+# Read-only catalog SKUs backed by PostgreSQL `synthetic.dim_material`
 @app.get("/api/v1/skus")
 @app.get("/api/skus")
 def list_skus(db: Session = Depends(get_db)):
     query = text("""
-        SELECT 
-            sku_id, article_sku, sku_code, style_code, color_code, 
-            article_name, sku_name, collection_line, gender, 
-            product_type, colorway, category, unit
-        FROM public.sku
-        ORDER BY sku_id;
+        WITH dedup_proc AS (
+            SELECT DISTINCT ON (f.vendor_material_id, f.month)
+                f.material_id,
+                COALESCE(f.po_qty, 0)::float AS po_qty,
+                f.gr_qty::float AS gr_qty,
+                COALESCE(f.order_value_eur, 0)::float AS order_value_eur
+            FROM synthetic.fact_procurement_monthly f
+            ORDER BY f.vendor_material_id, f.month, f.procurement_id ASC
+        ),
+        mat_agg AS (
+            SELECT
+                material_id,
+                ROUND(SUM(po_qty)::numeric, 2)::float AS total_po_qty,
+                ROUND(SUM(gr_qty)::numeric, 2)::float AS total_gr_qty,
+                ROUND(SUM(order_value_eur)::numeric, 2)::float AS total_spend_eur
+            FROM dedup_proc
+            GROUP BY material_id
+        ),
+        sup_cov AS (
+            SELECT
+                material_id,
+                COUNT(DISTINCT vendor_id)::int AS supplier_count,
+                ROUND(AVG(lead_time_days)::numeric, 1)::float AS avg_lead_time_days
+            FROM synthetic.bridge_vendor_material
+            GROUP BY material_id
+        )
+        SELECT
+            m.material_id,
+            m.material_7,
+            m.material_description,
+            m.material_group_id,
+            m.material_group_name,
+            m.base_uom,
+            m.product_category,
+            m.active_from,
+            m.active_to,
+            COALESCE(sc.supplier_count, 0) AS supplier_count,
+            sc.avg_lead_time_days,
+            COALESCE(ma.total_po_qty, 0)::float AS total_po_qty,
+            COALESCE(ma.total_gr_qty, 0)::float AS total_gr_qty,
+            COALESCE(ma.total_spend_eur, 0)::float AS total_spend_eur
+        FROM synthetic.dim_material m
+        LEFT JOIN sup_cov sc ON m.material_id = sc.material_id
+        LEFT JOIN mat_agg ma ON m.material_id = ma.material_id
+        ORDER BY m.material_id ASC
     """)
     rows = db.execute(query).mappings().all()
     return [
         {
-            "sku_id": row["sku_id"],
-            "sku_code": row["sku_code"],
-            "sku_name": row["sku_name"],
-            "article_name": row["article_name"],
-            "collection_line": row["collection_line"],
-            "gender": row["gender"],
-            "product_type": row["product_type"],
-            "colorway": row["colorway"],
-            "category": row["category"],
-            "display_name": (
-                f"{row['sku_name']} - {row['colorway']} ({row['sku_code']})"
-                if row["colorway"] and row["sku_code"]
-                else f"{row['sku_name']} ({row['sku_code']})"
-                if row["sku_code"]
-                else row["sku_name"]
-            ),
+            "sku_id": row["material_id"],
+            "material_id": row["material_id"],
+            "sku_code": row["material_7"],
+            "material_7": row["material_7"],
+            "sku_name": row["material_description"],
+            "article_name": row["material_description"],
+            "collection_line": row["material_group_name"],
+            "material_group_id": row["material_group_id"],
+            "material_group_name": row["material_group_name"],
+            "base_uom": row["base_uom"],
+            "product_type": row["product_category"],
+            "category": row["material_group_name"],
+            "product_category": row["product_category"],
+            "active_from": row["active_from"].isoformat() if row["active_from"] else None,
+            "active_to": row["active_to"].isoformat() if row["active_to"] else None,
+            "supplier_count": int(row["supplier_count"] or 0),
+            "avg_lead_time_days": float(row["avg_lead_time_days"]) if row["avg_lead_time_days"] is not None else None,
+            "total_po_qty": float(row["total_po_qty"] or 0.0),
+            "total_gr_qty": float(row["total_gr_qty"] or 0.0),
+            "total_spend_eur": float(row["total_spend_eur"] or 0.0),
+            "display_name": f"{row['material_description']} ({row['material_id']})",
         }
         for row in rows
     ]
@@ -743,3 +917,7 @@ app.include_router(commodities_router)
 # Synthetic demonstration dataset endpoints
 from synthetic_api import router as synthetic_router
 app.include_router(synthetic_router)
+
+# AI Commodity Intelligence & RAG endpoints
+from commodity_intel_api import router as commodity_intel_router
+app.include_router(commodity_intel_router)

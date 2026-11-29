@@ -8,6 +8,7 @@ import { PurchasesView } from '../features/purchases/PurchasesView';
 import { ForecastsView } from '../features/forecasts/ForecastsView';
 import { RecommendationsView } from '../features/recommendations/RecommendationsView';
 import { DiagnosticsView } from '../features/diagnostics/DiagnosticsView';
+import { CommodityIntelligenceView } from '../features/commodity-intel/CommodityIntelligenceView';
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +46,10 @@ export const router = createBrowserRouter([
       {
         path: 'diagnostics',
         element: <DiagnosticsView />,
+      },
+      {
+        path: 'commodity-intelligence',
+        element: <CommodityIntelligenceView />,
       },
       {
         path: '*',

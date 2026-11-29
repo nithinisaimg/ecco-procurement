@@ -1,0 +1,96 @@
+supplier_id,supplier_name,vendor_country,vendor_tier,approved_status,avg_reliability,avg_lead_time_days,defect_rate_pct,min_reliability,max_lead_time_days,total_delivery_lines
+100085,Summit Industrial Supply 065,TR,Preferred,Approved,88.0,44.98,1.57,75.8,69.0,8114
+100043,Nova Trading 023,DE,Preferred,Approved,87.6,51.9,1.49,81.34,72.5,8033
+100100,Boreal Materials 080,VN,Preferred,Approved,87.5,50.01,1.46,79.2,71.6,7972
+100051,Orion Industrial Supply 031,CN,Strategic,Approved,87.63,48.14,1.47,78.38,74.3,7957
+100057,Vertex Materials 037,PT,Strategic,Approved,87.55,48.02,1.48,75.85,69.0,7945
+100093,Delta Polymers 073,PT,Strategic,Approved,88.2,48.48,1.54,80.0,63.7,7908
+100044,Evergreen Leatherworks 024,BR,Approved,Approved,87.17,54.55,1.51,69.3,67.0,7906
+100101,Atlas Polymers 081,TH,Approved,Approved,87.77,48.89,1.43,69.3,86.0,7902
+100102,Meridian Industrial Supply 082,ID,Strategic,Approved,87.79,51.09,1.44,76.6,69.5,7901
+100031,Orion Materials 011,DE,Preferred,Approved,89.19,37.97,1.44,80.63,48.7,7900
+100089,Sterling Accessories 069,TH,Approved,Approved,88.99,53.51,1.42,78.65,82.5,7893
+100030,Lotus Footwear Components 010,ID,Strategic,Approved,87.3,49.59,1.49,74.1,67.0,7891
+100061,Atlas Leatherworks 041,TR,Preferred,Approved,87.91,52.58,1.51,78.6,63.8,7874
+100088,Prime Rubber Co 068,VN,Preferred,Approved,88.2,53.34,1.51,81.46,75.4,7849
+100068,Prime Industrial Supply 048,BR,Approved,Approved,88.84,47.74,1.47,80.05,65.3,7842
+100113,Delta Leatherworks 093,TH,Approved,Approved,87.77,54.42,1.51,80.35,75.0,7840
+100072,Crest Accessories 052,ES,Strategic,Approved,87.12,47.57,1.52,78.93,71.0,7830
+100027,Pacific Leatherworks 007,CN,Strategic,Approved,89.52,47.45,1.52,81.65,64.4,7829
+100023,Nova Textiles 003,IT,Approved,Approved,88.26,64.13,1.45,73.3,99.0,7825
+100052,Crest Trading 032,VN,Preferred,Approved,86.82,44.92,1.5,77.63,59.5,7821
+100107,Pacific Footwear Components 087,IT,Approved,Approved,87.77,44.1,1.48,77.4,67.0,7817
+100103,Nova Trading 083,DE,Preferred,Approved,89.14,47.1,1.45,82.03,62.1,7813
+100092,Crest Textiles 072,BR,Approved,Approved,86.66,47.09,1.48,72.25,61.0,7806
+100084,Evergreen Polymers 064,ES,Strategic,Approved,87.0,51.49,1.49,79.08,61.5,7796
+100063,Nova Accessories 043,CN,Strategic,Approved,88.2,52.29,1.41,77.5,87.5,7794
+100049,Sterling Textiles 029,TR,Preferred,Approved,88.04,55.34,1.44,74.3,75.0,7791
+100077,Vertex Industrial Supply 057,TH,Approved,Approved,88.24,51.73,1.44,79.75,79.5,7772
+100079,Silver Leatherworks 059,DE,Preferred,Approved,87.56,53.77,1.37,74.75,68.3,7772
+100038,Crown Accessories 018,IN,Approved,Approved,87.53,56.18,1.5,79.03,77.3,7771
+100081,Atlas Footwear Components 061,PT,Strategic,Approved,87.14,55.35,1.46,81.48,75.6,7767
+100025,Summit Industrial Supply 005,TR,Preferred,Approved,86.77,42.82,1.48,72.5,65.8,7760
+100028,Prime Rubber Co 008,VN,Preferred,Approved,87.44,52.49,1.56,77.0,75.2,7758
+100104,Evergreen Leatherworks 084,BR,Approved,Approved,89.03,42.4,1.45,75.3,61.0,7756
+100040,Boreal Materials 020,VN,Preferred,Approved,87.99,42.25,1.52,76.2,73.5,7753
+100090,Lotus Footwear Components 070,ID,Strategic,Approved,88.01,60.48,1.61,80.1,92.0,7752
+100109,Sterling Textiles 089,TR,Preferred,Approved,88.2,51.39,1.44,78.1,72.6,7746
+100024,Evergreen Polymers 004,ES,Strategic,Approved,88.9,45.0,1.46,81.97,61.6,7742
+100055,Global Accessories 035,DE,Preferred,Approved,88.63,52.73,1.44,79.55,73.5,7738
+100059,Silver Polymers 039,IT,Approved,Approved,87.88,51.17,1.45,79.18,86.7,7733
+100080,Boreal Rubber Co 060,BR,Approved,Approved,87.54,44.11,1.53,79.1,64.8,7730
+100082,Meridian Materials 062,SK,Preferred,Approved,87.9,53.38,1.43,81.68,70.7,7709
+100036,Sunrise Leatherworks 016,ES,Strategic,Approved,88.22,49.51,1.42,80.46,66.0,7706
+100065,Summit Materials 045,TH,Approved,Approved,86.54,49.41,1.54,78.98,67.2,7702
+100053,Delta Leatherworks 033,TH,Approved,Approved,88.13,44.97,1.51,79.88,64.9,7699
+100026,Aster Trading 006,IN,Approved,Approved,88.67,50.66,1.53,76.4,71.7,7698
+100069,Sterling Trading 049,PT,Strategic,Approved,89.32,52.48,1.46,79.5,69.6,7695
+100022,Meridian Materials 002,SK,Preferred,Approved,86.74,52.2,1.51,75.5,74.0,7683
+100075,Global Textiles 055,CN,Strategic,Approved,87.57,58.28,1.48,79.07,82.4,7683
+100042,Meridian Industrial Supply 022,ID,Strategic,Approved,88.44,54.86,1.38,80.67,77.0,7682
+100054,Sierra Rubber Co 034,ID,Strategic,Approved,86.94,41.67,1.45,78.58,69.8,7681
+100076,Sunrise Polymers 056,VN,Preferred,Approved,87.41,53.37,1.57,79.3,63.3,7678
+100114,Sierra Rubber Co 094,ID,Strategic,Approved,87.92,49.06,1.47,77.75,66.6,7674
+100083,Nova Textiles 063,IT,Approved,Approved,87.66,48.24,1.49,82.28,69.1,7646
+100097,Vertex Rubber Co 077,TR,Preferred,Approved,87.93,47.07,1.44,80.7,65.3,7641
+100062,Meridian Rubber Co 042,IN,Approved,Approved,88.72,50.63,1.46,82.06,65.0,7634
+100050,Lotus Polymers 030,IN,Approved,Approved,86.82,44.66,1.44,77.35,61.7,7630
+100071,Orion Rubber Co 051,IT,Approved,Approved,88.48,55.87,1.52,78.93,72.0,7620
+100078,Crown Trading 058,ID,Strategic,Approved,87.99,50.54,1.38,78.77,71.3,7618
+100037,Vertex Rubber Co 017,TR,Preferred,Approved,86.91,52.67,1.47,77.75,85.5,7617
+100021,Althaf Shoes PVT. Ltd.,PT,Strategic,Conditional,88.87,49.52,1.44,76.0,65.5,7614
+100087,Pacific Leatherworks 067,CN,Strategic,Approved,89.67,52.66,1.43,79.5,71.0,7614
+100105,Summit Rubber Co 085,PT,Strategic,Approved,87.28,45.71,1.43,78.0,61.0,7613
+100115,Global Accessories 095,DE,Preferred,Approved,87.09,49.08,1.38,76.73,76.5,7608
+100041,Atlas Polymers 021,TH,Approved,Approved,88.36,46.13,1.5,77.3,68.0,7606
+100058,Crown Textiles 038,SK,Preferred,Approved,88.89,50.76,1.48,79.9,62.3,7605
+100047,Pacific Footwear Components 027,IT,Approved,Conditional,86.82,54.17,1.56,78.76,76.7,7599
+100046,Aster Accessories 026,SK,Preferred,Approved,87.73,51.58,1.45,78.67,73.5,7597
+100048,Prime Materials 028,ES,Strategic,Approved,88.67,46.13,1.44,73.9,61.4,7596
+100029,Sterling Accessories 009,TH,Approved,Approved,87.98,53.63,1.44,80.5,71.5,7594
+100070,Lotus Leatherworks 050,SK,Preferred,Approved,87.48,42.42,1.52,78.2,60.9,7593
+100111,Orion Industrial Supply 091,CN,Strategic,Approved,88.09,41.63,1.43,79.88,56.3,7593
+100056,Sunrise Footwear Components 036,BR,Approved,Approved,87.86,46.28,1.42,80.2,60.2,7582
+100106,Aster Accessories 086,SK,Preferred,Approved,88.62,52.48,1.48,80.65,72.0,7582
+100110,Lotus Polymers 090,IN,Approved,Approved,87.6,51.58,1.5,75.85,64.9,7579
+100060,Boreal Industrial Supply 040,ES,Strategic,Conditional,88.24,48.04,1.49,80.6,66.0,7564
+100099,Silver Footwear Components 079,CN,Strategic,Conditional,87.32,53.84,1.49,76.63,79.0,7564
+100112,Crest Trading 092,VN,Preferred,Conditional,88.05,47.53,1.57,79.82,67.0,7562
+100086,Aster Trading 066,IN,Approved,Conditional,87.72,55.27,1.49,77.18,71.5,7559
+100073,Delta Footwear Components 053,TR,Preferred,Conditional,88.28,50.57,1.47,82.23,64.5,7543
+100067,Pacific Polymers 047,DE,Preferred,Approved,87.95,54.67,1.47,75.3,91.0,7529
+100066,Aster Textiles 046,ID,Strategic,Approved,88.24,50.9,1.44,80.43,65.0,7520
+100045,Summit Rubber Co 025,PT,Strategic,Approved,88.3,50.68,1.47,74.0,66.4,7479
+100095,Global Trading 075,IT,Approved,Approved,88.2,53.61,1.44,78.37,66.0,7443
+100035,Global Trading 015,IT,Approved,Approved,88.03,52.18,1.53,79.96,66.8,7435
+100091,Orion Materials 071,DE,Preferred,Approved,87.51,47.21,1.46,76.35,63.3,7393
+100098,Crown Accessories 078,IN,Approved,Approved,88.04,48.6,1.45,74.5,99.0,7390
+100108,Prime Materials 088,ES,Strategic,Approved,88.1,52.78,1.47,75.15,70.2,7375
+100064,Evergreen Footwear Components 044,VN,Preferred,Approved,87.05,49.01,1.51,73.7,83.6,7339
+100034,Sierra Industrial Supply 014,SK,Preferred,Conditional,88.12,51.76,1.46,73.2,75.0,7281
+100032,Crest Textiles 012,BR,Approved,Approved,88.25,57.77,1.41,74.4,97.0,7270
+100096,Sunrise Leatherworks 076,ES,Strategic,Approved,87.52,58.27,1.52,77.45,86.0,6582
+100094,Sierra Industrial Supply 074,SK,Preferred,Approved,87.58,52.18,1.46,80.32,62.2,6580
+100074,Sierra Materials 054,IN,Approved,Approved,87.73,56.0,1.49,77.35,65.3,6371
+100033,Delta Polymers 013,PT,Strategic,Approved,87.02,52.59,1.44,73.1,93.0,6367
+100039,Silver Footwear Components 019,CN,Strategic,Approved,86.76,56.35,1.41,79.73,75.5,5235

@@ -1,19 +1,29 @@
-from typing import List, Optional, Dict, Any
+"""
+ECCO Procurement Intelligence — Commodities & Market Indicators API
+
+Backed directly by the PostgreSQL `synthetic` schema:
+  - `synthetic.dim_commodity` (13 commodity indices)
+  - `synthetic.fact_commodity_monthly` (81 monthly observations, 2020-01 to 2026-09)
+  - `synthetic.fact_fx_monthly` (USD->EUR conversion via units_per_eur)
+  - `synthetic.bridge_material_commodity` (material exposure links)
+"""
+
 import math
-from fastapi import APIRouter, HTTPException, Query, Depends
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from database import get_db, engine
+
+from database import get_db
+from synthetic_models import SYNTHETIC_SCHEMA
 
 router = APIRouter(
     prefix="/api/commodities",
     tags=["Commodities"],
 )
 
-# -----------------------------------------------------------------------------
-# Pydantic Schemas
-# -----------------------------------------------------------------------------
 
 class CommodityResponse(BaseModel):
     id: str
@@ -22,10 +32,14 @@ class CommodityResponse(BaseModel):
     category: str
     unit_of_measure: str
     current_price: Optional[float] = None
+    price_usd: Optional[float] = None
     currency: Optional[str] = "EUR"
     risk_level: Optional[str] = "medium"
     lead_time_days: Optional[int] = 30
-    updated_at: Optional[str] = "2024-12-01T00:00:00Z"
+    exposed_skus: Optional[int] = 0
+    source_label: Optional[str] = None
+    updated_at: Optional[str] = None
+
 
 class PaginatedCommoditiesResponse(BaseModel):
     items: List[CommodityResponse]
@@ -34,13 +48,17 @@ class PaginatedCommoditiesResponse(BaseModel):
     limit: int
     total_pages: int
 
+
 class CommodityPriceHistoryResponse(BaseModel):
     id: int
     commodity_id: str
     date: str
     price: float
+    price_usd: Optional[float] = None
     volume: Optional[int] = None
     currency: Optional[str] = "EUR"
+    publication_status: Optional[str] = "Published"
+
 
 class MarketIndicatorResponse(BaseModel):
     id: str
@@ -52,190 +70,163 @@ class MarketIndicatorResponse(BaseModel):
     risk_score: Optional[float] = None
     recorded_at: str
 
-# -----------------------------------------------------------------------------
-# Internal Commodity Registry (Cached from PostgreSQL)
-# -----------------------------------------------------------------------------
 
-_commodity_cache: Optional[List[Dict[str, Any]]] = None
+COMMODITY_CATEGORY_MAP: Dict[str, str] = {
+    "Adipic Acid": "polymers",
+    "Benzene": "polymers",
+    "Methanol": "polymers",
+    "Polyamide": "polymers",
+    "Polyester": "polymers",
+    "Coal": "energy",
+    "Crude Oil": "energy",
+    "Natural Gas": "energy",
+    "Cotton": "textiles",
+    "Wool": "textiles",
+    "Rubber": "rubber",
+    "Copper + Zinc": "hardware",
+    "Paper": "hardware",
+}
 
-def get_all_commodities_from_db(db: Session) -> List[Dict[str, Any]]:
-    global _commodity_cache
-    if _commodity_cache is not None:
-        return _commodity_cache
 
-    commodities = []
+def _safe_float(val: Any) -> Optional[float]:
+    if val is None:
+        return None
+    try:
+        num = float(val)
+        return num if math.isfinite(num) else None
+    except (TypeError, ValueError):
+        return None
 
-    # 1. Leather & Hides (from upper_material)
-    rows_leather = db.execute(text("""
-        SELECT
-            s.upper_material as name,
-            'leather' as category,
-            'sq ft' as unit_of_measure,
-            ROUND(AVG(sph.price), 2) as current_price,
-            ROUND(COALESCE(STDDEV(sph.price), 0), 2) as volatility,
-            COUNT(DISTINCT s.sku_id) as sku_count
-        FROM public.sku s
-        LEFT JOIN public.sku_price_history sph ON s.sku_id = sph.sku_id AND sph.price_month = '2024-12-01'
-        WHERE s.upper_material IS NOT NULL
-        GROUP BY s.upper_material
-        ORDER BY sku_count DESC;
-    """)).mappings().all()
 
-    for idx, r in enumerate(rows_leather, 1):
-        vol = float(r["volatility"] or 0)
-        risk = "critical" if vol > 25 else "high" if vol > 18 else "medium" if vol > 10 else "low"
-        price = float(r["current_price"]) if r["current_price"] is not None else 65.0
-        commodities.append({
-            "id": f"lth-{idx}",
-            "code": f"LTH-{idx:03d}",
-            "name": r["name"],
-            "category": "leather",
-            "unit_of_measure": "sq ft",
-            "current_price": price,
+def _fetch_commodities_from_db(db: Session) -> List[Dict[str, Any]]:
+    rows = db.execute(
+        text(f"""
+            WITH latest_pub AS (
+                SELECT DISTINCT ON (fc.commodity_id)
+                    fc.commodity_id,
+                    fc.month AS latest_month,
+                    fc.index_price::float AS latest_usd,
+                    fc.index_unit,
+                    COALESCE(fx.units_per_eur, 1.15)::float AS usd_per_eur
+                FROM "{SYNTHETIC_SCHEMA}".fact_commodity_monthly fc
+                LEFT JOIN "{SYNTHETIC_SCHEMA}".fact_fx_monthly fx
+                    ON fc.month = fx.month
+                    AND fx.from_currency = 'EUR'
+                    AND fx.to_currency = 'USD'
+                WHERE fc.index_price IS NOT NULL
+                ORDER BY fc.commodity_id, fc.month DESC
+            ),
+            stats AS (
+                SELECT
+                    commodity_id,
+                    AVG(index_price)::float AS mean_usd,
+                    COALESCE(STDDEV(index_price), 0)::float AS std_usd
+                FROM "{SYNTHETIC_SCHEMA}".fact_commodity_monthly
+                WHERE index_price IS NOT NULL
+                GROUP BY commodity_id
+            ),
+            exp AS (
+                SELECT
+                    bmc.commodity_id,
+                    COUNT(DISTINCT bmc.material_id)::int AS exposed_skus,
+                    ROUND(AVG(bvm.lead_time_days))::int AS avg_lead_days
+                FROM "{SYNTHETIC_SCHEMA}".bridge_material_commodity bmc
+                LEFT JOIN "{SYNTHETIC_SCHEMA}".bridge_vendor_material bvm
+                    ON bmc.material_id = bvm.material_id
+                GROUP BY bmc.commodity_id
+            )
+            SELECT
+                c.commodity_id,
+                c.commodity_name,
+                c.index_unit,
+                c.source_label,
+                lp.latest_month,
+                lp.latest_usd,
+                lp.usd_per_eur,
+                st.mean_usd,
+                st.std_usd,
+                COALESCE(exp.exposed_skus, 0) AS exposed_skus,
+                COALESCE(exp.avg_lead_days, 30) AS avg_lead_days
+            FROM "{SYNTHETIC_SCHEMA}".dim_commodity c
+            LEFT JOIN latest_pub lp ON c.commodity_id = lp.commodity_id
+            LEFT JOIN stats st ON c.commodity_id = st.commodity_id
+            LEFT JOIN exp ON c.commodity_id = exp.commodity_id
+            ORDER BY c.commodity_id ASC
+        """)
+    ).mappings().all()
+
+    items: List[Dict[str, Any]] = []
+    for r in rows:
+        name = r["commodity_name"]
+        cat = COMMODITY_CATEGORY_MAP.get(name, "polymers")
+        mean_usd = _safe_float(r["mean_usd"]) or 1.0
+        std_usd = _safe_float(r["std_usd"]) or 0.0
+        cv_pct = (std_usd / mean_usd) * 100.0 if mean_usd > 0 else 0.0
+
+        risk = (
+            "critical" if cv_pct >= 28.0
+            else "high" if cv_pct >= 20.0
+            else "medium" if cv_pct >= 12.0
+            else "low"
+        )
+
+        latest_usd = _safe_float(r["latest_usd"])
+        usd_per_eur = _safe_float(r["usd_per_eur"]) or 1.15
+        latest_eur = round(latest_usd / usd_per_eur, 2) if latest_usd is not None else None
+        latest_month_str = str(r["latest_month"]) if r["latest_month"] else "2026-09-01"
+
+        items.append({
+            "id": r["commodity_id"],
+            "code": r["commodity_id"],
+            "name": name,
+            "category": cat,
+            "unit_of_measure": r["index_unit"],
+            "current_price": latest_eur,
+            "price_usd": round(latest_usd, 2) if latest_usd is not None else None,
             "currency": "EUR",
             "risk_level": risk,
-            "lead_time_days": 35 if risk in ["high", "critical"] else 28,
-            "updated_at": "2024-12-01T00:00:00Z",
-            "db_column": "upper_material"
+            "lead_time_days": int(r["avg_lead_days"] or 30),
+            "exposed_skus": int(r["exposed_skus"] or 0),
+            "source_label": r["source_label"],
+            "updated_at": f"{latest_month_str}T00:00:00Z",
         })
 
-    # 2. Rubber & Polymers (from outsole_tech)
-    rows_rubber = db.execute(text("""
-        SELECT
-            s.outsole_tech as name,
-            'rubber' as category,
-            'kg' as unit_of_measure,
-            ROUND(AVG(sph.price) * 0.45, 2) as current_price,
-            ROUND(COALESCE(STDDEV(sph.price), 0), 2) as volatility,
-            COUNT(DISTINCT s.sku_id) as sku_count
-        FROM public.sku s
-        LEFT JOIN public.sku_price_history sph ON s.sku_id = sph.sku_id AND sph.price_month = '2024-12-01'
-        WHERE s.outsole_tech IS NOT NULL
-        GROUP BY s.outsole_tech
-        ORDER BY sku_count DESC;
-    """)).mappings().all()
+    return items
 
-    for idx, r in enumerate(rows_rubber, 1):
-        vol = float(r["volatility"] or 0)
-        risk = "high" if vol > 20 else "medium" if vol > 10 else "low"
-        price = float(r["current_price"]) if r["current_price"] is not None else 32.5
-        commodities.append({
-            "id": f"rbr-{idx}",
-            "code": f"RBR-{idx:03d}",
-            "name": r["name"],
-            "category": "rubber",
-            "unit_of_measure": "kg",
-            "current_price": price,
-            "currency": "EUR",
-            "risk_level": risk,
-            "lead_time_days": 21,
-            "updated_at": "2024-12-01T00:00:00Z",
-            "db_column": "outsole_tech"
-        })
-
-    # 3. Textiles & Linings (from lining)
-    rows_textiles = db.execute(text("""
-        SELECT
-            s.lining as name,
-            'textiles' as category,
-            'meters' as unit_of_measure,
-            ROUND(AVG(sph.price) * 0.35, 2) as current_price,
-            ROUND(COALESCE(STDDEV(sph.price), 0), 2) as volatility,
-            COUNT(DISTINCT s.sku_id) as sku_count
-        FROM public.sku s
-        LEFT JOIN public.sku_price_history sph ON s.sku_id = sph.sku_id AND sph.price_month = '2024-12-01'
-        WHERE s.lining IS NOT NULL
-        GROUP BY s.lining
-        ORDER BY sku_count DESC;
-    """)).mappings().all()
-
-    for idx, r in enumerate(rows_textiles, 1):
-        vol = float(r["volatility"] or 0)
-        risk = "high" if "GORE-TEX" in r["name"] or vol > 18 else "medium" if vol > 10 else "low"
-        price = float(r["current_price"]) if r["current_price"] is not None else 24.0
-        commodities.append({
-            "id": f"txt-{idx}",
-            "code": f"TXT-{idx:03d}",
-            "name": r["name"],
-            "category": "textiles",
-            "unit_of_measure": "meters",
-            "current_price": price,
-            "currency": "EUR",
-            "risk_level": risk,
-            "lead_time_days": 28,
-            "updated_at": "2024-12-01T00:00:00Z",
-            "db_column": "lining"
-        })
-
-    # 4. Hardware & Eyelets (from closure_type)
-    rows_hardware = db.execute(text("""
-        SELECT
-            s.closure_type as name,
-            'hardware' as category,
-            'sets' as unit_of_measure,
-            ROUND(AVG(sph.price) * 0.15, 2) as current_price,
-            ROUND(COALESCE(STDDEV(sph.price), 0), 2) as volatility,
-            COUNT(DISTINCT s.sku_id) as sku_count
-        FROM public.sku s
-        LEFT JOIN public.sku_price_history sph ON s.sku_id = sph.sku_id AND sph.price_month = '2024-12-01'
-        WHERE s.closure_type IS NOT NULL
-        GROUP BY s.closure_type
-        ORDER BY sku_count DESC;
-    """)).mappings().all()
-
-    for idx, r in enumerate(rows_hardware, 1):
-        price = float(r["current_price"]) if r["current_price"] is not None else 12.0
-        commodities.append({
-            "id": f"hdw-{idx}",
-            "code": f"HDW-{idx:03d}",
-            "name": r["name"],
-            "category": "hardware",
-            "unit_of_measure": "sets",
-            "current_price": price,
-            "currency": "EUR",
-            "risk_level": "low",
-            "lead_time_days": 14,
-            "updated_at": "2024-12-01T00:00:00Z",
-            "db_column": "closure_type"
-        })
-
-    _commodity_cache = commodities
-    return _commodity_cache
-
-
-# -----------------------------------------------------------------------------
-# Endpoints
-# -----------------------------------------------------------------------------
 
 @router.get("", response_model=PaginatedCommoditiesResponse)
 def list_commodities(
-    category: Optional[str] = Query(default=None, description="Category filter ('all', 'leather', 'rubber', 'textiles', 'hardware')"),
-    page: int = Query(default=1, ge=1, description="Page number"),
-    limit: int = Query(default=50, ge=1, le=500, description="Items per page"),
-    search: Optional[str] = Query(default=None, description="Search by name or code"),
-    db: Session = Depends(get_db)
+    category: Optional[str] = Query(
+        default=None,
+        description="Category filter ('all', 'polymers', 'energy', 'textiles', 'rubber', 'hardware')",
+    ),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=50, ge=1, le=500),
+    search: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
 ):
-    all_commodities = get_all_commodities_from_db(db)
-    filtered = all_commodities
+    filtered = _fetch_commodities_from_db(db)
 
     if category and category.lower() != "all":
         cat_lower = category.lower().strip()
-        filtered = [c for c in filtered if c["category"] == cat_lower]
+        # Accept legacy 'leather' alias cleanly by mapping to energy/feedstock & polymers or exact match
+        if cat_lower == "leather":
+            filtered = [c for c in filtered if c["category"] in ("energy", "textiles")]
+        else:
+            filtered = [c for c in filtered if c["category"] == cat_lower]
 
     if search:
-        query_str = search.lower().strip()
+        q = search.lower().strip()
         filtered = [
             c for c in filtered
-            if query_str in c["name"].lower() or query_str in c["code"].lower()
+            if q in c["name"].lower() or q in c["code"].lower() or q in c["category"].lower()
         ]
 
     total = len(filtered)
     total_pages = math.ceil(total / limit) if total > 0 else 1
     offset = (page - 1) * limit
-    items = filtered[offset : offset + limit]
-
     return {
-        "items": items,
+        "items": filtered[offset: offset + limit],
         "total": total,
         "page": page,
         "limit": limit,
@@ -246,57 +237,76 @@ def list_commodities(
 @router.get("/market-indicators", response_model=List[MarketIndicatorResponse])
 def get_market_indicators(db: Session = Depends(get_db)):
     """
-    Returns macroeconomic and procurement volatility indicators for raw materials.
+    Computes market benchmark indicators and MoM % change dynamically from
+    PostgreSQL `synthetic.fact_commodity_monthly`.
     """
-    return [
-        {
-            "id": "ind-1",
-            "name": "Global Raw Bovine Hide Benchmark",
-            "category": "leather",
-            "value": 114.8,
-            "unit": "Index (2020=100)",
-            "change_pct": 3.4,
-            "risk_score": 65.0,
-            "recorded_at": "2024-12-01T00:00:00Z",
-        },
-        {
-            "id": "ind-2",
-            "name": "Michelin Synthetic Rubber & Polymer Index",
-            "category": "rubber",
-            "value": 98.2,
-            "unit": "EUR / kg",
-            "change_pct": -1.2,
-            "risk_score": 28.0,
-            "recorded_at": "2024-12-01T00:00:00Z",
-        },
-        {
-            "id": "ind-3",
-            "name": "GORE-TEX & Waterproof Technical Fabrics Index",
-            "category": "textiles",
-            "value": 128.5,
-            "unit": "EUR / m",
-            "change_pct": 4.8,
-            "risk_score": 75.0,
-            "recorded_at": "2024-12-01T00:00:00Z",
-        },
-        {
-            "id": "ind-4",
-            "name": "Metal Eyelets & Speed Hooks Tariff Benchmark",
-            "category": "hardware",
-            "value": 102.1,
-            "unit": "Index",
-            "change_pct": 0.5,
-            "risk_score": 20.0,
-            "recorded_at": "2024-12-01T00:00:00Z",
-        },
-    ]
+    rows = db.execute(
+        text(f"""
+            WITH ranked AS (
+                SELECT
+                    c.commodity_id,
+                    c.commodity_name,
+                    c.index_unit,
+                    fc.month,
+                    fc.index_price::float AS price_usd,
+                    ROW_NUMBER() OVER (PARTITION BY c.commodity_id ORDER BY fc.month DESC) AS rn
+                FROM "{SYNTHETIC_SCHEMA}".dim_commodity c
+                JOIN "{SYNTHETIC_SCHEMA}".fact_commodity_monthly fc
+                    ON c.commodity_id = fc.commodity_id
+                WHERE fc.index_price IS NOT NULL
+            ),
+            vol AS (
+                SELECT
+                    commodity_id,
+                    (COALESCE(STDDEV(index_price), 0) / NULLIF(AVG(index_price), 0) * 100.0)::float AS cv_pct
+                FROM "{SYNTHETIC_SCHEMA}".fact_commodity_monthly
+                WHERE index_price IS NOT NULL
+                GROUP BY commodity_id
+            )
+            SELECT
+                curr.commodity_id,
+                curr.commodity_name,
+                curr.index_unit,
+                curr.month,
+                curr.price_usd AS latest_price,
+                prev.price_usd AS prev_price,
+                COALESCE(vol.cv_pct, 15.0) AS cv_pct
+            FROM ranked curr
+            LEFT JOIN ranked prev
+                ON curr.commodity_id = prev.commodity_id AND prev.rn = 2
+            LEFT JOIN vol ON curr.commodity_id = vol.commodity_id
+            WHERE curr.rn = 1
+            ORDER BY cv_pct DESC
+            LIMIT 6
+        """)
+    ).mappings().all()
+
+    indicators: List[Dict[str, Any]] = []
+    for idx, r in enumerate(rows, 1):
+        latest = _safe_float(r["latest_price"]) or 0.0
+        prev = _safe_float(r["prev_price"])
+        change_pct = round(((latest - prev) / prev) * 100.0, 2) if (prev and prev > 0) else 0.0
+        cv_pct = _safe_float(r["cv_pct"]) or 0.0
+        risk_score = round(min(99.0, max(10.0, cv_pct * 2.5)), 1)
+
+        indicators.append({
+            "id": r["commodity_id"],
+            "name": f"{r['commodity_name']} Benchmark Index",
+            "category": COMMODITY_CATEGORY_MAP.get(r["commodity_name"], "polymers"),
+            "value": round(latest, 2),
+            "unit": r["index_unit"],
+            "change_pct": change_pct,
+            "risk_score": risk_score,
+            "recorded_at": f"{r['month']}T00:00:00Z",
+        })
+
+    return indicators
 
 
 @router.get("/{commodity_id}", response_model=CommodityResponse)
 def get_commodity_by_id(commodity_id: str, db: Session = Depends(get_db)):
-    all_commodities = get_all_commodities_from_db(db)
-    for c in all_commodities:
-        if c["id"] == commodity_id or c["code"].lower() == commodity_id.lower():
+    for c in _fetch_commodities_from_db(db):
+        if c["id"].lower() == commodity_id.lower() or c["code"].lower() == commodity_id.lower():
             return c
     raise HTTPException(status_code=404, detail=f"Commodity '{commodity_id}' not found.")
 
@@ -305,55 +315,61 @@ def get_commodity_by_id(commodity_id: str, db: Session = Depends(get_db)):
 def get_commodity_price_history(
     commodity_id: str,
     days: Optional[int] = Query(default=None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    all_commodities = get_all_commodities_from_db(db)
-    target = None
-    for c in all_commodities:
-        if c["id"] == commodity_id or c["code"].lower() == commodity_id.lower():
-            target = c
-            break
-
-    if not target:
+    exists = db.execute(
+        text(f'SELECT commodity_id FROM "{SYNTHETIC_SCHEMA}".dim_commodity WHERE LOWER(commodity_id) = LOWER(:cid)'),
+        {"cid": commodity_id},
+    ).scalar_one_or_none()
+    if not exists:
         raise HTTPException(status_code=404, detail=f"Commodity '{commodity_id}' not found.")
 
-    col = target["db_column"]
-    mat_name = target["name"]
-
-    # Query historical prices grouped by price_month
-    query = text(f"""
-        SELECT
-            sph.price_month,
-            ROUND(AVG(sph.price), 2) as price,
-            sph.currency,
-            COUNT(sph.price) * 150 as volume
-        FROM public.sku s
-        JOIN public.sku_price_history sph ON s.sku_id = sph.sku_id
-        WHERE s.{col} = :mat_name
-        GROUP BY sph.price_month, sph.currency
-        ORDER BY sph.price_month ASC;
-    """)
-
-    rows = db.execute(query, {"mat_name": mat_name}).mappings().all()
+    rows = db.execute(
+        text(f"""
+            SELECT
+                fc.commodity_id,
+                to_char(fc.month, 'YYYY-MM-DD') AS date,
+                fc.index_price::float AS price_usd,
+                fc.publication_status,
+                COALESCE(fx.units_per_eur, 1.15)::float AS usd_per_eur,
+                COALESCE(vol.po_qty, 0)::int AS po_volume
+            FROM "{SYNTHETIC_SCHEMA}".fact_commodity_monthly fc
+            LEFT JOIN "{SYNTHETIC_SCHEMA}".fact_fx_monthly fx
+                ON fc.month = fx.month
+                AND fx.from_currency = 'EUR'
+                AND fx.to_currency = 'USD'
+            LEFT JOIN (
+                SELECT
+                    bmc.commodity_id,
+                    f.month,
+                    ROUND(SUM(COALESCE(f.po_qty, 0) * bmc.exposure_weight)) AS po_qty
+                FROM "{SYNTHETIC_SCHEMA}".fact_procurement_monthly f
+                JOIN "{SYNTHETIC_SCHEMA}".bridge_material_commodity bmc
+                    ON f.material_id = bmc.material_id
+                GROUP BY bmc.commodity_id, f.month
+            ) vol ON fc.commodity_id = vol.commodity_id AND fc.month = vol.month
+            WHERE fc.commodity_id = :cid
+              AND fc.index_price IS NOT NULL
+            ORDER BY fc.month ASC
+        """),
+        {"cid": exists},
+    ).mappings().all()
 
     results = []
     for idx, r in enumerate(rows, 1):
-        price_val = float(r["price"])
-        # Scale for rubber/textiles/hardware appropriately
-        if target["category"] == "rubber":
-            price_val = round(price_val * 0.45, 2)
-        elif target["category"] == "textiles":
-            price_val = round(price_val * 0.35, 2)
-        elif target["category"] == "hardware":
-            price_val = round(price_val * 0.15, 2)
-
+        usd = _safe_float(r["price_usd"])
+        rate = _safe_float(r["usd_per_eur"]) or 1.15
+        if usd is None:
+            continue
         results.append({
             "id": idx,
-            "commodity_id": target["id"],
-            "date": str(r["price_month"]),
-            "price": price_val,
-            "volume": int(r["volume"] or 1000),
-            "currency": r["currency"] or "EUR",
+            "commodity_id": r["commodity_id"],
+            "date": r["date"],
+            "price": round(usd / rate, 2),
+            "price_usd": round(usd, 2),
+            "volume": int(r["po_volume"] or 0),
+            "currency": "EUR",
+            "publication_status": r["publication_status"],
         })
 
     return results

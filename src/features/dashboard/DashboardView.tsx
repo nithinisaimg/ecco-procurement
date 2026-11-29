@@ -111,30 +111,38 @@ export const DashboardView: React.FC = () => {
     };
   }, [fetchDashboardData]);
 
-  // 1. Total Converted Spend
+  // 1. Total Converted Spend (from PostgreSQL synthetic overview KPIs or annual summary sum)
   const totalConvertedSpend = useMemo(() => {
-    if (!overview?.annual_summary || overview.annual_summary.length === 0) return 7024823296;
-    return overview.annual_summary.reduce((acc, r) => acc + numeric(r.total_purchase_spend_eur), 0);
+    if (overview?.kpis?.total_converted_spend_eur !== undefined) {
+      return numeric(overview.kpis.total_converted_spend_eur);
+    }
+    return (overview?.annual_summary ?? []).reduce((acc, r) => acc + numeric(r.total_purchase_spend_eur), 0);
   }, [overview]);
 
-  // 2. Eligible Spend (Demand-aligned procurement fulfillment)
+  // 2. Eligible Spend (Clean, DQ-validated procurement spend)
   const eligibleSpend = useMemo(() => {
-    if (!overview?.annual_summary || overview.annual_summary.length === 0) return 6982400000;
-    return overview.annual_summary.reduce((acc, r) => {
-      const spend = numeric(r.total_purchase_spend_eur);
-      const ratio = Math.min(1, numeric(r.purchase_to_demand_ratio_pct) / 100);
-      return acc + (spend * (ratio || 0.994));
-    }, 0);
-  }, [overview]);
+    if (overview?.kpis?.eligible_spend_eur !== undefined) {
+      return numeric(overview.kpis.eligible_spend_eur);
+    }
+    return totalConvertedSpend;
+  }, [overview, totalConvertedSpend]);
 
-  // 3. Pending Local Spend (Spend in procurement gap review queue)
+  const compliancePct = overview?.kpis?.compliance_pct ?? 0;
+  const fulfillmentPct = overview?.kpis?.fulfillment_pct ?? 0;
+  const yoyChangePct = overview?.kpis?.yoy_spend_change_pct ?? 0;
+
+  // 3. Pending Local Spend (Spend on records with PO-vs-GR fulfillment discrepancies)
   const pendingLocalSpend = useMemo(() => {
-    if (!overview?.gap_risk || overview.gap_risk.length === 0) return 1245000000;
-    return overview.gap_risk.reduce((acc, r) => acc + numeric(r.purchase_spend_eur), 0);
+    if (overview?.kpis?.pending_local_spend_eur !== undefined) {
+      return numeric(overview.kpis.pending_local_spend_eur);
+    }
+    return (overview?.gap_risk ?? []).reduce((acc, r) => acc + numeric(r.purchase_spend_eur), 0);
   }, [overview]);
 
-  // 4. Source Preserved Rows (Procurement fact monthly transactions)
-  const sourcePreservedRows = 174638;
+  const pendingSkuCount = overview?.kpis?.pending_sku_count ?? 0;
+
+  // 4. Source Preserved Rows (Exact row count from synthetic.fact_procurement_monthly)
+  const sourcePreservedRows = overview?.kpis?.source_preserved_rows ?? 0;
 
   // Monthly Trajectory Data
   const activeTrendData: TrendDataPoint[] = useMemo(() => {
@@ -158,68 +166,21 @@ export const DashboardView: React.FC = () => {
     }));
   }, [overview, trendTimeframe]);
 
-  // Material Group Spend Distribution
-  const materialGroups = useMemo(() => [
-    { name: 'Leather & Hides (Cowhide & Calfskin)', spend: 2880000000, percentage: 41.0, color: '#2867E8', count: '480 SKUs' },
-    { name: 'Direct Injected PU & Midsole Tech', spend: 1650000000, percentage: 23.5, color: '#16A77A', count: '290 SKUs' },
-    { name: 'Rubber & Technical Outsoles', spend: 1180000000, percentage: 16.8, color: '#F47721', count: '215 SKUs' },
-    { name: 'Textiles, Linings & GORE-TEX', spend: 810000000, percentage: 11.5, color: '#5B8DEF', count: '135 SKUs' },
-    { name: 'Hardware, Closures & Eyelets', spend: 504823296, percentage: 7.2, color: '#8F9CA4', count: '80 SKUs' },
-  ], []);
+  // Material Group Spend Distribution (from PostgreSQL)
+  const materialGroups = useMemo(() => overview?.material_groups ?? [], [overview]);
 
-  // Top 5 Catalog Materials by Total Spend (Derived from real SKU records)
-  const topCatalogMaterials: TopCatalogMaterial[] = useMemo(() => [
-    {
-      materialId: 'SKU-092',
-      skuCode: '500154-01001',
-      description: "ECCO Helsinki 2 Men's Slip-On Loafer (Full-Grain Calf Leather)",
-      baseUom: 'PR',
-      totalSpend: 48018881,
-      minUnitPrice: 41.40,
-      maxUnitPrice: 90.39,
-      transactions: 120,
-    },
-    {
-      materialId: 'SKU-032',
-      skuCode: '520814-01001',
-      description: 'ECCO Street 720 M GTX Low (Full-Grain Cow Leather)',
-      baseUom: 'PR',
-      totalSpend: 47983033,
-      minUnitPrice: 68.58,
-      maxUnitPrice: 151.51,
-      transactions: 120,
-    },
-    {
-      materialId: 'SKU-014',
-      skuCode: '460813-01001',
-      description: 'ECCO Soft 7 W High-Top Bootie (Full-Grain Cow Leather)',
-      baseUom: 'PR',
-      totalSpend: 47811228,
-      minUnitPrice: 37.96,
-      maxUnitPrice: 83.67,
-      transactions: 120,
-    },
-    {
-      materialId: 'SKU-020',
-      skuCode: '206503-01001',
-      description: 'ECCO Soft 2.0 W Classic Sneaker (Ultra-Soft Calfskin)',
-      baseUom: 'PR',
-      totalSpend: 46966379,
-      minUnitPrice: 35.61,
-      maxUnitPrice: 77.24,
-      transactions: 120,
-    },
-    {
-      materialId: 'SKU-132',
-      skuCode: '069563-01001',
-      description: "ECCO Offroad Yucatan Women's Sandal (Nubuck & Neoprene)",
-      baseUom: 'PR',
-      totalSpend: 39178260,
-      minUnitPrice: 53.63,
-      maxUnitPrice: 115.04,
-      transactions: 120,
-    },
-  ], []);
+  // Top 5 Catalog Materials by Total Spend (from PostgreSQL)
+  const topCatalogMaterials: TopCatalogMaterial[] = useMemo(
+    () => overview?.top_materials ?? [],
+    [overview]
+  );
+
+  const bestForecastModel = useMemo(() => {
+    const sorted = [...(overview?.forecast_metrics ?? [])].sort(
+      (a, b) => numeric(a.WAPE_pct) - numeric(b.WAPE_pct)
+    );
+    return sorted[0] ?? null;
+  }, [overview]);
 
   const filteredCatalogMaterials = useMemo(() => {
     if (!materialSearch.trim()) return topCatalogMaterials;
@@ -262,10 +223,10 @@ export const DashboardView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] text-xs shadow-sm">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] text-xs shadow-sm" title={overview?.meta?.disclaimer}>
             <Database className="w-3.5 h-3.5 text-[#F47721]" />
             <span className="text-[11px] font-semibold text-[#17232B]">
-              PostgreSQL + 81-Month Fact Dataset (2020 - 2026)
+              PostgreSQL + Synthetic 81-Month Dataset ({overview?.historical_period ?? '2020-01 to 2026-09'})
             </span>
           </div>
         </div>
@@ -276,33 +237,33 @@ export const DashboardView: React.FC = () => {
         <MetricCard
           title={`Total Converted Spend (${config.code})`}
           value={formatCurrency(totalConvertedSpend)}
-          subtitle="Cumulative verified spend across 6 global plants"
+          subtitle={`Cumulative spend across ${overview?.kpis?.plant_count ?? 6} global plants`}
           icon={<Building2 className="w-4 h-4 text-[#F47721]" />}
-          trend={{ value: 4.2, label: 'YoY' }}
+          trend={{ value: yoyChangePct, label: 'YoY' }}
           isLoading={isLoading}
         />
         <MetricCard
           title="Eligible Spend"
           value={formatCurrency(eligibleSpend)}
-          subtitle="99.4% direct demand-aligned fulfillment compliance"
+          subtitle={`${compliancePct.toFixed(1)}% DQ-verified spend • ${fulfillmentPct.toFixed(1)}% GR/PO`}
           icon={<ShieldCheck className="w-4 h-4 text-[#16A77A]" />}
-          trend={{ value: 0.8, label: 'compliance' }}
+          trend={{ value: compliancePct, label: 'valid' }}
           isLoading={isLoading}
         />
         <MetricCard
           title="Pending Local Spend"
           value={formatCurrency(pendingLocalSpend)}
-          subtitle="Active procurement gap risk & variance review"
+          subtitle="PO-to-GR fulfillment variance review exposure"
           icon={<Layers className="w-4 h-4 text-[#2867E8]" />}
-          badge="100 SKUs"
+          badge={`${pendingSkuCount} SKUs`}
           isLoading={isLoading}
         />
         <MetricCard
           title="Source Preserved Rows"
           value={sourcePreservedRows.toLocaleString()}
-          subtitle="Validated monthly procurement fact transactions"
+          subtitle="Monthly procurement fact rows (synthetic demo)"
           icon={<FileCheck className="w-4 h-4 text-[#F47721]" />}
-          badge="81 Months"
+          badge={`${overview?.kpis?.total_months ?? 81} Months`}
           isLoading={isLoading}
         />
       </div>
@@ -318,7 +279,7 @@ export const DashboardView: React.FC = () => {
               </h3>
               <p className="text-xs text-[#71808A] mt-0.5">
                 {trendTimeframe === 'annual'
-                  ? `5-year historical procurement spend (${config.symbol}) and demand fulfillment percentage`
+                  ? `7-year historical procurement spend (${config.symbol}) and GR/PO fulfillment percentage`
                   : `Time-series monthly procurement spend in ${config.code} and order volume evolution`}
               </p>
             </div>
@@ -409,7 +370,7 @@ export const DashboardView: React.FC = () => {
                     fontSize={11}
                     tickLine={false}
                     axisLine={false}
-                    domain={[99.5, 100.5]}
+                    domain={[70, 105]}
                     tickFormatter={(val) => `${val.toFixed(1)}%`}
                   />
                   <Tooltip
@@ -589,8 +550,8 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="pt-3.5 mt-3.5 border-t border-[#E5EAED] flex items-center justify-between text-[11px] text-[#71808A]">
-            <span>1,200 Active Catalog Materials</span>
-            <span className="font-semibold text-[#17232B]">13 Monitored Commodities</span>
+            <span>{(overview?.meta?.sku_count ?? 1200).toLocaleString()} Active Catalog Materials</span>
+            <span className="font-semibold text-[#17232B]">{overview?.meta?.commodity_count ?? 13} Monitored Commodities</span>
           </div>
         </div>
       </div>
@@ -796,28 +757,32 @@ export const DashboardView: React.FC = () => {
             <div className="space-y-3">
               <div className="p-3 rounded-lg bg-[#F8FAFB] border border-[#E5EAED]">
                 <b className="text-xs font-bold text-[#17232B] block">
-                  Material Gap Priority Queue (100 SKUs Monitored)
+                  Material Gap Priority Queue ({pendingSkuCount} SKUs Flagged)
                 </b>
                 <p className="text-[11px] text-[#71808A] mt-1 leading-relaxed">
-                  Identified high-priority SKUs where committed purchase orders deviated from demand requirements. Supplier allocation review advised.
+                  {overview?.dq_summary?.total_register_issues?.toLocaleString() ?? '0'} injected DQ conditions audited across 81 months; GR vs PO variances surfaced without silent suppression.
                 </p>
               </div>
 
               <div className="p-3 rounded-lg bg-[#F8FAFB] border border-[#E5EAED]">
                 <b className="text-xs font-bold text-[#17232B] block">
-                  Holt-Winters Seasonal Model Lead Accuracy (1.48% WAPE)
+                  {bestForecastModel ? `${bestForecastModel.model.replaceAll('_', ' ').toUpperCase()} Holdout Lead (${numeric(bestForecastModel.WAPE_pct).toFixed(2)}% WAPE)` : 'Out-of-Sample Forecast Evaluation'}
                 </b>
                 <p className="text-[11px] text-[#71808A] mt-1 leading-relaxed">
-                  Additive trend and yearly seasonality outperforms naive repeat by 0.55 points, achieving €28.8k mean absolute error.
+                  {bestForecastModel
+                    ? `Strictly causal holdout (${overview?.forecast_window?.holdout_period ?? '2025-10 to 2026-09'}) achieves ${Math.round(numeric(bestForecastModel.MAE)).toLocaleString()} units MAE across ${overview?.forecast_window?.evaluated_skus ?? 0} evaluated SKUs.`
+                    : 'Zero-leakage backtesting evaluated on historical procurement series.'}
                 </p>
               </div>
 
               <div className="p-3 rounded-lg bg-[#F8FAFB] border border-[#E5EAED]">
                 <b className="text-xs font-bold text-[#17232B] block">
-                  Commodity Volatility Alert (Leather & Hides)
+                  Commodity Volatility Alert ({overview?.top_commodity_volatility?.commodity_name ?? 'Benchmark Index'})
                 </b>
                 <p className="text-[11px] text-[#71808A] mt-1 leading-relaxed">
-                  Upper material cowhide calfskin index exhibits €25+ price variance across suppliers. Long-term forward locks recommended.
+                  {overview?.top_commodity_volatility
+                    ? `${overview.top_commodity_volatility.commodity_name} (${overview.top_commodity_volatility.index_unit}) exhibits ${overview.top_commodity_volatility.cv_pct}% price coefficient of variation across the 81-month synthetic series.`
+                    : 'Commodity index volatility tracked across 13 synthetic benchmark series.'}
                 </p>
               </div>
             </div>

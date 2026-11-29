@@ -504,7 +504,7 @@ export const DiagnosticsView: React.FC = () => {
               onClick={() => setActivePayload(null)}
               className="text-[#71808A] hover:text-[#17232B] text-xs font-bold cursor-pointer"
             >
-              ✕ Close
+              Close
             </button>
           </div>
           <pre className="mt-3 p-3.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] font-mono text-[11px] text-[#17232B] overflow-x-auto max-h-72">
@@ -538,8 +538,8 @@ export const DiagnosticsView: React.FC = () => {
 
         {/* Provenance Banner */}
         <div className="my-4 p-4 rounded-[14px] bg-[#F8FAFB] border border-[#E5EAED] text-xs leading-relaxed text-[#71808A]">
-          <b className="text-[#17232B] block mb-1">Data Provenance & Isolation Guarantee:</b>
-          This demonstration dataset provides simulated transaction and vendor records to test joins, ETL, and automated DQ detection. It is explicitly separated from production PostgreSQL tables (<code className="font-mono text-[#F47721]">public.sku</code>, <code className="font-mono text-[#F47721]">public.purchase</code>).
+          <b className="text-[#17232B] block mb-1">Data Provenance & Synthetic Disclaimer:</b>
+          {metaData?.disclaimer || 'This is fully synthetic demonstration data, NOT authentic ECCO procurement, vendor, commodity or currency data.'} Stored natively in PostgreSQL (<code className="font-mono text-[#F47721]">synthetic.*</code> schema) alongside preserved ETL management metadata (<code className="font-mono text-[#F47721]">public.*</code>).
         </div>
 
         {/* Figure 9: Data Quality Check Rules Anomaly Distribution Chart */}
@@ -550,7 +550,7 @@ export const DiagnosticsView: React.FC = () => {
                 Data Quality Issue Frequency by Check Rule
               </h4>
               <p className="text-[11px] text-[#71808A] mt-0.5">
-                Frequency distribution across {dqData?.total_issues_in_register || 2054} cataloged anomalies in the demonstration registry. Click any bar to inspect samples.
+                Frequency distribution across {(dqData?.total_issues_in_register ?? 0).toLocaleString()} cataloged row-level anomalies plus structural missing-month detection. Click any bar to inspect samples.
               </p>
             </div>
 
@@ -770,7 +770,7 @@ export const DiagnosticsView: React.FC = () => {
                   onClick={() => setSelectedRuleFilter(null)}
                   className="text-[#71808A] hover:text-[#17232B] text-xs font-bold cursor-pointer"
                 >
-                  ✕ Show All Samples
+                  Show All Samples
                 </button>
               </div>
             )}

@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Database,
   ShieldCheck,
+  Globe,
 } from 'lucide-react';
 import { healthService } from '../../services/health-service';
 import type { HealthStatus } from '../../types/api';
@@ -84,6 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { name: 'Material Groups', path: '/skus', icon: Box },
         { name: 'Commodity Exposure', path: '/commodities', icon: Layers },
+        { name: 'Commodity Intelligence', path: '/commodity-intelligence', icon: Globe },
         { name: 'Data Quality Audit', path: '/diagnostics', icon: ShieldCheck },
         { name: 'Model Backtesting', path: '/recommendations', icon: Activity },
         { name: 'Purchases Ledger', path: '/purchases', icon: ShoppingCart },

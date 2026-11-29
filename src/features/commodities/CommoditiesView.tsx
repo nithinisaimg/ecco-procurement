@@ -86,10 +86,11 @@ export const CommoditiesView: React.FC = () => {
 
   const categories = [
     { id: 'all', label: 'All Commodities' },
-    { id: 'leather', label: 'Leather & Hides' },
-    { id: 'rubber', label: 'Rubber & Polymers' },
-    { id: 'textiles', label: 'Textiles & Linings' },
-    { id: 'hardware', label: 'Hardware & Eyelets' },
+    { id: 'polymers', label: 'Polymers & Chemicals' },
+    { id: 'energy', label: 'Energy & Feedstocks' },
+    { id: 'textiles', label: 'Textiles & Fibers' },
+    { id: 'rubber', label: 'Rubber & Elastomers' },
+    { id: 'hardware', label: 'Metals & Packaging' },
   ];
 
   const columns: Column<Commodity>[] = [
@@ -257,8 +258,7 @@ export const CommoditiesView: React.FC = () => {
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E5EAED]">
                       <span className="text-xs font-bold text-[#17232B]">Price Trend Over Time</span>
                       <span className="text-[11px] font-mono font-bold text-[#16A77A]">
-                        Latest: {activeCommodity.currency || '€'}
-                        {Number(priceHistory[0]?.price ?? activeCommodity.current_price ?? 0).toFixed(2)}
+                        Latest: {formatCurrency(Number(priceHistory[priceHistory.length - 1]?.price ?? activeCommodity.current_price ?? 0), false)}
                       </span>
                     </div>
                     <div className="h-44 w-full">

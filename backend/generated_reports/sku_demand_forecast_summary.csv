@@ -1,0 +1,3 @@
+model,SKU_count,forecast_rows,MAE,RMSE,WAPE_pct
+holt_winters,1198,14376,716.0753,967.6051,77.8785
+seasonal_naive,1198,14376,897.1207,1247.8797,97.5685

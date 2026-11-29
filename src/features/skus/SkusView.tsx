@@ -216,6 +216,11 @@ export const SkusView: React.FC = () => {
   );
   const netGap = totalDemand - totalPurchased;
 
+  const availableYears = useMemo(() => {
+    const yrs = Array.from(new Set(gapRisks.map((g) => String(g.year)))).filter(Boolean);
+    return yrs.sort((a, b) => Number(b) - Number(a));
+  }, [gapRisks]);
+
   const gapChartData = useMemo(() => {
     let items = [...gapRisks];
 
@@ -225,12 +230,12 @@ export const SkusView: React.FC = () => {
 
     if (gapDirectionFilter === 'shortfall') {
       items = items
-        .filter((x) => x.gap_direction?.toLowerCase().includes('below') || numeric(x.quantity_difference) < 0)
+        .filter((x) => x.gap_direction?.toLowerCase().includes('shortfall') || x.gap_direction?.toLowerCase().includes('below') || numeric(x.quantity_difference) < 0)
         .sort((a, b) => numeric(a.quantity_difference) - numeric(b.quantity_difference))
         .slice(0, 10);
     } else if (gapDirectionFilter === 'surplus') {
       items = items
-        .filter((x) => x.gap_direction?.toLowerCase().includes('above') || numeric(x.quantity_difference) > 0)
+        .filter((x) => x.gap_direction?.toLowerCase().includes('surplus') || x.gap_direction?.toLowerCase().includes('above') || numeric(x.quantity_difference) > 0)
         .sort((a, b) => numeric(b.quantity_difference) - numeric(a.quantity_difference))
         .slice(0, 10);
     } else {
@@ -249,7 +254,7 @@ export const SkusView: React.FC = () => {
       const qDiff = numeric(x.quantity_difference);
       const pct = numeric(x.gap_percentage);
       return {
-        label: `SKU #${x.sku_id} (${x.year})`,
+        label: `${x.sku_id} (${x.year})`,
         sku_id: x.sku_id,
         year: x.year,
         diff: qDiff,
@@ -377,11 +382,9 @@ export const SkusView: React.FC = () => {
               className="bg-white border border-[#E5EAED] rounded-[10px] px-2.5 py-1 text-xs text-[#17232B] font-bold focus:outline-none focus:border-[#F47721] shadow-xs cursor-pointer"
             >
               <option value="all">All Years</option>
-              <option value="2024">Year 2024</option>
-              <option value="2023">Year 2023</option>
-              <option value="2022">Year 2022</option>
-              <option value="2021">Year 2021</option>
-              <option value="2020">Year 2020</option>
+              {(availableYears.length > 0 ? availableYears : ['2026', '2025', '2024', '2023', '2022', '2021', '2020']).map((yr) => (
+                <option key={yr} value={yr}>Year {yr}</option>
+              ))}
             </select>
           </div>
         </div>
@@ -409,7 +412,7 @@ export const SkusView: React.FC = () => {
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                width={120}
+                width={150}
               />
               <Tooltip
                 content={({ active, payload }) => {
@@ -503,10 +506,12 @@ export const SkusView: React.FC = () => {
 
               <div className="p-3.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED]">
                 <b className="text-xs font-bold text-[#17232B] block mb-1">
-                  BOM Supplier Coverage:
+                  BOM Supplier Coverage & Specifications:
                 </b>
                 <p className="text-[11px] text-[#71808A] leading-relaxed">
-                  Dual-sourced material mapped to primary tannery partner (Tier 1) and secondary back-up vendor to hedge commodity price spikes.
+                  Material <span className="font-mono font-bold text-[#17232B]">{selectedSku.id}</span> ({selectedSku.product_category || 'Footwear'}, Base UOM: <span className="font-mono font-semibold">{selectedSku.base_uom || 'PAA'}</span>) is mapped to{' '}
+                  <strong className="text-[#17232B]">{selectedSku.supplier_count ?? 0} qualified sourcing partner(s)</strong>
+                  {selectedSku.avg_lead_time_days ? ` with ${selectedSku.avg_lead_time_days} days average contracted lead time.` : '.'}
                 </p>
               </div>
             </div>
