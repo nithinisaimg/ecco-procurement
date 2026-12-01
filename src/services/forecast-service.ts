@@ -67,7 +67,7 @@ export const forecastService = {
   ): Promise<ForecastAnalytics> => {
     return apiClient.get<ForecastAnalytics>(
       '/api/v1/procurement/overview',
-      { signal }
+      { signal, timeoutMs: 30000 }
     );
   },
 
@@ -77,7 +77,7 @@ export const forecastService = {
   ): Promise<{ sku_id: string; metrics: SkuForecastMetric[]; predictions: SkuForecastPrediction[] }> => {
     return apiClient.get<{ sku_id: string; metrics: SkuForecastMetric[]; predictions: SkuForecastPrediction[] }>(
       `/api/v1/procurement/sku-forecast/${encodeURIComponent(skuId)}`,
-      { signal }
+      { signal, timeoutMs: 30000 }
     );
   },
 

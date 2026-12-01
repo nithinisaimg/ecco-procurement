@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import operator
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
@@ -367,6 +368,7 @@ class AgentTraceEvent(TypedDict):
     commodity_key: Optional[str]
     stage: str
     message: str
+    duration_ms: Optional[float]
 
 
 class CommodityAgentState(TypedDict):
@@ -518,6 +520,7 @@ def _node_fetch_source(state: CommodityAgentState) -> Dict[str, Any]:
         },
     )
 
+    t_fetch = time.perf_counter()
     fetch_payload = fetch_commodity_source_tool.invoke(
         {
             "commodity_key": ckey,
@@ -526,14 +529,16 @@ def _node_fetch_source(state: CommodityAgentState) -> Dict[str, Any]:
             "frequency": state.get("frequency", "monthly"),
         }
     )
+    fetch_ms = round((time.perf_counter() - t_fetch) * 1000.0, 1)
     event: AgentTraceEvent = {
         "timestamp": _utc_now().isoformat() + "Z",
         "node": "fetch_source",
         "commodity_key": ckey,
         "stage": "Fetching",
+        "duration_ms": fetch_ms,
         "message": (
             f"Adapter returned status=`{fetch_payload.get('status')}`, "
-            f"records={fetch_payload.get('records_fetched', 0)}"
+            f"records={fetch_payload.get('records_fetched', 0)} ({fetch_ms}ms)"
             + (
                 f", note={fetch_payload.get('error_message')}"
                 if fetch_payload.get("error_message")
@@ -721,6 +726,7 @@ def _route_after_plan(state: CommodityAgentState) -> str:
 def _node_refresh_kb(state: CommodityAgentState) -> Dict[str, Any]:
     job_id = state["job_id"]
     _append_job_trace_db(job_id, stage="Indexing")
+    t_kb = time.perf_counter()
     indexed_docs = 0
     try:
         from commodity_rag import rebuild_knowledge_base
@@ -730,12 +736,14 @@ def _node_refresh_kb(state: CommodityAgentState) -> Dict[str, Any]:
     except Exception as exc:
         logger.warning("KB refresh after agent job failed non-fatally: %s", exc)
 
+    kb_ms = round((time.perf_counter() - t_kb) * 1000.0, 1)
     event: AgentTraceEvent = {
         "timestamp": _utc_now().isoformat() + "Z",
         "node": "refresh_kb",
         "commodity_key": None,
         "stage": "Indexing",
-        "message": f"Synchronized {indexed_docs} grounded RAG knowledge base documents.",
+        "duration_ms": kb_ms,
+        "message": f"Synchronized {indexed_docs} grounded RAG knowledge base documents ({kb_ms}ms).",
     }
     _append_job_trace_db(job_id, event=event)
     return {"trace": [event]}

@@ -38,7 +38,7 @@ from commodity_mapping_importer import (
     ensure_commodity_intel_schema,
     import_commodity_mapping_csv,
 )
-from commodity_rag import query_commodity_rag, rebuild_knowledge_base
+from commodity_rag import evaluate_rag_system, query_commodity_rag, rebuild_knowledge_base
 from commodity_sources import list_all_commodity_specs
 from database import engine
 
@@ -64,6 +64,10 @@ class AgentRunRequest(BaseModel):
 class RagQueryRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=2000)
     top_k: int = Field(default=8, ge=1, le=20)
+    source_key: Optional[str] = Field(default=None)
+    doc_type: Optional[str] = Field(default=None)
+    date_from: Optional[date] = Field(default=None)
+    date_to: Optional[date] = Field(default=None)
 
 
 class ImportReloadRequest(BaseModel):
@@ -957,9 +961,22 @@ def get_agent_job_detail(job_id: str) -> Dict[str, Any]:
 def query_commodity_knowledge_base(req: RagQueryRequest) -> Dict[str, Any]:
     _ensure_ready()
     try:
-        return query_commodity_rag(req.question, top_k=req.top_k)
+        return query_commodity_rag(
+            req.question,
+            top_k=req.top_k,
+            source_key=req.source_key,
+            doc_type=req.doc_type,
+            date_from=req.date_from,
+            date_to=req.date_to,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/rag/evaluate")
+def evaluate_commodity_rag_endpoint() -> Dict[str, Any]:
+    _ensure_ready()
+    return evaluate_rag_system()
 
 
 @router.post("/rag/rebuild")

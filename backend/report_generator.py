@@ -488,8 +488,7 @@ def generate_all_reports(reports_dir: Path | None = None) -> Dict[str, Any]:
         # 9. Priority SKU Monthly Summary & Detail (Top 10 material-years by absolute gap)
         top_pairs = gap_df.head(10)[["sku_id", "year"]].copy()
         if not top_pairs.empty:
-            priority_skus = tuple(top_pairs["sku_id"].unique().tolist())
-            placeholders = ", ".join(f"'{s}'" for s in priority_skus)
+            priority_skus = [str(s) for s in top_pairs["sku_id"].unique().tolist()]
             pri_detail = pd.read_sql(
                 text(f"""
                     {dedup_cte}
@@ -506,11 +505,12 @@ def generate_all_reports(reports_dir: Path | None = None) -> Dict[str, Any]:
                             ELSE 0
                         END AS gap_percentage
                     FROM dedup_proc d
-                    WHERE d.material_id IN ({placeholders})
+                    WHERE d.material_id = ANY(:skus)
                     GROUP BY d.material_id, d.month
                     ORDER BY d.material_id, d.month
                 """),
                 conn,
+                params={"skus": priority_skus},
             )
             pri_detail["gap_direction"] = pri_detail["quantity_difference"].astype(float).map(_gap_dir)
             save("priority_sku_monthly_detail.csv", pri_detail)

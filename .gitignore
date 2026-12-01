@@ -53,10 +53,12 @@ env/
 *_before_*.py
 
 # ==============================
-# Logs
+# Logs & MLflow local artifacts
 # ==============================
 logs/
 *.log
+mlruns/
+backend/mlruns/
 
 # ==============================
 # IDE / OS
