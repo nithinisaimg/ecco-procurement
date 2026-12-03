@@ -259,6 +259,45 @@ export interface RagQueryResponse {
   }>;
   structured_evidence_keys: string[];
   retrieved_series_count: number;
+  filters_applied?: {
+    source_key?: string | null;
+    doc_type?: string | null;
+    date_from?: string | null;
+    date_to?: string | null;
+  };
+}
+
+export interface RagEvaluationResponse {
+  evaluated_cases: number;
+  metrics: {
+    intent_accuracy_pct: number;
+    recall_at_5_pct: number;
+    mrr: number;
+    citation_grounding_pct: number;
+    numerical_fidelity_pct: number;
+    hallucination_guard_pass_rate_pct: number;
+  };
+  architecture_assessment: {
+    current_stack: string;
+    transactional_isolation: string;
+    pgvector_evaluation: {
+      installed: boolean;
+      recommended_now: boolean;
+      reason: string;
+    };
+  };
+  cases: Array<{
+    case_id: string;
+    question: string;
+    intent_detected: string;
+    intent_matched: boolean;
+    retrieval_hit_rank: number | null;
+    citation_grounded: boolean;
+    numerical_and_fact_faithful: boolean;
+    hallucination_guard_ok: boolean;
+    top_citation_title: string | null;
+  }>;
+  evaluated_at: string;
 }
 
 const BASE = '/api/v1/commodity-intel';
@@ -382,12 +421,23 @@ export const commodityIntelService = {
     });
   },
 
-  queryRag(question: string, top_k = 8) {
+  queryRag(
+    question: string,
+    top_k = 8,
+    filters?: { source_key?: string; doc_type?: string }
+  ) {
     return apiClient.post<RagQueryResponse>(
       `${BASE}/rag/query`,
-      { question, top_k },
+      { question, top_k, ...(filters || {}) },
       { timeoutMs: 35000 }
     );
+  },
+
+  evaluateRag(signal?: AbortSignal) {
+    return apiClient.get<RagEvaluationResponse>(`${BASE}/rag/evaluate`, {
+      signal,
+      timeoutMs: 30000,
+    });
   },
 
   rebuildKb() {

@@ -31,6 +31,10 @@ import {
 import { apiClient } from '../../services/api-client';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
+import {
+  ForecastingMlopsWorkspace,
+  type WorkspaceSubTab,
+} from './ForecastingMlopsWorkspace';
 
 const formatUnits = (value: number | string | undefined | null) => {
   if (value === undefined || value === null) return '—';
@@ -90,6 +94,7 @@ export const ForecastsView: React.FC = () => {
   const [selectedSku, setSelectedSku] = useState<string>('all');
   const [selectedSkuPreds, setSelectedSkuPreds] = useState<SkuForecastPrediction[]>([]);
   const [forecastViewMode, setForecastViewMode] = useState<'trajectory' | 'benchmark' | 'residuals'>('trajectory');
+  const [workspaceTab, setWorkspaceTab] = useState<'legacy_holdout' | WorkspaceSubTab>('legacy_holdout');
   const [showAllModels, setShowAllModels] = useState<boolean>(false);
   const [benchmarkMetric, setBenchmarkMetric] = useState<'wape' | 'mae' | 'rmse'>('wape');
   const [isLoading, setIsLoading] = useState(true);
@@ -333,6 +338,35 @@ export const ForecastsView: React.FC = () => {
         <ErrorBanner error={error} onRetry={() => void fetchForecasts()} />
       )}
 
+      {/* Multi-Capability Forecasting & MLOps Suite Navigation */}
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-2.5 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: 'legacy_holdout', label: 'Holdout Backtest Overview' },
+            { id: 'workbench', label: 'Multi-Task & Walk-Forward' },
+            { id: 'eda', label: 'Forecast Data Explorer (EDA)' },
+            { id: 'explainability', label: 'Explainability (SHAP)' },
+            { id: 'mlops', label: 'MLOps Registry & Drift' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setWorkspaceTab(tab.id)}
+            className={`px-3.5 py-2 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
+              workspaceTab === tab.id
+                ? 'bg-[#F47721] text-white shadow-xs'
+                : 'bg-[#F4F6F7] text-[#17232B] hover:bg-[#E5EAED]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {workspaceTab !== 'legacy_holdout' ? (
+        <ForecastingMlopsWorkspace activeTab={workspaceTab} />
+      ) : (
+        <>
       {/* Forecast Controls Bar */}
       <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 md:p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         {/* Model Tabs */}
@@ -964,6 +998,8 @@ export const ForecastsView: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

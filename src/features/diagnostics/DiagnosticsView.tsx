@@ -122,6 +122,24 @@ const INITIAL_ENDPOINTS: EndpointTest[] = [
     category: 'synthetic',
     description: '12 Data Quality Check Rules and Injected Issue Register',
   },
+  {
+    path: '/api/v1/forecasting/tasks',
+    method: 'GET',
+    category: 'procurement',
+    description: 'Multi-task forecasting catalog, feature lineage & MLflow URI',
+  },
+  {
+    path: '/api/v1/forecasting/mlops/registry',
+    method: 'GET',
+    category: 'procurement',
+    description: 'Versioned champion/challenger registry & MLflow experiment log',
+  },
+  {
+    path: '/api/v1/commodity-intel/rag/evaluate',
+    method: 'GET',
+    category: 'procurement',
+    description: 'Automated RAG retrieval, citation grounding & numerical fidelity audit',
+  },
 ];
 
 const getErrorDetails = (err: unknown) => {
