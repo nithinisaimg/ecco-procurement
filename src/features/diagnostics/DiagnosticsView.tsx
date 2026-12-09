@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Activity,
   Play,
@@ -24,6 +25,7 @@ import {
 
 import { API_BASE_URL, apiClient } from '../../services/api-client';
 import { syntheticService, type SyntheticDataQuality, type SyntheticMeta } from '../../services/synthetic-service';
+import { ForecastingMlopsWorkspace } from '../forecasts/ForecastingMlopsWorkspace';
 
 interface EndpointTest {
   path: string;
@@ -157,6 +159,15 @@ const getErrorDetails = (err: unknown) => {
 };
 
 export const DiagnosticsView: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const activeDiagTab: 'quality' | 'eda' | 'mlops' =
+    initialTab === 'eda' ? 'eda' : initialTab === 'mlops' ? 'mlops' : 'quality';
+
+  const setDiagTab = (tab: 'quality' | 'eda' | 'mlops') => {
+    setSearchParams(tab === 'quality' ? {} : { tab }, { replace: true });
+  };
+
   const [endpoints, setEndpoints] = useState<EndpointTest[]>(INITIAL_ENDPOINTS);
   const [activePayload, setActivePayload] = useState<{
     path: string;
@@ -331,6 +342,36 @@ export const DiagnosticsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Contextual Technical Modules Bar (Data Quality, EDA & Readiness, Drift/MLflow/Retraining) */}
+      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-2 shadow-xs flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: 'quality', label: 'Data Quality & API Readiness' },
+            { id: 'eda', label: 'EDA, Preprocessing & Data Readiness' },
+            { id: 'mlops', label: 'Model Monitoring, Drift, MLflow & Retraining' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setDiagTab(tab.id)}
+            className={`px-4 py-2 rounded-[10px] text-xs font-extrabold transition-colors cursor-pointer ${
+              activeDiagTab === tab.id
+                ? 'bg-[#202B32] text-white shadow-xs'
+                : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeDiagTab === 'eda' ? (
+        <ForecastingMlopsWorkspace activeTab="eda" />
+      ) : activeDiagTab === 'mlops' ? (
+        <ForecastingMlopsWorkspace activeTab="mlops" />
+      ) : (
+        <>
       {/* Header Card */}
       <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
@@ -827,6 +868,8 @@ export const DiagnosticsView: React.FC = () => {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

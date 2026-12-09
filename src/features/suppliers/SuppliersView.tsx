@@ -57,7 +57,7 @@ export const SuppliersView: React.FC = () => {
           },
           signal
         ),
-        procurementService.getOverview(signal),
+        procurementService.getTopSuppliers(signal),
       ]);
 
       if (res.status === 'fulfilled') {

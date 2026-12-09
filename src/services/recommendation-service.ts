@@ -1,5 +1,78 @@
 
+import { apiClient } from './api-client';
 import { procurementService } from './procurement-service';
+
+export interface ProcurementInsightsResponse {
+  increasing_demand: Array<{
+    material_id: string;
+    description: string;
+    material_group: string;
+    recent_6m_avg: number;
+    prior_6m_avg: number;
+    change_pct: number;
+    annual_spend_eur: number;
+    evidence: string;
+  }>;
+  declining_demand: Array<{
+    material_id: string;
+    description: string;
+    material_group: string;
+    recent_6m_avg: number;
+    prior_6m_avg: number;
+    change_pct: number;
+    annual_spend_eur: number;
+    evidence: string;
+  }>;
+  stockout_risks: Array<{
+    material_id: string;
+    description: string;
+    material_group: string;
+    po_qty_12m: number;
+    gr_qty_12m: number;
+    shortfall_pct: number;
+    annual_spend_eur: number;
+    risk_level: string;
+    evidence: string;
+  }>;
+  unusual_spikes: Array<{
+    material_id: string;
+    description: string;
+    material_group: string;
+    recent_peak: number;
+    historical_mean: number;
+    z_score: number;
+    evidence: string;
+  }>;
+  commodity_fluctuations: Array<{
+    commodity_key: string;
+    commodity_name: string;
+    category: string;
+    source_type: string;
+    latest_value: number;
+    yoy_change_pct: number;
+    alert_level: string;
+  }>;
+  supplier_concerns: Array<{
+    vendor_id: string;
+    vendor_name: string;
+    country: string;
+    tier: string;
+    avg_otif_pct: number;
+    avg_defect_pct: number;
+    avg_lead_days: number;
+    severity: string;
+    recommendation: string;
+  }>;
+  insufficient_data_skus: Array<{
+    material_id: string;
+    description: string;
+    material_group: string;
+    active_months: number;
+    status: string;
+    reason: string;
+  }>;
+  confirmation_policy: string;
+}
 
 export interface HistoricalRecommendation {
   id: string;
@@ -29,9 +102,9 @@ export const recommendationService = {
     },
     signal?: AbortSignal
   ): Promise<HistoricalRecommendation[]> => {
-    const overview = await procurementService.getOverview(signal);
+    const gapRes = await procurementService.getGapRisk(signal);
 
-    let items: HistoricalRecommendation[] = overview.gap_risk.map(
+    let items: HistoricalRecommendation[] = gapRes.gap_risk.map(
       (row, index) => {
         const gap = Number(row.gap_percentage) || 0;
 
@@ -103,5 +176,12 @@ export const recommendationService = {
     }
 
     return items;
+  },
+
+  getInsights: async (signal?: AbortSignal): Promise<ProcurementInsightsResponse> => {
+    return apiClient.get<ProcurementInsightsResponse>('/api/v1/procurement/insights', {
+      signal,
+      timeoutMs: 30000,
+    });
   },
 };

@@ -1,7 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  Target,
-  Search,
+  Sparkles,
+  SlidersHorizontal,
+  Download,
+  Upload,
+  RotateCcw,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  ArrowLeftRight,
+  Layers,
   X,
 } from 'lucide-react';
 import {
@@ -17,989 +28,1828 @@ import {
   Tooltip,
   Legend,
   ReferenceLine,
-  Cell,
 } from 'recharts';
 
 import {
-  forecastService,
-  type ForecastMetric,
-  type SkuForecastMetric,
-  type SkuForecastPrediction,
-  type ForecastPredictionPoint,
-  type MonthlyDemandPoint,
-} from '../../services/forecast-service';
-import { apiClient } from '../../services/api-client';
+  mlopsForecastService,
+  type CandidateEvaluationRow,
+  type EvaluateTaskResponse,
+  type ForecastingCatalogResponse,
+  type OptionalModelStatus,
+} from '../../services/mlops-forecast-service';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
-import {
-  ForecastingMlopsWorkspace,
-  type WorkspaceSubTab,
-} from './ForecastingMlopsWorkspace';
+import { DatasetUploadModal } from '../../components/dataset/DatasetUploadModal';
+import { useDatasetContext } from '../../context/DatasetContext';
+import { ForecastingMlopsWorkspace } from './ForecastingMlopsWorkspace';
+import { ForecastingFundamentalsView } from '../fundamentals/ForecastingFundamentalsView';
+import type { ApiError } from '../../types/api';
 
-const formatUnits = (value: number | string | undefined | null) => {
-  if (value === undefined || value === null) return '—';
-  const num = Number(value);
-  if (!Number.isFinite(num)) return '—';
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`;
-  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}k`;
-  return num.toLocaleString();
+const fmtVal = (v: number | null | undefined, digits = 1) => {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+  const num = Number(v);
+  if (Math.abs(num) >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`;
+  if (Math.abs(num) >= 10_000) return `${(num / 1_000).toFixed(1)}k`;
+  return num.toLocaleString(undefined, { maximumFractionDigits: digits });
 };
 
-const formatFullNumber = (value: number | string | undefined | null) => {
-  if (value === undefined || value === null) return '—';
-  const num = Number(value);
-  return Number.isFinite(num) ? num.toLocaleString(undefined, { maximumFractionDigits: 1 }) : '—';
+const fmtPct = (v: number | null | undefined) =>
+  v !== null && v !== undefined && Number.isFinite(Number(v)) ? `${Number(v).toFixed(1)}%` : '—';
+
+const reliabilityBadge = (cand: CandidateEvaluationRow | null) => {
+  const wape = cand?.metrics?.WAPE_pct;
+  const mase = cand?.metrics?.MASE;
+  if (wape === null || wape === undefined) return { label: 'Evaluated', cls: 'text-[#71808A]' };
+  if (wape <= 15 && (mase === null || mase === undefined || mase < 1.0)) {
+    return { label: 'High Accuracy', cls: 'text-[#16A77A]' };
+  }
+  if (wape <= 30 && (mase === null || mase === undefined || mase < 1.25)) {
+    return { label: 'Reliable', cls: 'text-[#2867E8]' };
+  }
+  return { label: 'Volatile Series', cls: 'text-[#F47721]' };
 };
 
-const formatWape = (value: number | string | undefined | null) => {
-  const number = Number(value);
-  return Number.isFinite(number) ? `${number.toFixed(2)}%` : '—';
-};
-
-const modelLabel = (model: string) => {
-  if (model === 'holt_winters') return 'Holt-Winters (Additive)';
-  if (model === 'seasonal_naive') return 'Seasonal Naive (Prior Year)';
-  if (model === 'moving_average_3') return '3-Month Moving Average';
-  return model.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
-};
-
-interface ForecastChartPoint {
-  month: string;
-  actual?: number;
-  forecast?: number;
-  holt_winters?: number;
-  seasonal_naive?: number;
-  moving_average_3?: number;
-  periodType: string;
-}
+type AdvancedSection = 'settings' | 'comparison' | 'explainability' | 'guide';
 
 export const ForecastsView: React.FC = () => {
-  const [metrics, setMetrics] = useState<ForecastMetric[]>([]);
-  const [predictions, setPredictions] = useState<ForecastPredictionPoint[]>([]);
-  const [monthlyDemand, setMonthlyDemand] = useState<MonthlyDemandPoint[]>([]);
-  const [skuMetrics, setSkuMetrics] = useState<SkuForecastMetric[]>([]);
-  const [skuPredictions, setSkuPredictions] = useState<SkuForecastPrediction[]>([]);
-  const [skuLabels, setSkuLabels] = useState<Record<string, string>>({});
-  const [forecastWindow, setForecastWindow] = useState<{
-    train_period: string;
-    train_months: number;
-    holdout_period: string;
-    holdout_months: number;
-    origin_month: string;
-    evaluated_skus: number;
-  } | null>(null);
+  const {
+    uploadedInspection,
+    uploadedMapping,
+    uploadedAnalysis,
+    updateUploadedAnalysis,
+    clearUploadedDataset,
+  } = useDatasetContext();
 
-  const [activeModel, setActiveModel] = useState<string>('holt_winters');
+  const [catalog, setCatalog] = useState<ForecastingCatalogResponse | null>(null);
+  const [scopeType, setScopeType] = useState<'demand_qty' | 'commodity_price'>('demand_qty');
+  const [entityKey, setEntityKey] = useState<string>('portfolio');
+  const [selectedEntityValue, setSelectedEntityValue] = useState<string>('__ALL__');
+
+  const [evalData, setEvalData] = useState<EvaluateTaskResponse | null>(null);
+  const [optionalModels, setOptionalModels] = useState<OptionalModelStatus[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<ApiError | string | null>(null);
+
+  // Beginner-first defaults (manual model override & technical panels live inside Advanced Options)
+  const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+  const [advancedSection, setAdvancedSection] = useState<AdvancedSection>('settings');
+  const [manualModel, setManualModel] = useState<string>('auto');
+  const [compareModel, setCompareModel] = useState<string>('none');
   const [horizonMonths, setHorizonMonths] = useState<number>(12);
-  const [selectedSku, setSelectedSku] = useState<string>('all');
-  const [selectedSkuPreds, setSelectedSkuPreds] = useState<SkuForecastPrediction[]>([]);
-  const [forecastViewMode, setForecastViewMode] = useState<'trajectory' | 'benchmark' | 'residuals'>('trajectory');
-  const [workspaceTab, setWorkspaceTab] = useState<'legacy_holdout' | WorkspaceSubTab>('legacy_holdout');
-  const [showAllModels, setShowAllModels] = useState<boolean>(false);
-  const [benchmarkMetric, setBenchmarkMetric] = useState<'wape' | 'mae' | 'rmse'>('wape');
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [ciDisplay, setCiDisplay] = useState<'both' | '80' | 'none'>('80');
+  const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
+  const [isReanalyzingCustom, setIsReanalyzingCustom] = useState<boolean>(false);
+  const [isLoadingExtraModel, setIsLoadingExtraModel] = useState<boolean>(false);
+  const [previewResult, setPreviewResult] = useState<Awaited<
+    ReturnType<typeof mlopsForecastService.previewModel>
+  > | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
 
-  const fetchForecasts = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const [response, skusList] = await Promise.all([
-        forecastService.getForecastAnalytics(signal),
-        apiClient.get<Array<{ sku_id: string; sku_name?: string; material_group_name?: string }>>('/api/v1/skus', { signal }).catch(() => []),
-      ]);
+  const isCustom = Boolean(uploadedAnalysis);
 
-      const labelMap: Record<string, string> = {};
-      for (const item of skusList) {
-        const id = String(item.sku_id);
-        labelMap[id] = item.sku_name ? `${item.sku_name} (${id})` : id;
-      }
-      setSkuLabels(labelMap);
-
-      setMetrics(response.forecast_metrics || []);
-      setPredictions(response.forecast_predictions || []);
-      setSkuMetrics(response.sku_forecast_metrics || []);
-      setMonthlyDemand(response.monthly_demand || []);
-      setForecastWindow(response.forecast_window || null);
-      if (response.sku_forecast_predictions) {
-        setSkuPredictions(response.sku_forecast_predictions);
-      }
-      setError(null);
-    } catch (err) {
-      const apiError = err as { message?: string; kind?: string };
-      if (apiError?.kind !== 'aborted') {
-        setError(apiError?.message || 'Unable to load forecast analytics.');
-      }
-    } finally {
-      setIsLoading(false);
-    }
+  // Load entity catalog once
+  useEffect(() => {
+    const controller = new AbortController();
+    mlopsForecastService
+      .getCatalog(controller.signal)
+      .then((res) => setCatalog(res))
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    if (selectedSku === 'all') {
-      setSelectedSkuPreds([]);
-      return;
-    }
-    const existing = skuPredictions.filter((p) => String(p.sku_id) === selectedSku);
-    if (existing.length > 0) {
-      setSelectedSkuPreds(existing);
-      return;
-    }
-    const controller = new AbortController();
-    void forecastService
-      .getSkuForecast(selectedSku, controller.signal)
-      .then((res) => setSelectedSkuPreds(res.predictions || []))
-      .catch(() => setSelectedSkuPreds([]));
-    return () => controller.abort();
-  }, [selectedSku, skuPredictions]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchForecasts(controller.signal);
-
-    const handleExternalRefresh = () => {
+  // Load automatic backend evaluation & best model for ECCO datasets
+  const loadBackendForecast = useCallback(
+    async (signal?: AbortSignal) => {
+      if (isCustom) return;
       setIsLoading(true);
-      void fetchForecasts();
-    };
+      setError(null);
+      try {
+        const ev = await mlopsForecastService.evaluate(
+          scopeType,
+          entityKey,
+          false,
+          signal,
+          undefined,
+          false
+        );
+        setEvalData(ev);
+        const opt = await mlopsForecastService
+          .getOptionalModels(ev.history_months || 81, signal)
+          .catch(() => ({ optional_models: [] }));
+        setOptionalModels(opt.optional_models || []);
+      } catch (err) {
+        const apiErr = err as { kind?: string; name?: string; message?: string };
+        if (signal?.aborted || apiErr?.kind === 'aborted' || apiErr?.name === 'AbortError') return;
+        setError(apiErr?.message || 'Unable to generate automatic backend forecast.');
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [isCustom, scopeType, entityKey]
+  );
 
-    window.addEventListener('ecco:refresh-data', handleExternalRefresh);
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadBackendForecast(controller.signal);
+
+    const handleRefresh = () => void loadBackendForecast();
+    window.addEventListener('ecco:refresh-data', handleRefresh);
     return () => {
       controller.abort();
-      window.removeEventListener('ecco:refresh-data', handleExternalRefresh);
+      window.removeEventListener('ecco:refresh-data', handleRefresh);
     };
-  }, [fetchForecasts]);
+  }, [loadBackendForecast]);
 
-  // Model benchmark ranking
-  const sortedMetrics = useMemo(
-    () => [...metrics].sort((a, b) => Number(a.WAPE_pct) - Number(b.WAPE_pct)),
-    [metrics]
-  );
-  const bestModel = sortedMetrics[0];
-
-  const [skuSearchQuery, setSkuSearchQuery] = useState<string>('');
-
-  // Unique SKUs
-  const skuCount = useMemo(() => new Set(skuMetrics.map((item) => item.sku_id)).size, [skuMetrics]);
-
-  const skuOptions = useMemo(() => {
-    return Array.from(new Set(skuMetrics.map((item) => String(item.sku_id)))).sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true })
-    );
-  }, [skuMetrics]);
-
-  const formatSkuLabel = useCallback(
-    (id: string) => skuLabels[id] || id,
-    [skuLabels]
-  );
-
-  const filteredSkuOptions = useMemo(() => {
-    if (!skuSearchQuery.trim()) return skuOptions;
-    const term = skuSearchQuery.toLowerCase();
-    return skuOptions.filter(
-      (id) => formatSkuLabel(id).toLowerCase().includes(term) || id.toLowerCase().includes(term)
-    );
-  }, [skuOptions, skuSearchQuery, formatSkuLabel]);
-
-  const handleSkuSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (filteredSkuOptions.length > 0) {
-      setSelectedSku(filteredSkuOptions[0]);
+  const handleScopeSwitch = (nextScope: 'demand_qty' | 'commodity_price') => {
+    setScopeType(nextScope);
+    setManualModel('auto');
+    setCompareModel('none');
+    setPreviewResult(null);
+    if (nextScope === 'commodity_price') {
+      const firstComm = catalog?.entities.commodity_price?.[0]?.entity_key ?? 'CMD01';
+      setEntityKey(firstComm);
+    } else {
+      setEntityKey('portfolio');
     }
   };
 
-  const firstPredMonth = predictions[0]?.month ? String(predictions[0].month) : '2025-10-01';
-  const originMonth = forecastWindow?.origin_month || '2025-09';
-
-  // Build chart dataset with unified type
-  const chartData: ForecastChartPoint[] = useMemo(() => {
-    if (selectedSku !== 'all') {
-      const source = selectedSkuPreds.length > 0
-        ? selectedSkuPreds
-        : skuPredictions.filter((item) => String(item.sku_id) === selectedSku);
-      return source.slice(0, horizonMonths).map((item) => ({
-        month: String(item.month).substring(0, 7),
-        actual: item.actual !== undefined ? Number(item.actual) : undefined,
-        forecast:
-          activeModel === 'seasonal_naive'
-            ? Number(item.seasonal_naive)
-            : Number(item.holt_winters),
-        holt_winters: Number(item.holt_winters),
-        seasonal_naive: Number(item.seasonal_naive),
-        periodType: 'Forecast Evaluation',
-      }));
+  // Re-run backend analysis automatically when uploaded dataset options change
+  const reanalyzeUploaded = async (
+    nextEntityVal: string,
+    nextHorizon: number,
+    nextManualModel: string
+  ) => {
+    if (!uploadedInspection || !uploadedMapping) return;
+    setIsReanalyzingCustom(true);
+    setError(null);
+    try {
+      const analysis = await mlopsForecastService.analyzeUploadedDataset({
+        dataset_id: uploadedInspection.dataset_id,
+        date_col: uploadedMapping.date_col,
+        target_col: uploadedMapping.target_col,
+        entity_col: uploadedMapping.entity_col || null,
+        entity_value: nextEntityVal,
+        supplier_col: uploadedMapping.supplier_col || null,
+        commodity_col: uploadedMapping.commodity_col || null,
+        horizon_months: nextHorizon,
+        manual_model: nextManualModel === 'auto' ? null : nextManualModel,
+      });
+      updateUploadedAnalysis(uploadedMapping, analysis);
+    } catch (err) {
+      setError((err as { message?: string })?.message || 'Failed to update custom dataset forecast.');
+    } finally {
+      setIsReanalyzingCustom(false);
     }
+  };
 
-    const slicedPreds = predictions.slice(0, horizonMonths);
+  const rankingList: CandidateEvaluationRow[] = useMemo(() => {
+    if (isCustom && uploadedAnalysis) return uploadedAnalysis.holdout_ranking || [];
+    return evalData?.holdout_ranking || [];
+  }, [isCustom, uploadedAnalysis, evalData]);
 
-    // Prior 6 months of historical observations immediately preceding holdout start
-    const priorHistory: ForecastChartPoint[] = [...monthlyDemand]
-      .filter((d) => String(d.month) < firstPredMonth)
-      .sort((a, b) => String(a.month).localeCompare(String(b.month)))
-      .slice(-6)
-      .map((d) => ({
-        month: String(d.month).substring(0, 7),
-        actual: Number(d.total_demand),
-        forecast: undefined,
-        periodType: 'Historical Actual',
+  const bestAutoCandidate = rankingList[0] ?? null;
+
+  // All remaining applicable models from backend MODEL_CATALOG not yet in rankingList
+  const additionalApplicableModels = useMemo(() => {
+    const evaluatedSet = new Set(rankingList.map((r) => r.model));
+    const historyCount = isCustom
+      ? uploadedAnalysis?.data_quality?.monthly_points ?? 0
+      : evalData?.history_months ?? 81;
+    const seasonalOnly = new Set(['holt_winters', 'seasonal_naive', 'sarima', 'sarimax']);
+    return (catalog?.models || []).filter(
+      (m) => !evaluatedSet.has(m.model) && (historyCount >= 24 || !seasonalOnly.has(m.model))
+    );
+  }, [catalog, rankingList, isCustom, uploadedAnalysis, evalData]);
+
+  const mergeEvaluatedModels = useCallback((extraEval: EvaluateTaskResponse) => {
+    setEvalData((prev) => {
+      if (!prev) return extraEval;
+      const existingMap = new Map(prev.holdout_ranking.map((r) => [r.model, r]));
+      extraEval.holdout_ranking.forEach((r) => existingMap.set(r.model, r));
+      const mergedRanking = Array.from(existingMap.values()).sort((a, b) => {
+        const wa = a.metrics.WAPE_pct ?? 9999;
+        const wb = b.metrics.WAPE_pct ?? 9999;
+        if (wa !== wb) return wa - wb;
+        return (a.metrics.RMSE ?? 9e18) - (b.metrics.RMSE ?? 9e18);
+      });
+
+      const wfMap = new Map((prev.walk_forward_ranking || []).map((w) => [w.model, w]));
+      (extraEval.walk_forward_ranking || []).forEach((w) => wfMap.set(w.model, w));
+      const mergedWf = Array.from(wfMap.values()).sort(
+        (a, b) => (a.summary.WAPE_pct ?? 9999) - (b.summary.WAPE_pct ?? 9999)
+      );
+
+      const extraByMonth = new Map(
+        (extraEval.holdout_predictions || []).map((p) => [String(p.month), p])
+      );
+      const mergedPreds = (prev.holdout_predictions || []).map((p) => ({
+        ...p,
+        ...(extraByMonth.get(String(p.month)) || {}),
       }));
-
-    const forecastPoints: ForecastChartPoint[] = slicedPreds.map((p) => {
-      const monthStr = String(p.month).substring(0, 7);
-      const hw = p.holt_winters !== undefined ? Number(p.holt_winters) : undefined;
-      const sn = p.seasonal_naive !== undefined ? Number(p.seasonal_naive) : undefined;
-      const ma = p.moving_average_3 !== undefined ? Number(p.moving_average_3) : undefined;
-
-      let chosenForecast = hw;
-      if (activeModel === 'seasonal_naive') chosenForecast = sn;
-      else if (activeModel === 'moving_average_3') chosenForecast = ma;
 
       return {
-        month: monthStr,
-        actual: p.actual !== undefined ? Number(p.actual) : undefined,
-        forecast: chosenForecast,
-        holt_winters: hw,
-        seasonal_naive: sn,
-        moving_average_3: ma,
-        periodType: 'Holdout Forecast',
+        ...prev,
+        holdout_ranking: mergedRanking,
+        walk_forward_ranking: mergedWf,
+        holdout_predictions: mergedPreds,
       };
     });
+  }, []);
 
-    return [...priorHistory, ...forecastPoints];
-  }, [predictions, monthlyDemand, skuPredictions, selectedSkuPreds, selectedSku, activeModel, horizonMonths, firstPredMonth]);
-
-  // Derived KPI values over selected horizon (supports both Portfolio and individual SKU drilldown)
-  const horizonPredictions = useMemo<ForecastPredictionPoint[]>(() => {
-    if (selectedSku !== 'all') {
-      const source = selectedSkuPreds.length > 0
-        ? selectedSkuPreds
-        : skuPredictions.filter((item) => String(item.sku_id) === selectedSku);
-      return source.slice(0, horizonMonths).map((item) => ({
-        month: String(item.month),
-        actual: item.actual,
-        seasonal_naive: item.seasonal_naive,
-        holt_winters: item.holt_winters,
-      }));
+  const handleSelectManualModel = async (nextM: string) => {
+    const resolvedNext = nextM === 'auto' ? bestAutoCandidate?.model : nextM;
+    if (resolvedNext && compareModel === resolvedNext) {
+      setCompareModel('none');
     }
-    return predictions.slice(0, horizonMonths);
-  }, [predictions, skuPredictions, selectedSkuPreds, selectedSku, horizonMonths]);
+    if (isCustom) {
+      setManualModel(nextM);
+      await reanalyzeUploaded(selectedEntityValue, horizonMonths, nextM);
+      return;
+    }
+    if (nextM === 'auto' || rankingList.some((r) => r.model === nextM)) {
+      setPreviewResult(null);
+      setManualModel(nextM);
+      return;
+    }
+    // Any un-evaluated model triggers exploratory preview without altering ranking/champion
+    await handleTryModel(nextM);
+  };
 
-  const totalForecastDemand = useMemo(() => {
-    return horizonPredictions.reduce((sum, item) => {
-      const val =
-        activeModel === 'seasonal_naive'
-          ? Number(item.seasonal_naive)
-          : activeModel === 'moving_average_3'
-          ? Number(item.moving_average_3)
-          : Number(item.holt_winters);
-      return sum + (Number.isFinite(val) ? val : 0);
-    }, 0);
-  }, [horizonPredictions, activeModel]);
+  const handleTryModel = async (modelKey: string) => {
+    if (!modelKey || modelKey === 'auto') {
+      setPreviewResult(null);
+      return;
+    }
+    setIsLoadingPreview(true);
+    setError(null);
+    try {
+      if (modelKey === 'pytorch_lstm' || modelKey === 'pytorch_transformer') {
+        const optRes = await mlopsForecastService.runOptionalModel({
+          task_name: scopeType,
+          entity_key: entityKey,
+          model_key: modelKey,
+          horizon: horizonMonths,
+        });
+        const holdMonths = (evalData?.holdout_predictions || []).slice(0, horizonMonths);
+        const pts = holdMonths.map((hp, idx) => {
+          const pred = Number(optRes.point_forecast[idx] ?? 0);
+          return {
+            month: String(hp.month).slice(0, 7),
+            actual: Number(hp.actual ?? 0),
+            predicted: pred,
+            lower_80: pred,
+            upper_80: pred,
+            lower_95: pred,
+            upper_95: pred,
+          };
+        });
+        setPreviewResult({
+          preview_only: true,
+          validated: false,
+          alters_champion: false,
+          warning: 'Optional PyTorch sequence preview only — exploratory run isolated from benchmark ranking & MLflow.',
+          task_name: scopeType,
+          entity_key: entityKey,
+          model: optRes.model,
+          label: modelKey === 'pytorch_lstm' ? 'PyTorch LSTM Sequence Net' : 'Causal Transformer Encoder',
+          model_family: 'deep_learning',
+          interval_method: 'point_only',
+          train_period: evalData?.holdout_train_period || '',
+          preview_period: evalData?.holdout_eval_period || '',
+          elapsed_seconds: 0,
+          metrics: {
+            n: pts.length,
+            MAE: null,
+            RMSE: null,
+            WAPE_pct: null,
+            MAPE_zero_safe_pct: null,
+            sMAPE_pct: null,
+            MASE: null,
+            bias_pct: null,
+            PICP_80_pct: null,
+            PICP_95_pct: null,
+            Winkler_80: null,
+          },
+          horizon_metrics: [],
+          explainability: {
+            model_name: optRes.model,
+            model_family: 'deep_learning',
+            explainability_supported: false,
+            method: 'sequence_preview',
+            message: `Trained locally for ${optRes.epochs} epochs on ${optRes.sequence_window}-month windows.`,
+            plain_english_reasons: [],
+            global_importance: [],
+            local_explanations: [],
+          },
+          hyperparameters: { epochs: optRes.epochs, sequence_window: optRes.sequence_window },
+          points: pts,
+        });
+        return;
+      }
 
-  const totalActualDemand = useMemo(() => {
-    return horizonPredictions.reduce((sum, item) => {
-      const val = Number(item.actual);
-      return sum + (Number.isFinite(val) ? val : 0);
-    }, 0);
-  }, [horizonPredictions]);
+      const prevRes = await mlopsForecastService.previewModel({
+        task_name: scopeType,
+        entity_key: entityKey,
+        model_name: modelKey,
+        horizon: horizonMonths,
+      });
+      setPreviewResult(prevRes);
+    } catch (err) {
+      setError((err as { message?: string })?.message || `Unable to preview ${modelKey} on this series.`);
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  };
 
-  const residualsData = useMemo(() => {
-    return horizonPredictions.map((pt) => {
-      const actual = Number(pt.actual) || 0;
-      const hw = Number(pt.holt_winters) || 0;
-      const sn = Number(pt.seasonal_naive) || 0;
-      const ma = Number(pt.moving_average_3) || 0;
-      const pred = activeModel === 'seasonal_naive' ? sn : activeModel === 'moving_average_3' ? ma : hw;
-      const err = pred - actual;
-      return {
-        month: pt.month,
-        actual,
-        predicted: pred,
-        residual: err,
-        isOver: err >= 0,
-      };
-    });
-  }, [horizonPredictions, activeModel]);
+  const handleValidateSingleModel = async (modelKey: string) => {
+    setIsLoadingExtraModel(true);
+    setError(null);
+    try {
+      const extra = await mlopsForecastService.evaluate(
+        scopeType,
+        entityKey,
+        false,
+        undefined,
+        [modelKey],
+        false
+      );
+      mergeEvaluatedModels(extra);
+      setPreviewResult(null);
+      setManualModel(modelKey);
+    } catch (err) {
+      setError((err as { message?: string })?.message || `Unable to formally validate ${modelKey}.`);
+    } finally {
+      setIsLoadingExtraModel(false);
+    }
+  };
 
-  const benchmarkChartData = useMemo(() => {
-    return metrics.map((m) => ({
-      model: m.model.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase()),
-      rawModel: m.model,
-      wape: Number(m.WAPE_pct) || 0,
-      mae: Number(m.MAE) || 0,
-      rmse: Number(m.RMSE) || 0,
+  const handleEvaluateRemainingModels = async () => {
+    if (additionalApplicableModels.length === 0) return;
+    setIsLoadingExtraModel(true);
+    setError(null);
+    try {
+      const keys = additionalApplicableModels.map((m) => m.model);
+      const extra = await mlopsForecastService.evaluate(
+        scopeType,
+        entityKey,
+        false,
+        undefined,
+        keys,
+        false
+      );
+      mergeEvaluatedModels(extra);
+      setPreviewResult(null);
+    } catch (err) {
+      setError((err as { message?: string })?.message || 'Unable to evaluate remaining models.');
+    } finally {
+      setIsLoadingExtraModel(false);
+    }
+  };
+
+  const activeCandidate: CandidateEvaluationRow | null = useMemo(() => {
+    if (isCustom && uploadedAnalysis?.selected_model) {
+      return uploadedAnalysis.selected_model;
+    }
+    if (!rankingList.length) return null;
+    if (manualModel === 'auto') return rankingList[0];
+    return rankingList.find((r) => r.model === manualModel) ?? rankingList[0];
+  }, [isCustom, uploadedAnalysis, rankingList, manualModel]);
+
+  const effectivePrimaryKey = useMemo(() => {
+    if (!isCustom && previewResult) return previewResult.model;
+    return activeCandidate?.model ?? '';
+  }, [isCustom, previewResult, activeCandidate]);
+
+  const compareCandidate: CandidateEvaluationRow | null = useMemo(() => {
+    if (!compareModel || compareModel === 'none') return null;
+    if (compareModel === effectivePrimaryKey) return null;
+    return rankingList.find((r) => r.model === compareModel) ?? null;
+  }, [compareModel, effectivePrimaryKey, rankingList]);
+
+  const compareHorizonMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!compareCandidate?.horizon_metrics) return map;
+    for (const hm of compareCandidate.horizon_metrics) {
+      const val = hm.predicted ?? hm.forecast;
+      if (val !== undefined && val !== null && Number.isFinite(Number(val))) {
+        map.set(String(hm.month).slice(0, 7), Number(val));
+      }
+    }
+    return map;
+  }, [compareCandidate]);
+
+  const entityOptions = useMemo(() => {
+    if (!catalog) return [];
+    return scopeType === 'commodity_price'
+      ? catalog.entities.commodity_price
+      : catalog.entities.procurement;
+  }, [catalog, scopeType]);
+
+  const selectedEntityLabel = useMemo(() => {
+    if (isCustom && uploadedAnalysis) {
+      return `${uploadedAnalysis.filename} (${uploadedAnalysis.entity_label})`;
+    }
+    const found = entityOptions.find((e) => e.entity_key === entityKey);
+    return found ? found.label : entityKey === 'portfolio' ? 'Portfolio Total (All SKUs)' : entityKey;
+  }, [isCustom, uploadedAnalysis, entityOptions, entityKey]);
+
+  const chartData = useMemo(() => {
+    if (isCustom && uploadedAnalysis) {
+      return uploadedAnalysis.chart_series.map((p) => {
+        const mKey = String(p.month).slice(0, 7);
+        return {
+          month: p.month,
+          actual: p.actual,
+          predicted: p.future_forecast ?? p.holdout_predicted,
+          comparePredicted: compareCandidate ? compareHorizonMap.get(mKey) : undefined,
+          l80: ciDisplay === 'none' ? undefined : p.l80,
+          u80: ciDisplay === 'none' ? undefined : p.u80,
+          l95: ciDisplay === 'both' ? p.l95 : undefined,
+          u95: ciDisplay === 'both' ? p.u95 : undefined,
+        };
+      });
+    }
+    if (!evalData || !activeCandidate) return [];
+    const hist = (evalData.history_tail || []).map((h) => ({
+      month: h.month.slice(0, 7),
+      actual: Number(h.actual),
+      predicted: undefined as number | undefined,
+      comparePredicted: undefined as number | undefined,
+      l80: undefined as number | undefined,
+      u80: undefined as number | undefined,
+      l95: undefined as number | undefined,
+      u95: undefined as number | undefined,
     }));
-  }, [metrics]);
+    const cKey = compareCandidate?.model;
+    if (previewResult) {
+      const predRowsByMonth = new Map(
+        (evalData.holdout_predictions || []).map((hp) => [String(hp.month).slice(0, 7), hp])
+      );
+      const hold = previewResult.points.slice(0, horizonMonths).map((p) => {
+        const mStr = String(p.month).slice(0, 7);
+        const matchRow = predRowsByMonth.get(mStr);
+        const cmpVal =
+          cKey && matchRow && matchRow[cKey] !== undefined
+            ? Number(matchRow[cKey])
+            : compareCandidate
+            ? compareHorizonMap.get(mStr)
+            : undefined;
+        return {
+          month: mStr,
+          actual: p.actual,
+          predicted: p.predicted,
+          comparePredicted: cmpVal,
+          l80: ciDisplay !== 'none' ? p.lower_80 : undefined,
+          u80: ciDisplay !== 'none' ? p.upper_80 : undefined,
+          l95: ciDisplay === 'both' ? p.lower_95 : undefined,
+          u95: ciDisplay === 'both' ? p.upper_95 : undefined,
+        };
+      });
+      return [...hist, ...hold];
+    }
+    const mKey = activeCandidate.model;
+    const hold = (evalData.holdout_predictions || []).slice(0, horizonMonths).map((p) => {
+      const mStr = String(p.month).slice(0, 7);
+      const cmpVal =
+        cKey && p[cKey] !== undefined
+          ? Number(p[cKey])
+          : compareCandidate
+          ? compareHorizonMap.get(mStr)
+          : undefined;
+      return {
+        month: mStr,
+        actual: p.actual !== undefined ? Number(p.actual) : undefined,
+        predicted: p[mKey] !== undefined ? Number(p[mKey]) : undefined,
+        comparePredicted: cmpVal,
+        l80: ciDisplay !== 'none' && p[`${mKey}__l80`] !== undefined ? Number(p[`${mKey}__l80`]) : undefined,
+        u80: ciDisplay !== 'none' && p[`${mKey}__u80`] !== undefined ? Number(p[`${mKey}__u80`]) : undefined,
+        l95: ciDisplay === 'both' && p[`${mKey}__l95`] !== undefined ? Number(p[`${mKey}__l95`]) : undefined,
+        u95: ciDisplay === 'both' && p[`${mKey}__u95`] !== undefined ? Number(p[`${mKey}__u95`]) : undefined,
+      };
+    });
+    return [...hist, ...hold];
+  }, [
+    isCustom,
+    uploadedAnalysis,
+    evalData,
+    activeCandidate,
+    horizonMonths,
+    ciDisplay,
+    previewResult,
+    compareCandidate,
+    compareHorizonMap,
+  ]);
 
-  if (isLoading && metrics.length === 0) {
-    return <LoadingSpinner message="Loading historical forecast models and prediction curves..." />;
-  }
+  const totalPredicted = useMemo(() => {
+    if (isCustom && uploadedAnalysis) {
+      return (uploadedAnalysis.future_forecast || []).reduce((s, r) => s + Number(r.forecast || 0), 0);
+    }
+    if (previewResult) {
+      return previewResult.points.slice(0, horizonMonths).reduce((s, r) => s + Number(r.predicted || 0), 0);
+    }
+    if (!evalData || !activeCandidate) return null;
+    const mKey = activeCandidate.model;
+    return (evalData.holdout_predictions || [])
+      .slice(0, horizonMonths)
+      .reduce((s, r) => s + Number(r[mKey] || 0), 0);
+  }, [isCustom, uploadedAnalysis, evalData, activeCandidate, horizonMonths, previewResult]);
+
+  const totalActual = useMemo(() => {
+    if (isCustom || !evalData) return null;
+    return (evalData.holdout_predictions || [])
+      .slice(0, horizonMonths)
+      .reduce((s, r) => s + Number(r.actual || 0), 0);
+  }, [isCustom, evalData, horizonMonths]);
+
+  const forecastTableRows = useMemo(() => {
+    if (isCustom && uploadedAnalysis) {
+      return (uploadedAnalysis.future_forecast || []).map((f) => ({
+        month: f.month,
+        actual: undefined as number | undefined,
+        predicted: f.forecast,
+        comparePredicted: undefined as number | undefined,
+        lower_80: f.lower_80,
+        upper_80: f.upper_80,
+      }));
+    }
+    const cKey = compareCandidate?.model;
+    if (previewResult) {
+      const predRowsByMonth = new Map(
+        (evalData?.holdout_predictions || []).map((hp) => [String(hp.month).slice(0, 7), hp])
+      );
+      return previewResult.points.slice(0, horizonMonths).map((p) => {
+        const mStr = String(p.month).slice(0, 7);
+        const matchRow = predRowsByMonth.get(mStr);
+        const cmpVal =
+          cKey && matchRow && matchRow[cKey] !== undefined
+            ? Number(matchRow[cKey])
+            : compareCandidate
+            ? compareHorizonMap.get(mStr)
+            : undefined;
+        return {
+          month: mStr,
+          actual: p.actual,
+          predicted: p.predicted,
+          comparePredicted: cmpVal,
+          lower_80: p.lower_80,
+          upper_80: p.upper_80,
+        };
+      });
+    }
+    if (!evalData || !activeCandidate) return [];
+    const mKey = activeCandidate.model;
+    return (evalData.holdout_predictions || []).slice(0, horizonMonths).map((p) => {
+      const mStr = String(p.month).slice(0, 7);
+      const cmpVal =
+        cKey && p[cKey] !== undefined
+          ? Number(p[cKey])
+          : compareCandidate
+          ? compareHorizonMap.get(mStr)
+          : undefined;
+      return {
+        month: mStr,
+        actual: p.actual !== undefined ? Number(p.actual) : undefined,
+        predicted: p[mKey] !== undefined ? Number(p[mKey]) : 0,
+        comparePredicted: cmpVal,
+        lower_80: p[`${mKey}__l80`] !== undefined ? Number(p[`${mKey}__l80`]) : undefined,
+        upper_80: p[`${mKey}__u80`] !== undefined ? Number(p[`${mKey}__u80`]) : undefined,
+      };
+    });
+  }, [
+    isCustom,
+    uploadedAnalysis,
+    evalData,
+    activeCandidate,
+    horizonMonths,
+    previewResult,
+    compareCandidate,
+    compareHorizonMap,
+  ]);
+
+  const modelDiffSummary = useMemo(() => {
+    if (!compareCandidate) return null;
+    const primaryLabel = !isCustom && previewResult ? previewResult.label : activeCandidate?.label;
+    const primaryMetrics = !isCustom && previewResult ? previewResult.metrics : activeCandidate?.metrics;
+    if (!primaryLabel || !primaryMetrics) return null;
+
+    const pWape = primaryMetrics.WAPE_pct;
+    const cWape = compareCandidate.metrics.WAPE_pct;
+    const wapeDiff =
+      pWape !== null && pWape !== undefined && cWape !== null && cWape !== undefined
+        ? Number((cWape - pWape).toFixed(2))
+        : null;
+
+    const pMae = primaryMetrics.MAE;
+    const cMae = compareCandidate.metrics.MAE;
+    const maeDiff =
+      pMae !== null && pMae !== undefined && cMae !== null && cMae !== undefined
+        ? Number((cMae - pMae).toFixed(2))
+        : null;
+
+    const pRmse = primaryMetrics.RMSE;
+    const cRmse = compareCandidate.metrics.RMSE;
+    const rmseDiff =
+      pRmse !== null && pRmse !== undefined && cRmse !== null && cRmse !== undefined
+        ? Number((cRmse - pRmse).toFixed(2))
+        : null;
+
+    let volumeDiff: number | null = null;
+    let volumeDiffPct: number | null = null;
+    if (!isCustom) {
+      const cmpTotal = forecastTableRows.reduce(
+        (acc, r) => acc + (r.comparePredicted !== undefined ? Number(r.comparePredicted) : 0),
+        0
+      );
+      const priTotal = forecastTableRows.reduce((acc, r) => acc + Number(r.predicted || 0), 0);
+      const hasCmp = forecastTableRows.some((r) => r.comparePredicted !== undefined);
+      if (hasCmp) {
+        volumeDiff = priTotal - cmpTotal;
+        volumeDiffPct = Math.abs(cmpTotal) > 1e-6 ? ((priTotal - cmpTotal) / Math.abs(cmpTotal)) * 100 : null;
+      }
+    } else if (activeCandidate?.horizon_metrics?.length && compareCandidate.horizon_metrics?.length) {
+      const priTotal = activeCandidate.horizon_metrics.reduce(
+        (acc, h) => acc + Number(h.predicted ?? h.forecast ?? 0),
+        0
+      );
+      const cmpTotal = compareCandidate.horizon_metrics.reduce(
+        (acc, h) => acc + Number(h.predicted ?? h.forecast ?? 0),
+        0
+      );
+      volumeDiff = priTotal - cmpTotal;
+      volumeDiffPct = Math.abs(cmpTotal) > 1e-6 ? ((priTotal - cmpTotal) / Math.abs(cmpTotal)) * 100 : null;
+    }
+
+    return {
+      primaryLabel,
+      primaryMetrics,
+      compareLabel: compareCandidate.label,
+      compareMetrics: compareCandidate.metrics,
+      wapeDiff,
+      maeDiff,
+      rmseDiff,
+      volumeDiff,
+      volumeDiffPct,
+    };
+  }, [isCustom, previewResult, activeCandidate, compareCandidate, forecastTableRows]);
+
+  const horizonCompareData = useMemo(() => {
+    const primaryHm = activeCandidate?.horizon_metrics || [];
+    if (primaryHm.length === 0) return [];
+    const cmpByStep = new Map(
+      (compareCandidate?.horizon_metrics || []).map((h) => [h.horizon_step, h.pct_error])
+    );
+    return primaryHm.map((h) => ({
+      horizon_step: h.horizon_step,
+      month: h.month,
+      pct_error: h.pct_error,
+      compare_pct_error: compareCandidate ? (cmpByStep.get(h.horizon_step) ?? null) : null,
+    }));
+  }, [activeCandidate, compareCandidate]);
+
+  const observations: string[] = useMemo(() => {
+    if (isCustom && uploadedAnalysis) return uploadedAnalysis.observations;
+    if (!evalData || !activeCandidate) return [];
+    const items: string[] = [
+      `Demand profile is classified as ${evalData.demand_regime.regime} across ${evalData.history_months} monthly observations (${evalData.history_period}).`,
+      manualModel === 'auto'
+        ? `Backend validation automatically chose ${activeCandidate.label} as best performer (${fmtPct(activeCandidate.metrics.WAPE_pct)} holdout error).`
+        : `Manual override active: showing ${activeCandidate.label} instead of automatic pick (${bestAutoCandidate?.label}).`,
+    ];
+    if (activeCandidate.explainability?.plain_english_reasons?.length) {
+      items.push(...activeCandidate.explainability.plain_english_reasons.slice(0, 2));
+    }
+    return items;
+  }, [isCustom, uploadedAnalysis, evalData, activeCandidate, manualModel, bestAutoCandidate]);
+
+  const handleDownloadCustomCsv = () => {
+    if (!uploadedAnalysis) return;
+    const header = 'month,forecast,lower_80,upper_80,lower_95,upper_95\n';
+    const rows = uploadedAnalysis.future_forecast
+      .map((r) => `${r.month},${r.forecast},${r.lower_80},${r.upper_80},${r.lower_95},${r.upper_95}`)
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `forecast_${uploadedAnalysis.filename.replace(/\W+/g, '_')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const rel = reliabilityBadge(activeCandidate);
+  const displayedLabel =
+    !isCustom && previewResult
+      ? previewResult.label
+      : activeCandidate?.label || 'Selecting...';
+  const displayedWape =
+    !isCustom && previewResult
+      ? previewResult.metrics.WAPE_pct
+      : activeCandidate?.metrics?.WAPE_pct;
+  const displayedRel = useMemo(() => {
+    if (!isCustom && previewResult) {
+      if (
+        previewResult.metrics.WAPE_pct !== null &&
+        previewResult.metrics.WAPE_pct !== undefined &&
+        activeCandidate
+      ) {
+        return reliabilityBadge({
+          ...activeCandidate,
+          metrics: previewResult.metrics,
+        });
+      }
+      return { label: 'Exploratory Preview', cls: 'text-[#F47721]' };
+    }
+    return rel;
+  }, [isCustom, previewResult, activeCandidate, rel]);
+  const originLineMonth = useMemo(() => {
+    if (isCustom && uploadedAnalysis?.future_forecast?.[0]) {
+      return uploadedAnalysis.future_forecast[0].month;
+    }
+    return evalData?.holdout_eval_period?.split(' ')[0]?.slice(0, 7);
+  }, [isCustom, uploadedAnalysis, evalData]);
 
   return (
-    <div className="space-y-6">
-      {error && (
-        <ErrorBanner error={error} onRetry={() => void fetchForecasts()} />
-      )}
+    <div className="space-y-5">
+      {error && <ErrorBanner error={error} onRetry={() => void loadBackendForecast()} />}
 
-      {/* Multi-Capability Forecasting & MLOps Suite Navigation */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-2.5 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-wrap items-center gap-2">
-        {(
-          [
-            { id: 'legacy_holdout', label: 'Holdout Backtest Overview' },
-            { id: 'workbench', label: 'Multi-Task & Walk-Forward' },
-            { id: 'eda', label: 'Forecast Data Explorer (EDA)' },
-            { id: 'explainability', label: 'Explainability (SHAP)' },
-            { id: 'mlops', label: 'MLOps Registry & Drift' },
-          ] as const
-        ).map((tab) => (
+      {/* Simple Selection Bar */}
+      <div className="bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {!isCustom ? (
+            <>
+              <div className="flex items-center bg-[#F4F6F7] p-1 rounded-[10px] border border-[#E5EAED]">
+                <button
+                  type="button"
+                  onClick={() => handleScopeSwitch('demand_qty')}
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
+                    scopeType === 'demand_qty'
+                      ? 'bg-[#202B32] text-white'
+                      : 'text-[#71808A] hover:text-[#17232B]'
+                  }`}
+                >
+                  Product & SKU Demand
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleScopeSwitch('commodity_price')}
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
+                    scopeType === 'commodity_price'
+                      ? 'bg-[#202B32] text-white'
+                      : 'text-[#71808A] hover:text-[#17232B]'
+                  }`}
+                >
+                  Commodity Prices
+                </button>
+              </div>
+
+              <select
+                value={entityKey}
+                onChange={(e) => {
+                  setManualModel('auto');
+                  setCompareModel('none');
+                  setPreviewResult(null);
+                  setEntityKey(e.target.value);
+                }}
+                className="border border-[#E5EAED] rounded-[10px] px-3 py-2 text-xs font-semibold text-[#17232B] bg-white focus:outline-none focus:border-[#F47721] max-w-[290px]"
+                aria-label="Select product SKU or commodity"
+              >
+                {entityOptions.length === 0 ? (
+                  <option value={entityKey}>
+                    {entityKey === 'portfolio' ? 'Portfolio Total (All SKUs)' : entityKey}
+                  </option>
+                ) : (
+                  entityOptions.map((opt) => (
+                    <option key={opt.entity_key} value={opt.entity_key}>
+                      {opt.label}
+                    </option>
+                  ))
+                )}
+              </select>
+            </>
+          ) : (
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="px-3 py-1.5 rounded-[10px] bg-[#EBF7F2] text-[#16A77A] text-xs font-extrabold border border-[#16A77A]/25">
+                Uploaded: {uploadedAnalysis!.filename}
+              </span>
+              {uploadedInspection && uploadedInspection.entity_options.length > 0 && (
+                <select
+                  value={selectedEntityValue}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setCompareModel('none');
+                    setSelectedEntityValue(nextVal);
+                    void reanalyzeUploaded(nextVal, horizonMonths, manualModel);
+                  }}
+                  className="border border-[#E5EAED] rounded-[10px] px-3 py-1.5 text-xs font-semibold text-[#17232B] bg-white"
+                >
+                  <option value="__ALL__">All Items (Total)</option>
+                  {uploadedInspection.entity_options.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setManualModel('auto');
+                  setCompareModel('none');
+                  setPreviewResult(null);
+                  clearUploadedDataset();
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#E5EAED] bg-[#F8FAFB] hover:bg-[#E5EAED] text-[#17232B] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Back to ECCO Data
+              </button>
+            </div>
+          )}
+
           <button
-            key={tab.id}
-            onClick={() => setWorkspaceTab(tab.id)}
-            className={`px-3.5 py-2 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
-              workspaceTab === tab.id
-                ? 'bg-[#F47721] text-white shadow-xs'
-                : 'bg-[#F4F6F7] text-[#17232B] hover:bg-[#E5EAED]'
-            }`}
+            type="button"
+            onClick={() => setShowUploadModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] border border-[#E5EAED] cursor-pointer"
           >
-            {tab.label}
+            <Upload className="w-3.5 h-3.5 text-[#F47721]" />
+            Upload CSV / Excel
           </button>
-        ))}
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          {isCustom ? (
+            <button
+              type="button"
+              onClick={handleDownloadCustomCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#2867E8]" />
+              Export CSV
+            </button>
+          ) : (
+            <>
+              <a
+                href={mlopsForecastService.getExportUrl({
+                  taskName: scopeType,
+                  entityKey,
+                  model: activeCandidate?.model,
+                  horizonMonths,
+                  format: 'csv',
+                })}
+                download
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+              >
+                <Download className="w-3.5 h-3.5 text-[#2867E8]" />
+                CSV
+              </a>
+              <a
+                href={mlopsForecastService.getExportUrl({
+                  taskName: scopeType,
+                  entityKey,
+                  model: activeCandidate?.model,
+                  horizonMonths,
+                  format: 'xlsx',
+                })}
+                download
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+              >
+                <Download className="w-3.5 h-3.5 text-[#16A77A]" />
+                Excel
+              </a>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold border transition-colors cursor-pointer ${
+              showAdvanced
+                ? 'bg-[#202B32] text-white border-[#202B32]'
+                : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F4F6F7]'
+            }`}
+            aria-expanded={showAdvanced}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#F47721]" />
+            <span>Advanced Options</span>
+            {rankingList.length > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                  showAdvanced
+                    ? 'bg-white/15 text-[#F47721]'
+                    : 'bg-[#FEF3EC] text-[#F47721]'
+                }`}
+              >
+                {rankingList.length} models
+              </span>
+            )}
+            {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
       </div>
 
-      {workspaceTab !== 'legacy_holdout' ? (
-        <ForecastingMlopsWorkspace activeTab={workspaceTab} />
+      {isLoading && !isCustom ? (
+        <LoadingSpinner message="Inspecting history, testing eligible models, and selecting best forecast..." />
+      ) : isReanalyzingCustom ? (
+        <LoadingSpinner message="Re-evaluating models in backend for selected series..." />
+      ) : isCustom && uploadedAnalysis && !uploadedAnalysis.can_forecast ? (
+        <div className="bg-white border border-[#F47721]/40 rounded-[16px] p-6 space-y-3 text-xs">
+          <div className="flex items-center gap-2 text-[#F47721] font-extrabold text-sm">
+            <AlertTriangle className="w-5 h-5" />
+            Insufficient History for Reliable Forecasting
+          </div>
+          <p className="text-[#71808A] m-0">
+            {uploadedAnalysis.disabled_reasons.join(' ')}
+          </p>
+        </div>
       ) : (
         <>
-      {/* Forecast Controls Bar */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 md:p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        {/* Model Tabs */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-[#71808A] uppercase tracking-wider mr-1">
-            Model:
-          </span>
-          <button
-            onClick={() => setActiveModel('holt_winters')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeModel === 'holt_winters'
-                ? 'bg-[#202B32] text-white shadow-sm'
-                : 'bg-white border border-[#E5EAED] text-[#17232B] hover:bg-[#F4F6F7]'
-            }`}
-          >
-            Holt-Winters (Best)
-          </button>
-          <button
-            onClick={() => setActiveModel('seasonal_naive')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeModel === 'seasonal_naive'
-                ? 'bg-[#202B32] text-white shadow-sm'
-                : 'bg-white border border-[#E5EAED] text-[#17232B] hover:bg-[#F4F6F7]'
-            }`}
-          >
-            Seasonal Naive
-          </button>
-          <button
-            onClick={() => setActiveModel('moving_average_3')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeModel === 'moving_average_3'
-                ? 'bg-[#202B32] text-white shadow-sm'
-                : 'bg-white border border-[#E5EAED] text-[#17232B] hover:bg-[#F4F6F7]'
-            }`}
-          >
-            3M Moving Average
-          </button>
-        </div>
-
-        {/* Horizon and SKU Drilldown Filter */}
-        <div className="flex items-center gap-3 w-full lg:w-auto justify-end flex-wrap">
-          {/* Forecast Horizon */}
-          <div className="flex items-center gap-1.5 bg-white border border-[#E5EAED] rounded-[12px] p-1 shadow-sm">
-            <span className="text-[11px] font-bold text-[#71808A] px-2 uppercase">Horizon:</span>
-            {[3, 6, 12].map((months) => (
-              <button
-                key={months}
-                onClick={() => setHorizonMonths(months)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
-                  horizonMonths === months
-                    ? 'bg-[#F47721] text-white'
-                    : 'text-[#17232B] hover:bg-[#F4F6F7]'
-                }`}
-              >
-                {months}M
-              </button>
-            ))}
-          </div>
-
-          {/* SKU Drilldown Search & Selector */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <form onSubmit={handleSkuSearchSubmit} className="flex items-center gap-1.5">
-              <div className="relative">
-                <input
-                  type="text"
-                  value={skuSearchQuery}
-                  onChange={(e) => setSkuSearchQuery(e.target.value)}
-                  placeholder="Search footwear SKU..."
-                  className="bg-white border border-[#E5EAED] rounded-lg pl-7 pr-6 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] shadow-xs w-36 sm:w-44"
-                />
-                <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-                {skuSearchQuery && (
+          {/* Expandable Advanced Options Workbench (rendered directly below top bar for immediate visibility) */}
+          {showAdvanced && (
+            <div className="bg-white border border-[#202B32]/25 rounded-[16px] p-5 shadow-sm space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5EAED]">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+                      Advanced Options — Auto-Validated Models & Comparison
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3EC] text-[#F47721]">
+                      {rankingList.length} Validated on Dataset
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#71808A] m-0 mt-0.5">
+                    Compare how every model validated for this dataset performs, switch the active model, or overlay a second model on the chart below.{' '}
+                    <Link to="/diagnostics?tab=eda" className="text-[#F47721] font-semibold hover:underline">
+                      Open Data & Diagnostics
+                    </Link>
+                    .
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'settings', label: 'Dataset Models & Compare' },
+                      { id: 'comparison', label: 'Benchmark Table & Backtesting' },
+                      ...(!isCustom
+                        ? [{ id: 'explainability', label: 'Explainability (SHAP)' }]
+                        : []),
+                      { id: 'guide', label: 'Forecasting Guide' },
+                    ] as Array<{ id: AdvancedSection; label: string }>
+                  ).map((sec) => (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => setAdvancedSection(sec.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                        advancedSection === sec.id
+                          ? 'bg-[#F47721] text-white'
+                          : 'bg-[#F4F6F7] text-[#17232B] hover:bg-[#E5EAED]'
+                      }`}
+                    >
+                      {sec.label}
+                    </button>
+                  ))}
                   <button
                     type="button"
-                    onClick={() => setSkuSearchQuery('')}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
-                    title="Clear SKU search"
+                    onClick={() => setShowAdvanced(false)}
+                    className="p-1.5 rounded-lg text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] cursor-pointer"
+                    aria-label="Close Advanced Options"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4" />
                   </button>
-                )}
+                </div>
               </div>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#202B32] hover:bg-[#2C3842] rounded-lg transition-colors cursor-pointer shadow-xs shrink-0"
-                title="Filter SKU options"
-              >
-                <Search className="w-3 h-3" />
-                <span>Search</span>
-              </button>
-            </form>
 
-            <select
-              value={selectedSku}
-              onChange={(e) => setSelectedSku(e.target.value)}
-              className="bg-white border border-[#E5EAED] rounded-lg px-3 py-1.5 text-xs text-[#17232B] font-medium focus:outline-none focus:border-[#F47721] shadow-xs cursor-pointer max-w-[200px] md:max-w-[260px] truncate"
-              title="Select SKU for item-level demand forecast drilldown"
-            >
-              <option value="all">Portfolio Total (All SKUs)</option>
-              {filteredSkuOptions.map((id) => (
-                <option key={id} value={id}>
-                  {formatSkuLabel(id)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
+              {advancedSection === 'settings' && (
+                <div className="space-y-4 text-xs">
+                  {/* Dataset Validation Context Strip */}
+                  <div className="p-3 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#71808A]">
+                      <span className="inline-flex items-center gap-1 font-extrabold text-[#17232B]">
+                        <Layers className="w-3.5 h-3.5 text-[#F47721]" />
+                        Dataset Profile:
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
+                        Regime:{' '}
+                        {isCustom
+                          ? uploadedAnalysis?.data_quality.demand_regime.regime
+                          : evalData?.demand_regime.regime}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
+                        History:{' '}
+                        {isCustom
+                          ? `${uploadedAnalysis?.data_quality.monthly_points ?? 0}M`
+                          : `${evalData?.history_months ?? 0}M`}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
+                        Holdout:{' '}
+                        {isCustom
+                          ? uploadedAnalysis?.holdout_period || 'Latest holdout'
+                          : evalData?.holdout_eval_period}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#EBF7F2] text-[#16A77A] font-bold">
+                        Auto Champion: {bestAutoCandidate?.label || '—'} ({fmtPct(bestAutoCandidate?.metrics?.WAPE_pct)} WAPE)
+                      </span>
+                    </div>
 
-      {/* Forecast Summary KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
-            Total {horizonMonths}M Forecast
-          </label>
-          <strong className="text-2xl md:text-3xl font-extrabold text-[#17232B] block my-1">
-            {formatUnits(totalForecastDemand)} units
-          </strong>
-          <span className="text-[11px] text-[#71808A]">
-            Actual: {formatUnits(totalActualDemand)} units
-          </span>
-        </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {!compareCandidate && rankingList.length >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const runner =
+                              rankingList.find((r) => r.model !== effectivePrimaryKey) ?? null;
+                            if (runner) setCompareModel(runner.model);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EBF2FE] hover:bg-[#DCE8FD] text-[#2867E8] font-bold border border-[#2867E8]/25 cursor-pointer"
+                        >
+                          <ArrowLeftRight className="w-3.5 h-3.5" />
+                          Compare vs Runner-Up
+                        </button>
+                      )}
+                      {!isCustom && additionalApplicableModels.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={isLoadingExtraModel}
+                          onClick={() => void handleEvaluateRemainingModels()}
+                          className="px-3 py-1.5 rounded-lg bg-[#202B32] hover:bg-[#17232B] text-white font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {isLoadingExtraModel
+                            ? 'Validating All Models...'
+                            : `Validate All +${additionalApplicableModels.length} Models`}
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
-            Model WAPE Accuracy
-          </label>
-          <strong className="text-2xl md:text-3xl font-extrabold text-[#16A77A] block my-1">
-            {bestModel ? formatWape(bestModel.WAPE_pct) : '—'}
-          </strong>
-          <span className="text-[11px] text-[#16A77A] font-semibold">
-            {modelLabel(activeModel)}
-          </span>
-        </div>
+                  {/* Interactive Grid of All Models Auto-Validated on This Dataset */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-[#17232B]">
+                        Auto-Validated Models for This Dataset ({rankingList.length})
+                      </span>
+                      <span className="text-[11px] text-[#71808A]">
+                        Click <strong className="text-[#F47721]">Set Primary</strong> to forecast with that model, or{' '}
+                        <strong className="text-[#2867E8]">Compare</strong> to overlay its curve on the chart.
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+                      {rankingList.map((cand, idx) => {
+                        const isPrimary = !(!isCustom && previewResult) && activeCandidate?.model === cand.model;
+                        const isComparing = compareCandidate?.model === cand.model;
+                        const bestWape = bestAutoCandidate?.metrics?.WAPE_pct;
+                        const candWape = cand.metrics?.WAPE_pct;
+                        const deltaPts =
+                          idx > 0 &&
+                          bestWape !== null &&
+                          bestWape !== undefined &&
+                          candWape !== null &&
+                          candWape !== undefined
+                            ? candWape - bestWape
+                            : null;
 
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
-            Next Period (M+1) Volume
-          </label>
-          <strong className="text-2xl md:text-3xl font-extrabold text-[#F47721] block my-1">
-            {predictions.length > 0 ? formatUnits(predictions[0].holt_winters) : '—'} units
-          </strong>
-          <span className="text-[11px] text-[#71808A]">
-            {firstPredMonth.substring(0, 7)} Holdout Start
-          </span>
-        </div>
-
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
-            Holdout Evaluation Window
-          </label>
-          <strong className="text-xl md:text-2xl font-extrabold text-[#17232B] block my-1">
-            {forecastWindow?.holdout_period ?? '2025-10 to 2026-09'}
-          </strong>
-          <span className="text-[11px] text-[#71808A]">
-            {forecastWindow?.train_months ?? 69}M Training ({forecastWindow?.train_period ?? '2020-01 to 2025-09'})
-          </span>
-        </div>
-      </div>
-
-      {/* Main Forecast Visualization Chart */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between pb-4 border-b border-[#E5EAED] gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-base font-extrabold text-[#17232B] m-0">
-                {forecastViewMode === 'trajectory'
-                  ? 'Demand Forecasting Trajectory — Actuals vs Model Predictions'
-                  : forecastViewMode === 'benchmark'
-                  ? 'Candidate Model Benchmark Comparison'
-                  : 'Holdout Residual Error Distribution (Monthly Prediction Gap)'}
-              </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDB]">
-                Holt-Winters Verified
-              </span>
-            </div>
-            <p className="text-xs text-[#71808A]">
-              {forecastViewMode === 'trajectory'
-                ? `Holdout evaluation displaying historical observations against ${showAllModels ? 'all 3 candidate forecasting models simultaneously' : modelLabel(activeModel)}.`
-                : forecastViewMode === 'benchmark'
-                ? 'Comparative evaluation of Holt-Winters, Seasonal Naive, and 3M Moving Average across error loss functions.'
-                : 'Month-by-month prediction delta (Forecast - Actual Demand) identifying over/under-planning variance.'}
-            </p>
-          </div>
-
-          {/* Mode Switcher & Chart Controls */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 bg-[#F4F6F7] p-1 rounded-[12px] border border-[#E5EAED]">
-              <button
-                onClick={() => setForecastViewMode('trajectory')}
-                className={`px-3 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
-                  forecastViewMode === 'trajectory'
-                    ? 'bg-[#202B32] text-white shadow-xs'
-                    : 'text-[#71808A] hover:text-[#17232B]'
-                }`}
-              >
-                Trajectory
-              </button>
-              <button
-                onClick={() => setForecastViewMode('benchmark')}
-                className={`px-3 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
-                  forecastViewMode === 'benchmark'
-                    ? 'bg-[#202B32] text-white shadow-xs'
-                    : 'text-[#71808A] hover:text-[#17232B]'
-                }`}
-              >
-                Benchmark
-              </button>
-              <button
-                onClick={() => setForecastViewMode('residuals')}
-                className={`px-3 py-1 text-xs font-bold rounded-[8px] transition-colors cursor-pointer ${
-                  forecastViewMode === 'residuals'
-                    ? 'bg-[#202B32] text-white shadow-xs'
-                    : 'text-[#71808A] hover:text-[#17232B]'
-                }`}
-              >
-                Residuals
-              </button>
-            </div>
-
-            {forecastViewMode === 'trajectory' && (
-              <button
-                onClick={() => setShowAllModels(!showAllModels)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-[10px] border transition-colors cursor-pointer ${
-                  showAllModels
-                    ? 'bg-[#F47721] text-white border-[#F47721]'
-                    : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F4F6F7]'
-                }`}
-              >
-                {showAllModels ? 'Showing All 3 Models' : '+ Overlay All 3 Models'}
-              </button>
-            )}
-
-            {forecastViewMode === 'benchmark' && (
-              <div className="flex items-center gap-1 bg-white p-1 rounded-[10px] border border-[#E5EAED]">
-                {(['wape', 'mae', 'rmse'] as const).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setBenchmarkMetric(m)}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-colors cursor-pointer uppercase ${
-                      benchmarkMetric === m ? 'bg-[#F47721] text-white' : 'text-[#71808A] hover:text-[#17232B]'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Dynamic Chart Container */}
-        <div className="h-[380px] w-full pt-4">
-          {forecastViewMode === 'trajectory' ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={chartData}
-                margin={{ top: 15, right: 25, left: 15, bottom: 15 }}
-              >
-                <defs>
-                  <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2867E8" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#2867E8" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-
-                <XAxis
-                  dataKey="month"
-                  stroke="#71808A"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={{ stroke: '#E5EAED' }}
-                />
-
-                <YAxis
-                  stroke="#71808A"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(val) => formatUnits(val)}
-                  domain={['auto', 'auto']}
-                />
-
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1.5">
-                          <p className="font-bold text-[#17232B] border-b border-[#E5EAED] pb-1">
-                            Month: {label}
-                          </p>
-                          {payload.map((entry) => (
-                            <div
-                              key={entry.name}
-                              className="flex items-center justify-between gap-4 text-[11px]"
-                            >
-                              <span style={{ color: entry.color }} className="font-semibold">
-                                {entry.name}:
-                              </span>
-                              <span className="font-mono text-[#17232B] font-bold">
-                                {formatFullNumber(entry.value as number)} units
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-
-                <Legend
-                  verticalAlign="top"
-                  align="right"
-                  wrapperStyle={{ paddingBottom: '12px', fontSize: '11px' }}
-                />
-
-                <ReferenceLine
-                  x={originMonth}
-                  stroke="#D13939"
-                  strokeDasharray="4 4"
-                  label={{
-                    value: `Holdout Origin (${firstPredMonth.substring(0, 7)})`,
-                    position: 'insideTopLeft',
-                    fill: '#D13939',
-                    fontSize: 10,
-                    fontWeight: 'bold',
-                  }}
-                />
-
-                {/* Actuals Area & Line */}
-                <Area
-                  type="monotone"
-                  dataKey="actual"
-                  name="Historical Actual Demand"
-                  stroke="#17232B"
-                  strokeWidth={2.5}
-                  fill="url(#actualGradient)"
-                  activeDot={{ r: 5, fill: '#17232B' }}
-                />
-
-                {showAllModels ? (
-                  <>
-                    <Line
-                      type="monotone"
-                      dataKey="holt_winters"
-                      name="Holt-Winters Additive (Best)"
-                      stroke="#2867E8"
-                      strokeWidth={2.5}
-                      strokeDasharray="5 5"
-                      dot={{ r: 3, fill: '#2867E8' }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="seasonal_naive"
-                      name="Seasonal Naive (Prior Yr)"
-                      stroke="#F47721"
-                      strokeWidth={2}
-                      strokeDasharray="3 3"
-                      dot={{ r: 3, fill: '#F47721' }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="moving_average_3"
-                      name="3M Moving Average"
-                      stroke="#16A77A"
-                      strokeWidth={2}
-                      strokeDasharray="2 2"
-                      dot={{ r: 3, fill: '#16A77A' }}
-                    />
-                  </>
-                ) : (
-                  <Line
-                    type="monotone"
-                    dataKey="forecast"
-                    name={`Forecast (${modelLabel(activeModel)})`}
-                    stroke="#2867E8"
-                    strokeWidth={3}
-                    strokeDasharray="5 5"
-                    dot={{ r: 4, fill: '#2867E8', strokeWidth: 1 }}
-                    activeDot={{ r: 6, fill: '#2867E8' }}
-                  />
-                )}
-              </ComposedChart>
-            </ResponsiveContainer>
-          ) : forecastViewMode === 'benchmark' ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={benchmarkChartData}
-                margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                <XAxis
-                  dataKey="model"
-                  stroke="#71808A"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={{ stroke: '#E5EAED' }}
-                />
-                <YAxis
-                  stroke="#71808A"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(val) =>
-                    benchmarkMetric === 'wape' ? `${Number(val).toFixed(1)}%` : formatUnits(val)
-                  }
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as {
-                        model: string;
-                        wape: number;
-                        mae: number;
-                        rmse: number;
-                      };
-                      return (
-                        <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                          <p className="font-bold text-[#17232B]">{data.model}</p>
-                          <div className="flex justify-between gap-4 text-[#16A77A] font-semibold">
-                            <span>WAPE Loss:</span>
-                            <span className="font-mono">{data.wape.toFixed(2)}%</span>
-                          </div>
-                          <div className="flex justify-between gap-4 text-[#71808A]">
-                            <span>MAE:</span>
-                            <span className="font-mono">{data.mae.toLocaleString()} units</span>
-                          </div>
-                          <div className="flex justify-between gap-4 text-[#71808A]">
-                            <span>RMSE:</span>
-                            <span className="font-mono">{data.rmse.toLocaleString()} units</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Bar dataKey={benchmarkMetric} radius={[8, 8, 0, 0]} maxBarSize={60}>
-                  {benchmarkChartData.map((entry) => (
-                    <Cell
-                      key={entry.rawModel}
-                      fill={
-                        entry.rawModel === 'holt_winters'
-                          ? '#16A77A'
-                          : entry.rawModel === 'seasonal_naive'
-                          ? '#2867E8'
-                          : '#F47721'
-                      }
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={residualsData}
-                margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  stroke="#71808A"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={{ stroke: '#E5EAED' }}
-                />
-                <YAxis
-                  stroke="#71808A"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(val) => `${Number(val) > 0 ? '+' : ''}${formatUnits(val)}`}
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as {
-                        month: string;
-                        actual: number;
-                        predicted: number;
-                        residual: number;
-                        isOver: boolean;
-                      };
-                      return (
-                        <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                          <p className="font-bold text-[#17232B]">Month: {data.month}</p>
-                          <div className="flex justify-between gap-4 text-[#71808A]">
-                            <span>Actual Demand:</span>
-                            <span className="font-mono">{data.actual.toLocaleString()} units</span>
-                          </div>
-                          <div className="flex justify-between gap-4 text-[#71808A]">
-                            <span>Forecast ({modelLabel(activeModel)}):</span>
-                            <span className="font-mono">{data.predicted.toLocaleString()} units</span>
-                          </div>
+                        return (
                           <div
-                            className={`flex justify-between gap-4 font-bold ${
-                              data.isOver ? 'text-[#2867E8]' : 'text-[#F47721]'
+                            key={cand.model}
+                            className={`rounded-[12px] p-3 border transition-colors flex flex-col justify-between gap-2.5 ${
+                              isPrimary
+                                ? 'bg-[#FEF3EC]/80 border-[#F47721]'
+                                : isComparing
+                                ? 'bg-[#EBF2FE]/70 border-[#2867E8]'
+                                : 'bg-white border-[#E5EAED] hover:border-[#71808A]/50'
                             }`}
                           >
-                            <span>Residual Error:</span>
-                            <span className="font-mono">
-                              {data.residual > 0 ? '+' : ''}
-                              {data.residual.toLocaleString()} units ({data.isOver ? 'Over' : 'Under'})
-                            </span>
+                            <div className="space-y-1">
+                              <div className="flex items-start justify-between gap-1.5">
+                                <div className="font-extrabold text-[#17232B] leading-snug">
+                                  #{idx + 1} {cand.label}
+                                </div>
+                                <span className="px-1.5 py-0.5 rounded bg-[#F4F6F7] text-[#71808A] font-mono text-[10px] shrink-0">
+                                  {cand.model_family}
+                                </span>
+                              </div>
+                              <div className="flex items-baseline justify-between gap-2 pt-0.5">
+                                <span className="font-mono font-extrabold text-sm text-[#16A77A]">
+                                  {fmtPct(cand.metrics.WAPE_pct)} WAPE
+                                </span>
+                                <span className="text-[10px] font-semibold text-[#71808A]">
+                                  {idx === 0
+                                    ? 'Best Auto Pick'
+                                    : deltaPts !== null
+                                    ? `+${deltaPts.toFixed(1)} pts vs #1`
+                                    : 'Validated'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3 text-[10px] text-[#71808A] font-mono">
+                                <span>MAE {fmtVal(cand.metrics.MAE)}</span>
+                                <span>RMSE {fmtVal(cand.metrics.RMSE)}</span>
+                                <span>MASE {cand.metrics.MASE ?? '—'}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 pt-1 border-t border-[#E5EAED]/70">
+                              <button
+                                type="button"
+                                disabled={isPrimary || isReanalyzingCustom || isLoadingExtraModel}
+                                onClick={() =>
+                                  void handleSelectManualModel(idx === 0 ? 'auto' : cand.model)
+                                }
+                                className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                                  isPrimary
+                                    ? 'bg-[#F47721] text-white cursor-default'
+                                    : 'bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] cursor-pointer'
+                                }`}
+                              >
+                                {isPrimary ? 'Primary Active' : 'Set Primary'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={effectivePrimaryKey === cand.model}
+                                onClick={() =>
+                                  setCompareModel((prev) => (prev === cand.model ? 'none' : cand.model))
+                                }
+                                className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                                  effectivePrimaryKey === cand.model
+                                    ? 'bg-[#F8FAFB] text-[#9AA5B1] border-[#E5EAED] cursor-not-allowed'
+                                    : isComparing
+                                    ? 'bg-[#2867E8] text-white border-[#2867E8] cursor-pointer'
+                                    : 'bg-white hover:bg-[#EBF2FE] text-[#2867E8] border-[#2867E8]/35 cursor-pointer'
+                                }`}
+                              >
+                                {isComparing ? 'Comparing' : 'Compare'}
+                              </button>
+                            </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Live Side-by-Side Model Difference Strip */}
+                  {modelDiffSummary && compareCandidate && (
+                    <div className="p-3.5 rounded-[12px] bg-[#EBF2FE]/60 border border-[#2867E8]/30 space-y-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <ArrowLeftRight className="w-4 h-4 text-[#2867E8]" />
+                          <strong className="text-[#17232B]">
+                            Dataset Model Difference:{' '}
+                            <span className="text-[#F47721]">{modelDiffSummary.primaryLabel}</span> vs{' '}
+                            <span className="text-[#2867E8]">{modelDiffSummary.compareLabel}</span>
+                          </strong>
                         </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <ReferenceLine y={0} stroke="#71808A" strokeWidth={1} />
-                <Bar dataKey="residual" radius={[4, 4, 0, 0]} maxBarSize={40}>
-                  {residualsData.map((entry) => (
-                    <Cell
-                      key={entry.month}
-                      fill={entry.residual >= 0 ? '#2867E8' : '#F47721'}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isReanalyzingCustom || isLoadingExtraModel}
+                            onClick={() => {
+                              const prevPrimary = effectivePrimaryKey;
+                              const nextPrimary = compareCandidate.model;
+                              setCompareModel(prevPrimary || 'none');
+                              void handleSelectManualModel(nextPrimary);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F8FAFB] text-[#17232B] font-bold border border-[#E5EAED] cursor-pointer text-[11px]"
+                          >
+                            Swap Primary & Compare
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCompareModel('none')}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F8FAFB] text-[#71808A] font-bold border border-[#E5EAED] cursor-pointer text-[11px]"
+                          >
+                            Clear Compare
+                          </button>
+                        </div>
+                      </div>
 
-      {/* Model Accuracy Comparison & Holdout Benchmark */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED] mb-4">
-            <h3 className="text-sm font-extrabold text-[#17232B] m-0 flex items-center gap-2">
-              <Target className="w-4 h-4 text-[#F47721]" />
-              Model Benchmark Performance (Holdout Evaluation)
-            </h3>
-            <span className="text-[11px] text-[#71808A]">Sorted by lowest WAPE</span>
-          </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-semibold">WAPE Error Difference</span>
+                          <strong className="font-mono text-[#17232B] text-xs">
+                            {fmtPct(modelDiffSummary.primaryMetrics.WAPE_pct)} vs{' '}
+                            {fmtPct(modelDiffSummary.compareMetrics.WAPE_pct)}
+                          </strong>
+                          {modelDiffSummary.wapeDiff !== null && (
+                            <span
+                              className={`block font-bold mt-0.5 ${
+                                modelDiffSummary.wapeDiff >= 0 ? 'text-[#16A77A]' : 'text-[#F47721]'
+                              }`}
+                            >
+                              {modelDiffSummary.wapeDiff >= 0
+                                ? `Primary lower error by ${modelDiffSummary.wapeDiff.toFixed(2)} pts`
+                                : `Compare lower error by ${Math.abs(modelDiffSummary.wapeDiff).toFixed(2)} pts`}
+                            </span>
+                          )}
+                        </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
-                  <th className="p-3">Rank & Model</th>
-                  <th className="p-3 text-right">WAPE (%)</th>
-                  <th className="p-3 text-right">MAE</th>
-                  <th className="p-3 text-right">RMSE</th>
-                  <th className="p-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
-                {sortedMetrics.map((item, idx) => (
-                  <tr
-                    key={item.model}
-                    className={`hover:bg-[#F8FAFB] transition-colors ${
-                      item.model === activeModel ? 'bg-[#FEF3EC]/50' : ''
-                    }`}
-                  >
-                    <td className="p-3 font-semibold flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-[#202B32] text-white flex items-center justify-center text-[10px] font-bold">
-                        {idx + 1}
-                      </span>
-                      <span>{modelLabel(item.model)}</span>
-                      {idx === 0 && (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EBF7F2] text-[#16A77A]">
-                          Best Model
-                        </span>
+                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-semibold">MAE Difference</span>
+                          <strong className="font-mono text-[#17232B] text-xs">
+                            {fmtVal(modelDiffSummary.primaryMetrics.MAE)} vs{' '}
+                            {fmtVal(modelDiffSummary.compareMetrics.MAE)}
+                          </strong>
+                          {modelDiffSummary.maeDiff !== null && (
+                            <span className="block text-[#71808A] font-mono mt-0.5">
+                              Delta: {modelDiffSummary.maeDiff >= 0 ? '-' : '+'}
+                              {fmtVal(Math.abs(modelDiffSummary.maeDiff))}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-semibold">RMSE & MASE</span>
+                          <strong className="font-mono text-[#17232B] text-xs">
+                            {fmtVal(modelDiffSummary.primaryMetrics.RMSE)} vs{' '}
+                            {fmtVal(modelDiffSummary.compareMetrics.RMSE)}
+                          </strong>
+                          <span className="block text-[#71808A] font-mono mt-0.5">
+                            MASE: {modelDiffSummary.primaryMetrics.MASE ?? '—'} vs{' '}
+                            {modelDiffSummary.compareMetrics.MASE ?? '—'}
+                          </span>
+                        </div>
+
+                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-semibold">
+                            Holdout Forecast Volume Diff
+                          </span>
+                          <strong className="font-mono text-[#17232B] text-xs">
+                            {modelDiffSummary.volumeDiff !== null
+                              ? `${modelDiffSummary.volumeDiff >= 0 ? '+' : '-'}${fmtVal(
+                                  Math.abs(modelDiffSummary.volumeDiff),
+                                  0
+                                )}`
+                              : '—'}
+                          </strong>
+                          <span className="block text-[#71808A] font-mono mt-0.5">
+                            {modelDiffSummary.volumeDiffPct !== null
+                              ? `${modelDiffSummary.volumeDiffPct >= 0 ? '+' : ''}${modelDiffSummary.volumeDiffPct.toFixed(
+                                  1
+                                )}% gap across holdout`
+                              : 'Holdout window'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick Settings & Unvalidated Preview Controls */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-3">
+                      <div>
+                        <label className="font-bold text-[#17232B] block mb-1">
+                          Overlay Comparison Model on Chart
+                        </label>
+                        <select
+                          value={compareCandidate?.model || 'none'}
+                          onChange={(e) => setCompareModel(e.target.value)}
+                          className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold"
+                        >
+                          <option value="none">No comparison overlay</option>
+                          {rankingList
+                            .filter((c) => c.model !== effectivePrimaryKey)
+                            .map((cand) => (
+                              <option key={cand.model} value={cand.model}>
+                                {cand.label} ({fmtPct(cand.metrics.WAPE_pct)} WAPE)
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      {!isCustom && (additionalApplicableModels.length > 0 || optionalModels.length > 0) && (
+                        <div className="pt-2 border-t border-[#E5EAED] space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="font-bold text-[#17232B]">
+                              Try Extra Model (Unvalidated Preview)
+                            </label>
+                            {isLoadingPreview && (
+                              <span className="text-[10px] font-bold text-[#F47721] animate-pulse">
+                                Running preview...
+                              </span>
+                            )}
+                          </div>
+                          <select
+                            value={previewResult?.model || ''}
+                            disabled={isLoadingPreview || isLoadingExtraModel}
+                            onChange={(e) => void handleTryModel(e.target.value)}
+                            className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold disabled:opacity-60"
+                          >
+                            <option value="">Select exploratory model to preview...</option>
+                            {additionalApplicableModels.length > 0 && (
+                              <optgroup label={`Additional Models (${additionalApplicableModels.length})`}>
+                                {additionalApplicableModels.map((m) => (
+                                  <option key={m.model} value={m.model}>
+                                    {m.label} [{m.family}]
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {optionalModels.length > 0 && (
+                              <optgroup label="Optional DL / Foundation Models">
+                                {optionalModels.map((opt) => (
+                                  <option key={opt.model_key} value={opt.model_key} disabled={!opt.enabled}>
+                                    {opt.label} ({opt.status_label})
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                          </select>
+                        </div>
                       )}
-                    </td>
-                    <td className="p-3 text-right font-mono font-bold text-[#16A77A]">
-                      {formatWape(item.WAPE_pct)}
-                    </td>
-                    <td className="p-3 text-right font-mono text-[#71808A]">
-                      {formatFullNumber(item.MAE)}
-                    </td>
-                    <td className="p-3 text-right font-mono text-[#71808A]">
-                      {formatFullNumber(item.RMSE)}
-                    </td>
-                    <td className="p-3 text-center">
-                      <button
-                        onClick={() => setActiveModel(item.model)}
-                        className="text-[11px] font-bold text-[#F47721] hover:underline cursor-pointer"
+                    </div>
+
+                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+                      <label className="font-bold text-[#17232B] block">Forecast Horizon</label>
+                      <div className="flex gap-2">
+                        {[3, 6, 12].map((h) => (
+                          <button
+                            key={h}
+                            type="button"
+                            onClick={() => {
+                              setHorizonMonths(h);
+                              if (isCustom) void reanalyzeUploaded(selectedEntityValue, h, manualModel);
+                            }}
+                            className={`flex-1 py-2 rounded-lg font-bold border cursor-pointer ${
+                              horizonMonths === h
+                                ? 'bg-[#202B32] text-white border-[#202B32]'
+                                : 'bg-white text-[#17232B] border-[#E5EAED]'
+                            }`}
+                          >
+                            {h} Months
+                          </button>
+                        ))}
+                      </div>
+                      <div className="pt-2">
+                        <label className="font-bold text-[#17232B] block mb-1">
+                          Primary Validated Model
+                        </label>
+                        <select
+                          value={manualModel}
+                          disabled={isLoadingExtraModel || isReanalyzingCustom}
+                          onChange={(e) => void handleSelectManualModel(e.target.value)}
+                          className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold disabled:opacity-60"
+                        >
+                          <option value="auto">
+                            Automatic Best ({bestAutoCandidate?.label || 'Recommended'})
+                          </option>
+                          {rankingList.map((cand) => (
+                            <option key={cand.model} value={cand.model}>
+                              {cand.label} ({fmtPct(cand.metrics.WAPE_pct)} WAPE)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+                      <label className="font-bold text-[#17232B] block">Confidence Interval Bands</label>
+                      <select
+                        value={ciDisplay}
+                        onChange={(e) => setCiDisplay(e.target.value as 'both' | '80' | 'none')}
+                        className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold"
                       >
-                        {item.model === activeModel ? 'Active' : 'Select'}
+                        <option value="80">Show 80% Confidence Interval</option>
+                        <option value="both">Show Both 80% & 95% Bounds</option>
+                        <option value="none">Hide Confidence Bands</option>
+                      </select>
+                      <p className="text-[11px] text-[#71808A] m-0 pt-1">
+                        Confidence bands adjust live around the selected Primary model on the chart.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {advancedSection === 'comparison' && (
+                <div className="space-y-5">
+                  {!isCustom && additionalApplicableModels.length > 0 && (
+                    <div className="p-3 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <span className="text-[#71808A]">
+                        <strong className="text-[#17232B]">{additionalApplicableModels.length} additional applicable model(s)</strong>{' '}
+                        available ({additionalApplicableModels.map((m) => m.label).join(', ')}).
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isLoadingExtraModel}
+                        onClick={() => void handleEvaluateRemainingModels()}
+                        className="px-3 py-1.5 rounded-lg bg-[#202B32] hover:bg-[#17232B] text-white font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                      >
+                        {isLoadingExtraModel ? 'Evaluating...' : 'Evaluate & Compare All Applicable'}
                       </button>
-                    </td>
-                  </tr>
+                    </div>
+                  )}
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-[#F4F6F7] text-[#71808A] text-[10px] uppercase font-bold">
+                        <tr>
+                          <th className="p-2.5">Rank & Model</th>
+                          <th className="p-2.5">Family</th>
+                          <th className="p-2.5 text-right">WAPE</th>
+                          <th className="p-2.5 text-right">MAE</th>
+                          <th className="p-2.5 text-right">RMSE</th>
+                          <th className="p-2.5 text-right">sMAPE</th>
+                          <th className="p-2.5 text-right">MASE</th>
+                          <th className="p-2.5 text-right">Bias</th>
+                          <th className="p-2.5 text-right">PICP 80%</th>
+                          <th className="p-2.5 text-right">Chart Overlay</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E5EAED]">
+                        {rankingList.map((row, idx) => {
+                          const isPrimaryRow = activeCandidate?.model === row.model && !previewResult;
+                          const isCompareRow = compareCandidate?.model === row.model;
+                          return (
+                            <tr
+                              key={row.model}
+                              onClick={() => void handleSelectManualModel(idx === 0 ? 'auto' : row.model)}
+                              className={`cursor-pointer ${
+                                isPrimaryRow
+                                  ? 'bg-[#FEF3EC]/70'
+                                  : isCompareRow
+                                  ? 'bg-[#EBF2FE]/60'
+                                  : 'hover:bg-[#F8FAFB]'
+                              }`}
+                            >
+                              <td className="p-2.5 font-bold text-[#17232B]">
+                                #{idx + 1} {row.label}
+                              </td>
+                              <td className="p-2.5 font-mono text-[#71808A]">{row.model_family}</td>
+                              <td className="p-2.5 text-right font-mono font-bold text-[#16A77A]">{fmtPct(row.metrics.WAPE_pct)}</td>
+                              <td className="p-2.5 text-right font-mono">{fmtVal(row.metrics.MAE)}</td>
+                              <td className="p-2.5 text-right font-mono">{fmtVal(row.metrics.RMSE)}</td>
+                              <td className="p-2.5 text-right font-mono">{fmtPct(row.metrics.sMAPE_pct)}</td>
+                              <td className="p-2.5 text-right font-mono">{row.metrics.MASE ?? '—'}</td>
+                              <td className="p-2.5 text-right font-mono">
+                                {row.metrics.bias_pct !== null ? `${row.metrics.bias_pct}%` : '—'}
+                              </td>
+                              <td className="p-2.5 text-right font-mono text-[#2867E8]">{fmtPct(row.metrics.PICP_80_pct)}</td>
+                              <td className="p-2.5 text-right">
+                                <button
+                                  type="button"
+                                  disabled={effectivePrimaryKey === row.model}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCompareModel((prev) => (prev === row.model ? 'none' : row.model));
+                                  }}
+                                  className={`px-2 py-1 rounded text-[11px] font-bold border ${
+                                    effectivePrimaryKey === row.model
+                                      ? 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/30 cursor-default'
+                                      : isCompareRow
+                                      ? 'bg-[#2867E8] text-white border-[#2867E8] cursor-pointer'
+                                      : 'bg-white text-[#2867E8] border-[#2867E8]/35 hover:bg-[#EBF2FE] cursor-pointer'
+                                  }`}
+                                >
+                                  {effectivePrimaryKey === row.model
+                                    ? 'Primary'
+                                    : isCompareRow
+                                    ? 'Comparing'
+                                    : 'Compare'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {!isCustom && optionalModels.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      {optionalModels.map((opt) => (
+                        <div key={opt.model_key} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
+                          <div className="font-bold text-[#17232B]">{opt.label}</div>
+                          <div className="text-[10px] font-bold text-[#71808A]">{opt.status_label}</div>
+                          <p className="text-[11px] text-[#71808A] m-0">{opt.reason}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {horizonCompareData.length > 0 && (
+                    <div className="h-[220px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={horizonCompareData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
+                          <XAxis dataKey="horizon_step" tickFormatter={(v) => `M+${v}`} tick={{ fontSize: 11, fill: '#71808A' }} />
+                          <YAxis tick={{ fontSize: 11, fill: '#71808A' }} tickFormatter={(v) => `${v}%`} />
+                          <Tooltip formatter={(val: unknown, name: unknown) => [`${Number(val).toFixed(2)}%`, String(name)]} />
+                          <Legend wrapperStyle={{ fontSize: '12px' }} />
+                          <Bar
+                            dataKey="pct_error"
+                            name={`${activeCandidate?.label || 'Primary'} % Error`}
+                            fill="#F47721"
+                            radius={[6, 6, 0, 0]}
+                          />
+                          {compareCandidate && (
+                            <Bar
+                              dataKey="compare_pct_error"
+                              name={`${compareCandidate.label} % Error`}
+                              fill="#2867E8"
+                              radius={[6, 6, 0, 0]}
+                            />
+                          )}
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!isCustom && advancedSection === 'explainability' && (
+                <ForecastingMlopsWorkspace
+                  activeTab="explainability"
+                  externalTaskName={scopeType}
+                  externalEntityKey={entityKey}
+                  externalEvalData={evalData}
+                  externalSelectedModel={activeCandidate?.model}
+                  hideSelector
+                />
+              )}
+
+              {advancedSection === 'guide' && <ForecastingFundamentalsView />}
+            </div>
+          )}
+
+          {!isCustom && previewResult && (
+            <div className="p-3.5 rounded-[14px] bg-[#FEF3EC] border border-[#F47721]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-[#17232B] block">
+                    Unvalidated Exploratory Preview: {previewResult.label}
+                  </strong>
+                  <span className="text-[#9C4209]">
+                    {previewResult.warning}
+                    {previewResult.metrics.WAPE_pct !== null && previewResult.metrics.WAPE_pct !== undefined
+                      ? ` Snapshot WAPE: ${fmtPct(previewResult.metrics.WAPE_pct)}.`
+                      : ''}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewResult(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] text-[#17232B] font-bold cursor-pointer hover:bg-[#F8FAFB]"
+                >
+                  Return to Validated Champion
+                </button>
+                {previewResult.model !== 'pytorch_lstm' && previewResult.model !== 'pytorch_transformer' && (
+                  <button
+                    type="button"
+                    disabled={isLoadingExtraModel}
+                    onClick={() => void handleValidateSingleModel(previewResult.model)}
+                    className="px-3 py-1.5 rounded-lg bg-[#202B32] text-white font-bold cursor-pointer hover:bg-[#17232B] disabled:opacity-50"
+                  >
+                    {isLoadingExtraModel ? 'Validating...' : 'Validate & Add to Comparison'}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 4 Simple Forecast Result Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+                Selected Product / Series
+              </span>
+              <strong className="text-base font-extrabold text-[#17232B] block mt-1 truncate">
+                {selectedEntityLabel}
+              </strong>
+              <span className="text-xs text-[#71808A]">
+                {isCustom
+                  ? `${uploadedAnalysis!.data_quality.monthly_points} monthly observations`
+                  : `${evalData?.history_months ?? 81}M history (${evalData?.history_period})`}
+              </span>
+            </div>
+
+            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+                {!isCustom && previewResult
+                  ? 'Exploratory Preview Model'
+                  : manualModel === 'auto'
+                  ? 'Auto-Selected Model'
+                  : 'Active Model (Override)'}
+              </span>
+              <strong className="text-base font-extrabold text-[#F47721] block mt-1 truncate">
+                {displayedLabel}
+              </strong>
+              <span className="text-xs text-[#71808A] inline-flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-[#F47721]" />
+                {!isCustom && previewResult
+                  ? 'Unvalidated exploratory preview'
+                  : manualModel === 'auto'
+                  ? 'Chosen automatically via validation'
+                  : 'Manually selected in Advanced Options'}
+              </span>
+            </div>
+
+            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+                Forecast Period ({isCustom ? uploadedAnalysis?.horizon_months : horizonMonths}M)
+              </span>
+              <strong className="text-xl font-extrabold text-[#17232B] block mt-1">
+                {totalPredicted !== null
+                  ? scopeType === 'commodity_price' && !isCustom
+                    ? `${fmtVal(totalPredicted / Math.max(1, horizonMonths), 2)} avg index`
+                    : `${fmtVal(totalPredicted, 0)} ${isCustom ? uploadedAnalysis!.target_col : 'units'}`
+                  : '—'}
+              </strong>
+              <span className="text-xs text-[#71808A]">
+                {isCustom
+                  ? `Projection: ${uploadedAnalysis?.future_period}`
+                  : totalActual !== null
+                  ? `Holdout Actual: ${fmtVal(totalActual, 0)}`
+                  : evalData?.holdout_eval_period}
+              </span>
+            </div>
+
+            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+                Forecast Accuracy
+              </span>
+              <strong className={`text-xl font-extrabold block mt-1 ${displayedRel.cls}`}>
+                {displayedWape !== null && displayedWape !== undefined
+                  ? `${Math.max(0, 100 - displayedWape).toFixed(1)}% Accuracy`
+                  : !isCustom && previewResult
+                  ? 'Preview Ready'
+                  : 'Evaluated'}
+              </strong>
+              <span className="text-xs text-[#71808A]">
+                {displayedRel.label} • WAPE error {fmtPct(displayedWape)}
+              </span>
+            </div>
+          </div>
+
+          {/* Primary Forecast Visualization */}
+          <div className="bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E5EAED] mb-4">
+              <div>
+                <h3 className="text-base font-extrabold text-[#17232B] m-0">
+                  Actual vs Predicted Demand {ciDisplay !== 'none' ? '& Confidence Band' : ''}
+                </h3>
+                <p className="text-xs text-[#71808A] m-0 mt-0.5">
+                  {compareCandidate
+                    ? `Comparing primary forecast (${displayedLabel}) against overlay (${compareCandidate.label}).`
+                    : 'Shaded range indicates expected uncertainty around the primary forecast line.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EBF7F2] text-[#16A77A]">
+                  <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" />
+                  {displayedLabel}
+                </span>
+                {compareCandidate && (
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EBF2FE] text-[#2867E8]">
+                    vs {compareCandidate.label}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="h-[340px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71808A' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#71808A' }} tickFormatter={(v) => fmtVal(v, 0)} />
+                  <Tooltip
+                    formatter={(val: unknown, name: unknown) => [fmtVal(Number(val), 1), String(name)]}
+                    contentStyle={{ borderRadius: '12px', border: '1px solid #E5EAED', fontSize: '12px' }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  {originLineMonth && (
+                    <ReferenceLine
+                      x={originLineMonth}
+                      stroke="#71808A"
+                      strokeDasharray="4 4"
+                      label={{ value: 'Forecast Start', position: 'top', fill: '#17232B', fontSize: 10 }}
+                    />
+                  )}
+                  {ciDisplay === 'both' && (
+                    <Area
+                      type="monotone"
+                      dataKey="u95"
+                      name="95% Confidence Upper"
+                      stroke="#9AA5B1"
+                      strokeOpacity={0.35}
+                      fill="#F47721"
+                      fillOpacity={0.05}
+                    />
+                  )}
+                  {ciDisplay !== 'none' && (
+                    <>
+                      <Line type="monotone" dataKey="u80" name="80% Upper Bound" stroke="#F47721" strokeWidth={1} strokeDasharray="3 3" dot={false} />
+                      <Line type="monotone" dataKey="l80" name="80% Lower Bound" stroke="#F47721" strokeWidth={1} strokeDasharray="3 3" dot={false} />
+                    </>
+                  )}
+                  <Line type="monotone" dataKey="actual" name="Actual Demand" stroke="#17232B" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                  <Line type="monotone" dataKey="predicted" name={`Predicted (${displayedLabel})`} stroke="#F47721" strokeWidth={2.5} strokeDasharray="5 5" dot={{ r: 3.5 }} />
+                  {compareCandidate && (
+                    <Line
+                      type="monotone"
+                      dataKey="comparePredicted"
+                      name={`Compare (${compareCandidate.label}${isCustom ? ' — Holdout' : ''})`}
+                      stroke="#2867E8"
+                      strokeWidth={2.2}
+                      strokeDasharray="2 3"
+                      dot={{ r: 3 }}
+                      connectNulls={false}
+                    />
+                  )}
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Observations + Clean Monthly Forecast Schedule */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-5 bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs space-y-3">
+              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-2.5 border-b border-[#E5EAED] flex items-center gap-2">
+                <Info className="w-4 h-4 text-[#2867E8]" />
+                Important Observations
+              </h4>
+              <ul className="space-y-2 text-xs text-[#17232B] m-0 pl-4 list-disc">
+                {observations.map((obs, idx) => (
+                  <li key={idx} className="leading-relaxed text-[#71808A]">
+                    <span className="text-[#17232B]">{obs}</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Data Science & Methodology Safeguard Card */}
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 pb-3 border-b border-[#E5EAED] mb-3">
-              <h3 className="text-sm font-extrabold text-[#17232B] m-0">
-                Forecasting Safeguards
-              </h3>
+              </ul>
+              {isCustom && uploadedAnalysis && uploadedAnalysis.disabled_reasons.length > 0 && (
+                <div className="p-3 rounded-[10px] bg-[#FEF3EC] border border-[#F47721]/30 text-[11px] text-[#71808A] space-y-1">
+                  {uploadedAnalysis.disabled_reasons.map((r, i) => (
+                    <div key={i}>• {r}</div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <p className="text-xs text-[#71808A] leading-relaxed mb-3">
-              Models are evaluated chronologically on synthetic historical holdout observations ({forecastWindow?.holdout_period ?? '2025-10 to 2026-09'}) strictly using information prior to the origin. No actual future material price predictions are claimed.
-            </p>
-
-            <div className="space-y-2 text-xs">
-              <div className="p-2.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED]">
-                <b className="text-[#17232B] block mb-0.5">Zero Data Leakage:</b>
-                <span className="text-[#71808A] text-[11px]">
-                  Future vendor performance and spot commodities are not leaked into the training period.
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED]">
-                <b className="text-[#17232B] block mb-0.5">Target Specificity:</b>
-                <span className="text-[#71808A] text-[11px]">
-                  Demand forecasting is modeled on material requirements; purchase prices are modeled conditionally on positive purchase quantities.
-                </span>
-              </div>
+            <div className="lg:col-span-7 bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs overflow-x-auto">
+              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-2.5 border-b border-[#E5EAED] mb-3">
+                Monthly Forecast Summary ({forecastTableRows.length} Months)
+              </h4>
+              <table className="w-full text-xs text-left">
+                <thead className="bg-[#F8FAFB] text-[#71808A] text-[10px] uppercase font-bold">
+                  <tr>
+                    <th className="p-2">Month</th>
+                    {!isCustom && <th className="p-2 text-right">Actual</th>}
+                    <th className="p-2 text-right">Predicted</th>
+                    {!isCustom && compareCandidate && (
+                      <>
+                        <th className="p-2 text-right text-[#2867E8]">Compare</th>
+                        <th className="p-2 text-right">Diff</th>
+                      </>
+                    )}
+                    <th className="p-2 text-right">Expected Range (80% CI)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5EAED]">
+                  {forecastTableRows.map((row) => {
+                    const diffVal =
+                      row.comparePredicted !== undefined
+                        ? Number(row.predicted) - Number(row.comparePredicted)
+                        : null;
+                    return (
+                      <tr key={row.month} className="hover:bg-[#F8FAFB]">
+                        <td className="p-2 font-mono font-bold text-[#17232B]">{row.month}</td>
+                        {!isCustom && (
+                          <td className="p-2 text-right font-mono text-[#71808A]">
+                            {row.actual !== undefined ? fmtVal(row.actual, 1) : '—'}
+                          </td>
+                        )}
+                        <td className="p-2 text-right font-mono font-bold text-[#F47721]">
+                          {fmtVal(row.predicted, 1)}
+                        </td>
+                        {!isCustom && compareCandidate && (
+                          <>
+                            <td className="p-2 text-right font-mono font-bold text-[#2867E8]">
+                              {row.comparePredicted !== undefined ? fmtVal(row.comparePredicted, 1) : '—'}
+                            </td>
+                            <td className="p-2 text-right font-mono text-[#71808A]">
+                              {diffVal !== null
+                                ? `${diffVal >= 0 ? '+' : '-'}${fmtVal(Math.abs(diffVal), 1)}`
+                                : '—'}
+                            </td>
+                          </>
+                        )}
+                        <td className="p-2 text-right font-mono text-[#71808A]">
+                          {row.lower_80 !== undefined && row.upper_80 !== undefined
+                            ? `${fmtVal(row.lower_80, 0)} .. ${fmtVal(row.upper_80, 0)}`
+                            : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
-
-          <div className="pt-4 border-t border-[#E5EAED] text-[11px] text-[#71808A] flex items-center justify-between">
-            <span>Evaluated SKUs: {skuCount || 0}</span>
-            <span className="text-[#16A77A] font-bold">Validated</span>
-          </div>
-        </div>
-      </div>
         </>
       )}
+
+      <DatasetUploadModal isOpen={showUploadModal} onClose={() => setShowUploadModal(false)} />
     </div>
   );
 };

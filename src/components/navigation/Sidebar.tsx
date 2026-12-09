@@ -2,17 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Layers,
-  Box,
-  Truck,
-  ShoppingCart,
   TrendingUp,
-  Activity,
   ChevronLeft,
   ChevronRight,
   Database,
   ShieldCheck,
   Globe,
+  Lightbulb,
+  ShoppingCart,
+  Truck,
+  Box,
+  Settings,
 } from 'lucide-react';
 import { healthService } from '../../services/health-service';
 import type { HealthStatus } from '../../types/api';
@@ -73,22 +73,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navGroups = [
     {
-      title: 'Workspace Navigation',
+      title: 'WORKSPACE',
       items: [
-        { name: 'Executive Overview', path: '/', icon: LayoutDashboard },
-        { name: 'Price Forecasts', path: '/forecasts', icon: TrendingUp },
-        { name: 'Vendor Intelligence', path: '/suppliers', icon: Truck },
+        { name: 'Overview', path: '/', icon: LayoutDashboard },
+        { name: 'Forecasting', path: '/forecasts', icon: TrendingUp },
+        { name: 'Procurement Insights', path: '/insights', icon: Lightbulb },
+        { name: 'Purchases', path: '/purchases', icon: ShoppingCart },
       ],
     },
     {
-      title: 'Analytics & Governance',
+      title: 'PROCUREMENT MANAGEMENT',
       items: [
-        { name: 'Material Groups', path: '/skus', icon: Box },
-        { name: 'Commodity Exposure', path: '/commodities', icon: Layers },
+        { name: 'Suppliers', path: '/suppliers', icon: Truck },
+        { name: 'Products & SKUs', path: '/skus', icon: Box },
+      ],
+    },
+    {
+      title: 'MARKET INTELLIGENCE',
+      items: [
         { name: 'Commodity Intelligence', path: '/commodity-intelligence', icon: Globe },
-        { name: 'Data Quality Audit', path: '/diagnostics', icon: ShieldCheck },
-        { name: 'Model Backtesting', path: '/recommendations', icon: Activity },
-        { name: 'Purchases Ledger', path: '/purchases', icon: ShoppingCart },
+      ],
+    },
+    {
+      title: 'SYSTEM',
+      items: [
+        { name: 'Data & Diagnostics', path: '/diagnostics', icon: ShieldCheck },
+        { name: 'Settings', path: '/settings', icon: Settings },
       ],
     },
   ];
@@ -97,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`fixed top-0 left-0 z-40 h-screen bg-[#202B32] text-white flex flex-col justify-between border-r border-[#2C3A42] ${
+      className={`fixed top-0 left-0 z-40 h-screen bg-[#202B32] text-white flex flex-col justify-between border-r border-[#2C3A42] transition-[width] duration-200 ${
         isCollapsed ? 'w-16' : 'w-60'
       }`}
     >
@@ -168,6 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div key={item.path} className="relative group">
                       <NavLink
                         to={item.path}
+                        end={item.path === '/'}
                         className={({ isActive }) =>
                           `flex items-center rounded-md text-xs w-full ${
                             isCollapsed

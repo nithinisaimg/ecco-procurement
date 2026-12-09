@@ -259,6 +259,9 @@ export interface RagQueryResponse {
   }>;
   structured_evidence_keys: string[];
   retrieved_series_count: number;
+  confidence_score?: number;
+  confidence_label?: string;
+  sufficient_evidence?: boolean;
   filters_applied?: {
     source_key?: string | null;
     doc_type?: string | null;
@@ -271,11 +274,23 @@ export interface RagEvaluationResponse {
   evaluated_cases: number;
   metrics: {
     intent_accuracy_pct: number;
+    precision_at_5_pct?: number;
     recall_at_5_pct: number;
     mrr: number;
     citation_grounding_pct: number;
     numerical_fidelity_pct: number;
     hallucination_guard_pass_rate_pct: number;
+  };
+  query_telemetry?: {
+    total_logged_queries: number;
+    unanswered_or_insufficient_count: number;
+    recent_unanswered: Array<{
+      question: string;
+      intent: string;
+      confidence_score: number;
+      failed_reason: string | null;
+      created_at: string;
+    }>;
   };
   architecture_assessment: {
     current_stack: string;

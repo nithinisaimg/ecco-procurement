@@ -39,9 +39,9 @@ export const SkusView: React.FC = () => {
 
   const fetchSkus = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [items, overview] = await Promise.allSettled([
+      const [items, gapRes] = await Promise.allSettled([
         skuService.getSKUs(signal),
-        procurementService.getOverview(signal),
+        procurementService.getGapRisk(signal),
       ]);
 
       if (items.status === 'fulfilled') {
@@ -55,8 +55,8 @@ export const SkusView: React.FC = () => {
         }
       }
 
-      if (overview.status === 'fulfilled') {
-        setGapRisks(overview.value.gap_risk ?? []);
+      if (gapRes.status === 'fulfilled') {
+        setGapRisks(gapRes.value.gap_risk ?? []);
       }
     } finally {
       if (!signal?.aborted) {

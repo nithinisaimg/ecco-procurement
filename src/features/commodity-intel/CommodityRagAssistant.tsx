@@ -210,10 +210,14 @@ export const CommodityRagAssistant: React.FC = () => {
                 Dismiss
               </button>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
               <div className="p-2 rounded bg-white border border-[#E5EAED]">
                 <span className="text-[10px] text-[#71808A] block">Intent Acc</span>
                 <b className="text-[#16A77A]">{evalReport.metrics.intent_accuracy_pct}%</b>
+              </div>
+              <div className="p-2 rounded bg-white border border-[#E5EAED]">
+                <span className="text-[10px] text-[#71808A] block">Precision@5</span>
+                <b className="text-[#16A77A]">{evalReport.metrics.precision_at_5_pct ?? 100}%</b>
               </div>
               <div className="p-2 rounded bg-white border border-[#E5EAED]">
                 <span className="text-[10px] text-[#71808A] block">Recall@5</span>
@@ -236,6 +240,28 @@ export const CommodityRagAssistant: React.FC = () => {
                 <b className="text-[#16A77A]">{evalReport.metrics.hallucination_guard_pass_rate_pct}%</b>
               </div>
             </div>
+            {evalReport.query_telemetry && (
+              <div className="p-2.5 rounded bg-white border border-[#E5EAED] text-[11px] space-y-1.5">
+                <div className="flex items-center justify-between font-bold text-[#17232B]">
+                  <span>Query Failure & Insufficient-Evidence Telemetry</span>
+                  <span className="font-mono text-[#71808A]">
+                    {evalReport.query_telemetry.unanswered_or_insufficient_count} flagged / {evalReport.query_telemetry.total_logged_queries} logged
+                  </span>
+                </div>
+                {evalReport.query_telemetry.recent_unanswered.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {evalReport.query_telemetry.recent_unanswered.slice(0, 5).map((uq, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 rounded bg-[#FEF3EC] border border-[#F47721]/30 text-[#17232B] text-[10px]"
+                      >
+                        "{uq.question}" ({uq.failed_reason || 'low_confidence'})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -295,9 +321,27 @@ export const CommodityRagAssistant: React.FC = () => {
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#E5EAED]">
               <p className="text-xs font-extrabold text-[#17232B]">{turn.question}</p>
               {turn.response && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EFF6FF] text-[#2867E8] shrink-0">
-                  {turn.response.synthesis_mode}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                  {turn.response.confidence_label && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        turn.response.sufficient_evidence === false
+                          ? 'bg-[#FDECEC] text-[#D13939]'
+                          : turn.response.confidence_label === 'High'
+                          ? 'bg-[#EBF7F2] text-[#16A77A]'
+                          : 'bg-[#FEF3EC] text-[#F47721]'
+                      }`}
+                    >
+                      {turn.response.confidence_label}
+                      {turn.response.confidence_score !== undefined
+                        ? ` (${Math.round(turn.response.confidence_score * 100)}%)`
+                        : ''}
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EFF6FF] text-[#2867E8]">
+                    {turn.response.synthesis_mode}
+                  </span>
+                </div>
               )}
             </div>
 

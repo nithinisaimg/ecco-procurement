@@ -22,6 +22,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, asc, desc, func, or_, select, text
 
+from core.jobs import JOB_MANAGER as CORE_JOB_MANAGER
+from core.security import sanitize_csv_cell
+
 from commodity_agent import DuplicateJobConflictError, JOB_MANAGER
 from commodity_intel_models import (
     COMMODITY_INTEL_SCHEMA,
@@ -574,7 +577,9 @@ def list_commodity_sources() -> Dict[str, Any]:
 
 
 @router.post("/import/reload")
-def reload_mapping_csv(req: ImportReloadRequest) -> Dict[str, Any]:
+def reload_mapping_csv(
+    req: ImportReloadRequest,
+) -> Dict[str, Any]:
     res = import_commodity_mapping_csv(force=req.force)
     kb = rebuild_knowledge_base()
     return {"import_result": res, "kb_result": kb}
@@ -861,19 +866,19 @@ def export_commodity_prices_csv(
     for row in data["observations"]:
         writer.writerow(
             [
-                row["source_key"],
-                row["commodity_key"],
-                row["commodity_name"],
-                row["series_code"],
-                row["frequency"],
-                row["observation_date"],
-                row["period_label"],
+                sanitize_csv_cell(row["source_key"]),
+                sanitize_csv_cell(row["commodity_key"]),
+                sanitize_csv_cell(row["commodity_name"]),
+                sanitize_csv_cell(row["series_code"]),
+                sanitize_csv_cell(row["frequency"]),
+                sanitize_csv_cell(row["observation_date"]),
+                sanitize_csv_cell(row["period_label"]),
                 row["original_value"],
-                row["original_unit"],
+                sanitize_csv_cell(row["original_unit"]),
                 row["normalized_value"],
-                row["normalized_unit"],
+                sanitize_csv_cell(row["normalized_unit"]),
                 row["rebased_index_100"],
-                row["source_url"],
+                sanitize_csv_cell(row["source_url"]),
             ]
         )
     buf.seek(0)
@@ -887,7 +892,9 @@ def export_commodity_prices_csv(
 
 
 @router.post("/agent/run", status_code=202)
-def run_commodity_agent(req: AgentRunRequest) -> Dict[str, Any]:
+def run_commodity_agent(
+    req: AgentRunRequest,
+) -> Dict[str, Any]:
     _ensure_ready()
     try:
         job = JOB_MANAGER.start_job(
@@ -980,8 +987,17 @@ def evaluate_commodity_rag_endpoint() -> Dict[str, Any]:
 
 
 @router.post("/rag/rebuild")
-def rebuild_commodity_kb_endpoint() -> Dict[str, Any]:
+def rebuild_commodity_kb_endpoint(
+    run_async: bool = Query(default=False),
+) -> Dict[str, Any]:
     _ensure_ready()
+    if run_async:
+        return CORE_JOB_MANAGER.submit(
+            job_type="rag_rebuild",
+            params={"trigger": "api"},
+            fn=rebuild_knowledge_base,
+            requested_by="workspace",
+        )
     return rebuild_knowledge_base()
 
 

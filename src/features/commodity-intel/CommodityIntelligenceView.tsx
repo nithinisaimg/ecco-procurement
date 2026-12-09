@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  BookOpen,
   Globe,
   Layers,
   Search,
@@ -10,6 +9,7 @@ import {
   Eye,
   ExternalLink,
   ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 import {
   commodityIntelService,
@@ -18,6 +18,10 @@ import {
   type CommoditySeriesCatalogItem,
   type CommoditySourceRecord,
 } from '../../services/commodity-intel-service';
+import {
+  recommendationService,
+  type ProcurementInsightsResponse,
+} from '../../services/recommendation-service';
 import { MetricCard } from '../../components/data-display/MetricCard';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { EmptyState } from '../../components/feedback/EmptyState';
@@ -25,9 +29,6 @@ import { useCurrency } from '../../context/CurrencyContext';
 import { MappingDetailModal } from './MappingDetailModal';
 import { AgentRunnerPanel } from './AgentRunnerPanel';
 import { MarketPriceDashboard } from './MarketPriceDashboard';
-import { CommodityRagAssistant } from './CommodityRagAssistant';
-
-type ActiveSection = 'mapping' | 'agent' | 'prices' | 'rag';
 
 const sourceBadgeClass = (sourceKey: string) => {
   switch (sourceKey) {
@@ -47,7 +48,8 @@ const sourceBadgeClass = (sourceKey: string) => {
 
 export const CommodityIntelligenceView: React.FC = () => {
   const { formatCurrency } = useCurrency();
-  const [activeSection, setActiveSection] = useState<ActiveSection>('mapping');
+  const [showFeedPanel, setShowFeedPanel] = useState(false);
+  const [commodityAlerts, setCommodityAlerts] = useState<ProcurementInsightsResponse['commodity_fluctuations']>([]);
   const [overview, setOverview] = useState<CommodityOverviewResponse | null>(null);
   const [sources, setSources] = useState<CommoditySourceRecord[]>([]);
   const [seriesCatalog, setSeriesCatalog] = useState<CommoditySeriesCatalogItem[]>([]);
@@ -79,13 +81,15 @@ export const CommodityIntelligenceView: React.FC = () => {
     setIsLoadingOverview(true);
     setOverviewError(null);
     try {
-      const [ov, src] = await Promise.all([
+      const [ov, src, ins] = await Promise.all([
         commodityIntelService.getOverview(),
         commodityIntelService.getSources(),
+        recommendationService.getInsights().catch(() => null),
       ]);
       setOverview(ov);
       setSources(src.sources || []);
       setSeriesCatalog(src.series_catalog || []);
+      if (ins?.commodity_fluctuations) setCommodityAlerts(ins.commodity_fluctuations.slice(0, 6));
     } catch (err: any) {
       setOverviewError(err?.message || 'Unable to load Commodity Intelligence overview.');
     } finally {
@@ -149,7 +153,7 @@ export const CommodityIntelligenceView: React.FC = () => {
   const handleTriggerFetchFromDetail = (commodityKey: string) => {
     setDetailMaterialKey(null);
     setPresetAgentCommodity(commodityKey);
-    setActiveSection('agent');
+    setShowFeedPanel(true);
   };
 
   const kpis = overview?.kpis;
@@ -157,13 +161,13 @@ export const CommodityIntelligenceView: React.FC = () => {
   const totalPages = Math.max(1, Math.ceil(totalMappings / pageSize));
 
   return (
-    <div className="space-y-4 w-full min-w-0">
-      {/* Header KPI Cards matching ECCO design system */}
+    <div className="space-y-5 w-full min-w-0">
+      {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 min-w-0">
         <MetricCard
           title="Mapped Raw Materials"
           value={(kpis?.total_materials ?? 2557).toLocaleString()}
-          subtitle={`${audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} verbatim CSV rows preserved`}
+          subtitle={`${audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} source records linked`}
           icon={<Layers className="w-4 h-4 text-[#F47721]" />}
           badge={`${kpis?.automated_materials ?? 59} Live API`}
           isLoading={isLoadingOverview}
@@ -171,13 +175,13 @@ export const CommodityIntelligenceView: React.FC = () => {
         <MetricCard
           title="Top 100 Mapped Spend"
           value={formatCurrency(kpis?.top100_spend ?? 0)}
-          subtitle={`Out of ${formatCurrency(kpis?.total_spend ?? 0)} total 2020 spend`}
+          subtitle={`Out of ${formatCurrency(kpis?.total_spend ?? 0)} total spend`}
           icon={<ShieldCheck className="w-4 h-4 text-[#16A77A]" />}
           badge={`${kpis && kpis.total_spend > 0 ? Math.round((kpis.top100_spend / kpis.total_spend) * 100) : 58}% Share`}
           isLoading={isLoadingOverview}
         />
         <MetricCard
-          title="External Market Observations"
+          title="Market Observations"
           value={(kpis?.total_price_observations ?? 0).toLocaleString()}
           subtitle={`${kpis?.tracked_series_count ?? 0} series (${kpis?.price_min_date ?? '—'} .. ${kpis?.price_max_date ?? '—'})`}
           icon={<TrendingUp className="w-4 h-4 text-[#2867E8]" />}
@@ -185,11 +189,11 @@ export const CommodityIntelligenceView: React.FC = () => {
           isLoading={isLoadingOverview}
         />
         <MetricCard
-          title="Commodity RAG Knowledge Base"
-          value={(kpis?.kb_documents_count ?? 0).toLocaleString()}
-          subtitle="Hybrid vector + PostgreSQL FTS documents"
-          icon={<BookOpen className="w-4 h-4 text-[#F47721]" />}
-          badge="Hybrid Index"
+          title="Significant Price Swings"
+          value={commodityAlerts.filter((a) => a.alert_level !== 'Stable').length.toString()}
+          subtitle="Tracked YoY moves across active indices"
+          icon={<Globe className="w-4 h-4 text-[#F47721]" />}
+          badge="Market Signals"
           isLoading={isLoadingOverview}
         />
       </div>
@@ -200,48 +204,57 @@ export const CommodityIntelligenceView: React.FC = () => {
         </div>
       )}
 
-      {/* Segmented Section Tabs */}
-      <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-[14px] border border-[#E5EAED] shadow-2xs">
-        {(
-          [
-            {
-              id: 'mapping',
-              label: 'Commodity Mapping & Detail',
-            },
-            {
-              id: 'agent',
-              label: 'Agent Data Retrieval',
-            },
-            {
-              id: 'prices',
-              label: 'Price Analytics & Comparison',
-            },
-            {
-              id: 'rag',
-              label: 'Commodity RAG Assistant',
-            },
-          ] as const
-        ).map((tab) => {
-          const active = activeSection === tab.id;
-          return (
+      {/* Significant Commodity Price Changes & Procurement Impact */}
+      {commodityAlerts.length > 0 && (
+        <div className="p-4 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+              Notable Commodity Price Changes & Procurement Context
+            </h3>
             <button
-              key={tab.id}
-              onClick={() => setActiveSection(tab.id)}
-              className={`px-4 py-2 rounded-[10px] text-xs font-extrabold transition-all cursor-pointer ${
-                active
-                  ? 'bg-[#202B32] text-white shadow-xs'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
-              }`}
+              type="button"
+              onClick={() => setShowFeedPanel((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-bold bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] border border-[#E5EAED] cursor-pointer"
             >
-              {tab.label}
+              <RefreshCw className="w-3.5 h-3.5 text-[#F47721]" />
+              {showFeedPanel ? 'Hide Live Feed Runner' : 'Refresh Live Market Feeds'}
             </button>
-          );
-        })}
-      </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            {commodityAlerts.map((c) => (
+              <div key={c.commodity_key} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-[#17232B] truncate">{c.commodity_name}</div>
+                  <div className="text-[10px] text-[#71808A] truncate">{c.source_type} • Index: {c.latest_value}</div>
+                </div>
+                <span
+                  className={`font-mono font-extrabold text-xs shrink-0 ${
+                    c.yoy_change_pct >= 0 ? 'text-[#F47721]' : 'text-[#16A77A]'
+                  }`}
+                >
+                  {c.yoy_change_pct >= 0 ? '+' : ''}
+                  {c.yoy_change_pct}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* SECTION A: Commodity Mapping Explorer + Source Coverage */}
-      {activeSection === 'mapping' && (
-        <div className="space-y-4">
+      {/* Collapsible Live Market Feed Updater */}
+      {showFeedPanel && (
+        <AgentRunnerPanel
+          seriesCatalog={seriesCatalog}
+          onJobCompleted={handleJobCompleted}
+          presetCommodityKey={presetAgentCommodity}
+        />
+      )}
+
+      {/* Historical Price Movement & Commodity Selector */}
+      <MarketPriceDashboard refreshToken={refreshToken} />
+
+      {/* Consolidated Material-to-Commodity & Supplier Mapping Table */}
+      <div className="space-y-4">
           {/* Source Coverage Strip */}
           {sources.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 min-w-0">
@@ -598,24 +611,6 @@ export const CommodityIntelligenceView: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {/* SECTION B: Interactive Agent Retrieval Panel */}
-      {activeSection === 'agent' && (
-        <AgentRunnerPanel
-          seriesCatalog={seriesCatalog}
-          onJobCompleted={handleJobCompleted}
-          presetCommodityKey={presetAgentCommodity}
-        />
-      )}
-
-      {/* SECTION C: Commodity Price Analytics & Comparison Dashboard */}
-      {activeSection === 'prices' && (
-        <MarketPriceDashboard refreshToken={refreshToken} />
-      )}
-
-      {/* SECTION D: Dedicated Commodity RAG Intelligence Assistant */}
-      {activeSection === 'rag' && <CommodityRagAssistant />}
 
       {/* Detail Modal */}
       <MappingDetailModal

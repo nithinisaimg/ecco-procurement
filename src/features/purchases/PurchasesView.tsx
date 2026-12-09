@@ -12,7 +12,10 @@ import {
   Legend,
 } from 'recharts';
 import { purchaseService } from '../../services/purchase-service';
-import { procurementService, type ProcurementOverview } from '../../services/procurement-service';
+import {
+  procurementService,
+  type PurchaseComparisonResponse,
+} from '../../services/procurement-service';
 import { DataTable, type Column } from '../../components/data-display/DataTable';
 import { StatusBadge } from '../../components/data-display/StatusBadge';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -42,7 +45,7 @@ interface PurchaseAlignmentPoint {
 export const PurchasesView: React.FC = () => {
   const { formatCurrency, config } = useCurrency();
   const [purchases, setPurchases] = useState<PurchaseOrder[] | null>(null);
-  const [overview, setOverview] = useState<ProcurementOverview | null>(null);
+  const [overview, setOverview] = useState<PurchaseComparisonResponse | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [chartMode, setChartMode] = useState<'alignment' | 'spend' | 'annual'>('alignment');
   const [selectedYear, setSelectedYear] = useState<string>('all');
@@ -53,7 +56,7 @@ export const PurchasesView: React.FC = () => {
     try {
       const [res, overviewRes] = await Promise.allSettled([
         purchaseService.getPurchases({ page: 1, limit: 100 }, signal),
-        procurementService.getOverview(signal),
+        procurementService.getPurchaseComparison(signal),
       ]);
 
       if (res.status === 'fulfilled') {

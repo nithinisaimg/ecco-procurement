@@ -24,6 +24,7 @@ from sqlalchemy import (
     JSON,
     MetaData,
     Numeric,
+    String,
     Table,
     Text,
     UniqueConstraint,
@@ -283,6 +284,33 @@ kb_documents = Table(
     Column("metadata", JSONVariant, nullable=False),
     Column("embedding", JSONVariant, nullable=True),
     Column("updated_at", DateTime, nullable=False, default=datetime.utcnow),
+)
+
+
+kb_index_meta = Table(
+    "kb_index_meta",
+    commodity_intel_metadata,
+    Column("meta_id", String(32), primary_key=True),
+    Column("index_version", String(64), nullable=False),
+    Column("vector_dim", Integer, nullable=False),
+    Column("doc_count", Integer, nullable=False),
+    Column("source_signature", String(128), nullable=False),
+    Column("updated_at", DateTime, nullable=False, default=datetime.utcnow),
+)
+
+
+rag_query_logs = Table(
+    "rag_query_logs",
+    commodity_intel_metadata,
+    Column("log_id", BigInteger, primary_key=True, autoincrement=True),
+    Column("question", Text, nullable=False),
+    Column("intent", Text, nullable=False, index=True),
+    Column("confidence_score", Float, nullable=False, default=0.0),
+    Column("confidence_label", Text, nullable=False),
+    Column("top_retrieval_score", Float, nullable=False, default=0.0),
+    Column("answered", Boolean, nullable=False, default=True, index=True),
+    Column("failed_reason", Text, nullable=True),
+    Column("created_at", DateTime, nullable=False, default=datetime.utcnow),
 )
 
 
