@@ -18,12 +18,11 @@ import io
 import threading
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, select, text
 
-from core.config import get_settings
 from core.jobs import JOB_MANAGER
 from core.security import sanitize_csv_cell
 from database import engine
@@ -40,7 +39,6 @@ from forecasting.mlops import (
 )
 from forecasting.models import FOUNDATION_AND_DL_ASSESSMENT, MODEL_CATALOG
 from forecasting.optional_models import get_optional_models_status, run_optional_pytorch_sequence
-from forecasting.custom_dataset import analyze_uploaded_dataset, inspect_uploaded_dataset
 from forecasting.preprocessing import inspect_entity_data_quality, preview_preprocessing_effects
 from forecasting.schemas import (
     drift_reports,
@@ -129,18 +127,6 @@ class EvaluateAsyncRequest(BaseModel):
     models: Optional[List[str]] = Field(default=None)
     walk_forward_horizon: int = Field(default=6, ge=3, le=12)
     n_walk_forward_folds: int = Field(default=3, ge=2, le=5)
-
-
-class DatasetAnalyzeRequest(BaseModel):
-    dataset_id: str
-    date_col: str
-    target_col: str
-    entity_col: Optional[str] = Field(default=None)
-    entity_value: Optional[str] = Field(default="__ALL__")
-    supplier_col: Optional[str] = Field(default=None)
-    commodity_col: Optional[str] = Field(default=None)
-    horizon_months: int = Field(default=6, ge=3, le=12)
-    manual_model: Optional[str] = Field(default=None)
 
 
 def _invalidate_eval_cache(task_name: str, entity_key: str) -> None:
@@ -863,42 +849,3 @@ def export_forecast_results(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename_base}.xlsx"'},
     )
-
-
-@router.post("/datasets/inspect")
-async def upload_and_inspect_dataset(
-    file: UploadFile = File(...),
-) -> Dict[str, Any]:
-    raw = await file.read()
-    settings = get_settings()
-    if not raw:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    if len(raw) > settings.max_upload_size_mb * 1024 * 1024:
-        raise HTTPException(
-            status_code=400,
-            detail=f"File exceeds {settings.max_upload_size_mb} MB limit.",
-        )
-    try:
-        return inspect_uploaded_dataset(raw, file.filename or "dataset.csv")
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-
-
-@router.post("/datasets/analyze")
-def run_adaptive_dataset_analysis(
-    req: DatasetAnalyzeRequest,
-) -> Dict[str, Any]:
-    try:
-        return analyze_uploaded_dataset(
-            dataset_id=req.dataset_id,
-            date_col=req.date_col,
-            target_col=req.target_col,
-            entity_col=req.entity_col,
-            entity_value=req.entity_value,
-            supplier_col=req.supplier_col,
-            commodity_col=req.commodity_col,
-            horizon_months=req.horizon_months,
-            manual_model=req.manual_model,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))

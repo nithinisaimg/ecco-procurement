@@ -305,69 +305,22 @@ class TestEccoPlatformE2E(unittest.TestCase):
         self.assertIn("supplier_concerns", data)
         self.assertIn("zero automatic purchase order edits", data["confirmation_policy"].lower())
 
-    def test_09_custom_uploaded_dataset_adaptive_pipeline(self) -> None:
-        # 1. Full 36-month multi-column CSV upload -> auto-detect, model selection, future forecast & insights
-        lines = ["order_date,sku_name,vendor_name,units_ordered"]
-        for m_idx in range(36):
-            yr = 2023 + m_idx // 12
-            mo = (m_idx % 12) + 1
-            val_a = 120 + m_idx * 4 + (15 if mo in (10, 11) else 0)
-            lines.append(f"{yr}-{mo:02d}-01,SKU_ALPHA,VendorA,{val_a}")
-        csv_bytes = "\n".join(lines).encode("utf-8")
-
+    def test_09_custom_dataset_upload_endpoints_removed(self) -> None:
         r_insp = self.client.post(
             "/api/v1/forecasting/datasets/inspect",
-            files={"file": ("custom_demand.csv", csv_bytes, "text/csv")},
+            files={"file": ("custom_demand.csv", b"order_date,units_ordered\n2026-01-01,10\n", "text/csv")},
         )
-        self.assertEqual(r_insp.status_code, 200)
-        insp = r_insp.json()
-        self.assertEqual(insp["suggested_mapping"]["date_col"], "order_date")
-        self.assertEqual(insp["suggested_mapping"]["target_col"], "units_ordered")
-        self.assertEqual(insp["suggested_mapping"]["entity_col"], "sku_name")
-        self.assertEqual(insp["suggested_mapping"]["supplier_col"], "vendor_name")
-        self.assertTrue(insp["capabilities"]["can_forecast"])
+        self.assertEqual(r_insp.status_code, 404)
 
         r_ana = self.client.post(
             "/api/v1/forecasting/datasets/analyze",
             json={
-                "dataset_id": insp["dataset_id"],
+                "dataset_id": "removed",
                 "date_col": "order_date",
                 "target_col": "units_ordered",
-                "entity_col": "sku_name",
-                "entity_value": "__ALL__",
-                "supplier_col": "vendor_name",
-                "horizon_months": 6,
             },
         )
-        self.assertEqual(r_ana.status_code, 200)
-        ana = r_ana.json()
-        self.assertTrue(ana["can_forecast"])
-        self.assertEqual(len(ana["future_forecast"]), 6)
-        self.assertIsNotNone(ana["overview_summary"]["best_model"])
-        self.assertGreaterEqual(len(ana["holdout_ranking"]), 3)
-
-        # 2. Short 6-month CSV missing supplier -> safely disables forecasting & vendor insights
-        short_csv = "dt,qty\n2026-01-01,10\n2026-02-01,12\n2026-03-01,11\n2026-04-01,15\n2026-05-01,13\n2026-06-01,14\n".encode("utf-8")
-        r_s_insp = self.client.post(
-            "/api/v1/forecasting/datasets/inspect",
-            files={"file": ("short.csv", short_csv, "text/csv")},
-        )
-        self.assertEqual(r_s_insp.status_code, 200)
-        s_insp = r_s_insp.json()
-        r_s_ana = self.client.post(
-            "/api/v1/forecasting/datasets/analyze",
-            json={
-                "dataset_id": s_insp["dataset_id"],
-                "date_col": s_insp["suggested_mapping"]["date_col"],
-                "target_col": s_insp["suggested_mapping"]["target_col"],
-                "horizon_months": 6,
-            },
-        )
-        self.assertEqual(r_s_ana.status_code, 200)
-        s_ana = r_s_ana.json()
-        self.assertFalse(s_ana["can_forecast"])
-        self.assertEqual(len(s_ana["future_forecast"]), 0)
-        self.assertGreater(len(s_ana["disabled_reasons"]), 0)
+        self.assertEqual(r_ana.status_code, 404)
 
 
 if __name__ == "__main__":

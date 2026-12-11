@@ -151,13 +151,10 @@ class Settings:
         self.refresh_token_expire_days: int = _as_int("REFRESH_TOKEN_EXPIRE_DAYS", 7, minimum=1)
 
         self.cors_origins: Tuple[str, ...] = _parse_cors_origins()
-        self.max_upload_size_mb: int = _as_int("MAX_UPLOAD_SIZE_MB", 15, minimum=1)
-        self.max_upload_rows: int = _as_int("MAX_UPLOAD_ROWS", 50000, minimum=100)
 
         self.rate_limit_enabled: bool = _as_bool("RATE_LIMIT_ENABLED", True)
         self.rate_limit_per_minute: int = _as_int("RATE_LIMIT_PER_MINUTE", 180, minimum=10)
         self.rate_limit_auth_per_minute: int = _as_int("RATE_LIMIT_AUTH_PER_MINUTE", 25, minimum=5)
-        self.rate_limit_upload_per_minute: int = _as_int("RATE_LIMIT_UPLOAD_PER_MINUTE", 20, minimum=3)
 
         self.llm_connect_timeout_seconds: float = _as_float("LLM_CONNECT_TIMEOUT_SECONDS", 5.0, minimum=1.0)
         self.llm_read_timeout_seconds: float = _as_float("LLM_READ_TIMEOUT_SECONDS", 20.0, minimum=2.0)

@@ -4,8 +4,6 @@ import {
   Sparkles,
   SlidersHorizontal,
   Download,
-  Upload,
-  RotateCcw,
   CheckCircle2,
   AlertTriangle,
   ChevronDown,
@@ -39,8 +37,6 @@ import {
 } from '../../services/mlops-forecast-service';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
-import { DatasetUploadModal } from '../../components/dataset/DatasetUploadModal';
-import { useDatasetContext } from '../../context/DatasetContext';
 import { ForecastingMlopsWorkspace } from './ForecastingMlopsWorkspace';
 import { ForecastingFundamentalsView } from '../fundamentals/ForecastingFundamentalsView';
 import type { ApiError } from '../../types/api';
@@ -72,18 +68,9 @@ const reliabilityBadge = (cand: CandidateEvaluationRow | null) => {
 type AdvancedSection = 'settings' | 'comparison' | 'explainability' | 'guide';
 
 export const ForecastsView: React.FC = () => {
-  const {
-    uploadedInspection,
-    uploadedMapping,
-    uploadedAnalysis,
-    updateUploadedAnalysis,
-    clearUploadedDataset,
-  } = useDatasetContext();
-
   const [catalog, setCatalog] = useState<ForecastingCatalogResponse | null>(null);
   const [scopeType, setScopeType] = useState<'demand_qty' | 'commodity_price'>('demand_qty');
   const [entityKey, setEntityKey] = useState<string>('portfolio');
-  const [selectedEntityValue, setSelectedEntityValue] = useState<string>('__ALL__');
 
   const [evalData, setEvalData] = useState<EvaluateTaskResponse | null>(null);
   const [optionalModels, setOptionalModels] = useState<OptionalModelStatus[]>([]);
@@ -97,15 +84,11 @@ export const ForecastsView: React.FC = () => {
   const [compareModel, setCompareModel] = useState<string>('none');
   const [horizonMonths, setHorizonMonths] = useState<number>(12);
   const [ciDisplay, setCiDisplay] = useState<'both' | '80' | 'none'>('80');
-  const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
-  const [isReanalyzingCustom, setIsReanalyzingCustom] = useState<boolean>(false);
   const [isLoadingExtraModel, setIsLoadingExtraModel] = useState<boolean>(false);
   const [previewResult, setPreviewResult] = useState<Awaited<
     ReturnType<typeof mlopsForecastService.previewModel>
   > | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
-
-  const isCustom = Boolean(uploadedAnalysis);
 
   // Load entity catalog once
   useEffect(() => {
@@ -120,7 +103,6 @@ export const ForecastsView: React.FC = () => {
   // Load automatic backend evaluation & best model for ECCO datasets
   const loadBackendForecast = useCallback(
     async (signal?: AbortSignal) => {
-      if (isCustom) return;
       setIsLoading(true);
       setError(null);
       try {
@@ -147,7 +129,7 @@ export const ForecastsView: React.FC = () => {
         }
       }
     },
-    [isCustom, scopeType, entityKey]
+    [scopeType, entityKey]
   );
 
   useEffect(() => {
@@ -175,53 +157,21 @@ export const ForecastsView: React.FC = () => {
     }
   };
 
-  // Re-run backend analysis automatically when uploaded dataset options change
-  const reanalyzeUploaded = async (
-    nextEntityVal: string,
-    nextHorizon: number,
-    nextManualModel: string
-  ) => {
-    if (!uploadedInspection || !uploadedMapping) return;
-    setIsReanalyzingCustom(true);
-    setError(null);
-    try {
-      const analysis = await mlopsForecastService.analyzeUploadedDataset({
-        dataset_id: uploadedInspection.dataset_id,
-        date_col: uploadedMapping.date_col,
-        target_col: uploadedMapping.target_col,
-        entity_col: uploadedMapping.entity_col || null,
-        entity_value: nextEntityVal,
-        supplier_col: uploadedMapping.supplier_col || null,
-        commodity_col: uploadedMapping.commodity_col || null,
-        horizon_months: nextHorizon,
-        manual_model: nextManualModel === 'auto' ? null : nextManualModel,
-      });
-      updateUploadedAnalysis(uploadedMapping, analysis);
-    } catch (err) {
-      setError((err as { message?: string })?.message || 'Failed to update custom dataset forecast.');
-    } finally {
-      setIsReanalyzingCustom(false);
-    }
-  };
-
   const rankingList: CandidateEvaluationRow[] = useMemo(() => {
-    if (isCustom && uploadedAnalysis) return uploadedAnalysis.holdout_ranking || [];
     return evalData?.holdout_ranking || [];
-  }, [isCustom, uploadedAnalysis, evalData]);
+  }, [evalData]);
 
   const bestAutoCandidate = rankingList[0] ?? null;
 
   // All remaining applicable models from backend MODEL_CATALOG not yet in rankingList
   const additionalApplicableModels = useMemo(() => {
     const evaluatedSet = new Set(rankingList.map((r) => r.model));
-    const historyCount = isCustom
-      ? uploadedAnalysis?.data_quality?.monthly_points ?? 0
-      : evalData?.history_months ?? 81;
+    const historyCount = evalData?.history_months ?? 81;
     const seasonalOnly = new Set(['holt_winters', 'seasonal_naive', 'sarima', 'sarimax']);
     return (catalog?.models || []).filter(
       (m) => !evaluatedSet.has(m.model) && (historyCount >= 24 || !seasonalOnly.has(m.model))
     );
-  }, [catalog, rankingList, isCustom, uploadedAnalysis, evalData]);
+  }, [catalog, rankingList, evalData]);
 
   const mergeEvaluatedModels = useCallback((extraEval: EvaluateTaskResponse) => {
     setEvalData((prev) => {
@@ -262,11 +212,6 @@ export const ForecastsView: React.FC = () => {
     const resolvedNext = nextM === 'auto' ? bestAutoCandidate?.model : nextM;
     if (resolvedNext && compareModel === resolvedNext) {
       setCompareModel('none');
-    }
-    if (isCustom) {
-      setManualModel(nextM);
-      await reanalyzeUploaded(selectedEntityValue, horizonMonths, nextM);
-      return;
     }
     if (nextM === 'auto' || rankingList.some((r) => r.model === nextM)) {
       setPreviewResult(null);
@@ -409,18 +354,15 @@ export const ForecastsView: React.FC = () => {
   };
 
   const activeCandidate: CandidateEvaluationRow | null = useMemo(() => {
-    if (isCustom && uploadedAnalysis?.selected_model) {
-      return uploadedAnalysis.selected_model;
-    }
     if (!rankingList.length) return null;
     if (manualModel === 'auto') return rankingList[0];
     return rankingList.find((r) => r.model === manualModel) ?? rankingList[0];
-  }, [isCustom, uploadedAnalysis, rankingList, manualModel]);
+  }, [rankingList, manualModel]);
 
   const effectivePrimaryKey = useMemo(() => {
-    if (!isCustom && previewResult) return previewResult.model;
+    if (previewResult) return previewResult.model;
     return activeCandidate?.model ?? '';
-  }, [isCustom, previewResult, activeCandidate]);
+  }, [previewResult, activeCandidate]);
 
   const compareCandidate: CandidateEvaluationRow | null = useMemo(() => {
     if (!compareModel || compareModel === 'none') return null;
@@ -448,29 +390,11 @@ export const ForecastsView: React.FC = () => {
   }, [catalog, scopeType]);
 
   const selectedEntityLabel = useMemo(() => {
-    if (isCustom && uploadedAnalysis) {
-      return `${uploadedAnalysis.filename} (${uploadedAnalysis.entity_label})`;
-    }
     const found = entityOptions.find((e) => e.entity_key === entityKey);
     return found ? found.label : entityKey === 'portfolio' ? 'Portfolio Total (All SKUs)' : entityKey;
-  }, [isCustom, uploadedAnalysis, entityOptions, entityKey]);
+  }, [entityOptions, entityKey]);
 
   const chartData = useMemo(() => {
-    if (isCustom && uploadedAnalysis) {
-      return uploadedAnalysis.chart_series.map((p) => {
-        const mKey = String(p.month).slice(0, 7);
-        return {
-          month: p.month,
-          actual: p.actual,
-          predicted: p.future_forecast ?? p.holdout_predicted,
-          comparePredicted: compareCandidate ? compareHorizonMap.get(mKey) : undefined,
-          l80: ciDisplay === 'none' ? undefined : p.l80,
-          u80: ciDisplay === 'none' ? undefined : p.u80,
-          l95: ciDisplay === 'both' ? p.l95 : undefined,
-          u95: ciDisplay === 'both' ? p.u95 : undefined,
-        };
-      });
-    }
     if (!evalData || !activeCandidate) return [];
     const hist = (evalData.history_tail || []).map((h) => ({
       month: h.month.slice(0, 7),
@@ -531,8 +455,6 @@ export const ForecastsView: React.FC = () => {
     });
     return [...hist, ...hold];
   }, [
-    isCustom,
-    uploadedAnalysis,
     evalData,
     activeCandidate,
     horizonMonths,
@@ -543,9 +465,6 @@ export const ForecastsView: React.FC = () => {
   ]);
 
   const totalPredicted = useMemo(() => {
-    if (isCustom && uploadedAnalysis) {
-      return (uploadedAnalysis.future_forecast || []).reduce((s, r) => s + Number(r.forecast || 0), 0);
-    }
     if (previewResult) {
       return previewResult.points.slice(0, horizonMonths).reduce((s, r) => s + Number(r.predicted || 0), 0);
     }
@@ -554,26 +473,16 @@ export const ForecastsView: React.FC = () => {
     return (evalData.holdout_predictions || [])
       .slice(0, horizonMonths)
       .reduce((s, r) => s + Number(r[mKey] || 0), 0);
-  }, [isCustom, uploadedAnalysis, evalData, activeCandidate, horizonMonths, previewResult]);
+  }, [evalData, activeCandidate, horizonMonths, previewResult]);
 
   const totalActual = useMemo(() => {
-    if (isCustom || !evalData) return null;
+    if (!evalData) return null;
     return (evalData.holdout_predictions || [])
       .slice(0, horizonMonths)
       .reduce((s, r) => s + Number(r.actual || 0), 0);
-  }, [isCustom, evalData, horizonMonths]);
+  }, [evalData, horizonMonths]);
 
   const forecastTableRows = useMemo(() => {
-    if (isCustom && uploadedAnalysis) {
-      return (uploadedAnalysis.future_forecast || []).map((f) => ({
-        month: f.month,
-        actual: undefined as number | undefined,
-        predicted: f.forecast,
-        comparePredicted: undefined as number | undefined,
-        lower_80: f.lower_80,
-        upper_80: f.upper_80,
-      }));
-    }
     const cKey = compareCandidate?.model;
     if (previewResult) {
       const predRowsByMonth = new Map(
@@ -618,8 +527,6 @@ export const ForecastsView: React.FC = () => {
       };
     });
   }, [
-    isCustom,
-    uploadedAnalysis,
     evalData,
     activeCandidate,
     horizonMonths,
@@ -630,8 +537,8 @@ export const ForecastsView: React.FC = () => {
 
   const modelDiffSummary = useMemo(() => {
     if (!compareCandidate) return null;
-    const primaryLabel = !isCustom && previewResult ? previewResult.label : activeCandidate?.label;
-    const primaryMetrics = !isCustom && previewResult ? previewResult.metrics : activeCandidate?.metrics;
+    const primaryLabel = previewResult ? previewResult.label : activeCandidate?.label;
+    const primaryMetrics = previewResult ? previewResult.metrics : activeCandidate?.metrics;
     if (!primaryLabel || !primaryMetrics) return null;
 
     const pWape = primaryMetrics.WAPE_pct;
@@ -657,26 +564,13 @@ export const ForecastsView: React.FC = () => {
 
     let volumeDiff: number | null = null;
     let volumeDiffPct: number | null = null;
-    if (!isCustom) {
-      const cmpTotal = forecastTableRows.reduce(
-        (acc, r) => acc + (r.comparePredicted !== undefined ? Number(r.comparePredicted) : 0),
-        0
-      );
-      const priTotal = forecastTableRows.reduce((acc, r) => acc + Number(r.predicted || 0), 0);
-      const hasCmp = forecastTableRows.some((r) => r.comparePredicted !== undefined);
-      if (hasCmp) {
-        volumeDiff = priTotal - cmpTotal;
-        volumeDiffPct = Math.abs(cmpTotal) > 1e-6 ? ((priTotal - cmpTotal) / Math.abs(cmpTotal)) * 100 : null;
-      }
-    } else if (activeCandidate?.horizon_metrics?.length && compareCandidate.horizon_metrics?.length) {
-      const priTotal = activeCandidate.horizon_metrics.reduce(
-        (acc, h) => acc + Number(h.predicted ?? h.forecast ?? 0),
-        0
-      );
-      const cmpTotal = compareCandidate.horizon_metrics.reduce(
-        (acc, h) => acc + Number(h.predicted ?? h.forecast ?? 0),
-        0
-      );
+    const cmpTotal = forecastTableRows.reduce(
+      (acc, r) => acc + (r.comparePredicted !== undefined ? Number(r.comparePredicted) : 0),
+      0
+    );
+    const priTotal = forecastTableRows.reduce((acc, r) => acc + Number(r.predicted || 0), 0);
+    const hasCmp = forecastTableRows.some((r) => r.comparePredicted !== undefined);
+    if (hasCmp) {
       volumeDiff = priTotal - cmpTotal;
       volumeDiffPct = Math.abs(cmpTotal) > 1e-6 ? ((priTotal - cmpTotal) / Math.abs(cmpTotal)) * 100 : null;
     }
@@ -692,7 +586,7 @@ export const ForecastsView: React.FC = () => {
       volumeDiff,
       volumeDiffPct,
     };
-  }, [isCustom, previewResult, activeCandidate, compareCandidate, forecastTableRows]);
+  }, [previewResult, activeCandidate, compareCandidate, forecastTableRows]);
 
   const horizonCompareData = useMemo(() => {
     const primaryHm = activeCandidate?.horizon_metrics || [];
@@ -709,7 +603,6 @@ export const ForecastsView: React.FC = () => {
   }, [activeCandidate, compareCandidate]);
 
   const observations: string[] = useMemo(() => {
-    if (isCustom && uploadedAnalysis) return uploadedAnalysis.observations;
     if (!evalData || !activeCandidate) return [];
     const items: string[] = [
       `Demand profile is classified as ${evalData.demand_regime.regime} across ${evalData.history_months} monthly observations (${evalData.history_period}).`,
@@ -721,34 +614,17 @@ export const ForecastsView: React.FC = () => {
       items.push(...activeCandidate.explainability.plain_english_reasons.slice(0, 2));
     }
     return items;
-  }, [isCustom, uploadedAnalysis, evalData, activeCandidate, manualModel, bestAutoCandidate]);
-
-  const handleDownloadCustomCsv = () => {
-    if (!uploadedAnalysis) return;
-    const header = 'month,forecast,lower_80,upper_80,lower_95,upper_95\n';
-    const rows = uploadedAnalysis.future_forecast
-      .map((r) => `${r.month},${r.forecast},${r.lower_80},${r.upper_80},${r.lower_95},${r.upper_95}`)
-      .join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `forecast_${uploadedAnalysis.filename.replace(/\W+/g, '_')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  }, [evalData, activeCandidate, manualModel, bestAutoCandidate]);
 
   const rel = reliabilityBadge(activeCandidate);
-  const displayedLabel =
-    !isCustom && previewResult
-      ? previewResult.label
-      : activeCandidate?.label || 'Selecting...';
-  const displayedWape =
-    !isCustom && previewResult
-      ? previewResult.metrics.WAPE_pct
-      : activeCandidate?.metrics?.WAPE_pct;
+  const displayedLabel = previewResult
+    ? previewResult.label
+    : activeCandidate?.label || 'Selecting...';
+  const displayedWape = previewResult
+    ? previewResult.metrics.WAPE_pct
+    : activeCandidate?.metrics?.WAPE_pct;
   const displayedRel = useMemo(() => {
-    if (!isCustom && previewResult) {
+    if (previewResult) {
       if (
         previewResult.metrics.WAPE_pct !== null &&
         previewResult.metrics.WAPE_pct !== undefined &&
@@ -762,13 +638,10 @@ export const ForecastsView: React.FC = () => {
       return { label: 'Exploratory Preview', cls: 'text-[#F47721]' };
     }
     return rel;
-  }, [isCustom, previewResult, activeCandidate, rel]);
+  }, [previewResult, activeCandidate, rel]);
   const originLineMonth = useMemo(() => {
-    if (isCustom && uploadedAnalysis?.future_forecast?.[0]) {
-      return uploadedAnalysis.future_forecast[0].month;
-    }
     return evalData?.holdout_eval_period?.split(' ')[0]?.slice(0, 7);
-  }, [isCustom, uploadedAnalysis, evalData]);
+  }, [evalData]);
 
   return (
     <div className="space-y-5">
@@ -777,149 +650,85 @@ export const ForecastsView: React.FC = () => {
       {/* Simple Selection Bar */}
       <div className="bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-wrap">
-          {!isCustom ? (
-            <>
-              <div className="flex items-center bg-[#F4F6F7] p-1 rounded-[10px] border border-[#E5EAED]">
-                <button
-                  type="button"
-                  onClick={() => handleScopeSwitch('demand_qty')}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
-                    scopeType === 'demand_qty'
-                      ? 'bg-[#202B32] text-white'
-                      : 'text-[#71808A] hover:text-[#17232B]'
-                  }`}
-                >
-                  Product & SKU Demand
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleScopeSwitch('commodity_price')}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
-                    scopeType === 'commodity_price'
-                      ? 'bg-[#202B32] text-white'
-                      : 'text-[#71808A] hover:text-[#17232B]'
-                  }`}
-                >
-                  Commodity Prices
-                </button>
-              </div>
+          <div className="flex items-center bg-[#F4F6F7] p-1 rounded-[10px] border border-[#E5EAED]">
+            <button
+              type="button"
+              onClick={() => handleScopeSwitch('demand_qty')}
+              className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
+                scopeType === 'demand_qty'
+                  ? 'bg-[#202B32] text-white'
+                  : 'text-[#71808A] hover:text-[#17232B]'
+              }`}
+            >
+              Product & SKU Demand
+            </button>
+            <button
+              type="button"
+              onClick={() => handleScopeSwitch('commodity_price')}
+              className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
+                scopeType === 'commodity_price'
+                  ? 'bg-[#202B32] text-white'
+                  : 'text-[#71808A] hover:text-[#17232B]'
+              }`}
+            >
+              Commodity Prices
+            </button>
+          </div>
 
-              <select
-                value={entityKey}
-                onChange={(e) => {
-                  setManualModel('auto');
-                  setCompareModel('none');
-                  setPreviewResult(null);
-                  setEntityKey(e.target.value);
-                }}
-                className="border border-[#E5EAED] rounded-[10px] px-3 py-2 text-xs font-semibold text-[#17232B] bg-white focus:outline-none focus:border-[#F47721] max-w-[290px]"
-                aria-label="Select product SKU or commodity"
-              >
-                {entityOptions.length === 0 ? (
-                  <option value={entityKey}>
-                    {entityKey === 'portfolio' ? 'Portfolio Total (All SKUs)' : entityKey}
-                  </option>
-                ) : (
-                  entityOptions.map((opt) => (
-                    <option key={opt.entity_key} value={opt.entity_key}>
-                      {opt.label}
-                    </option>
-                  ))
-                )}
-              </select>
-            </>
-          ) : (
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="px-3 py-1.5 rounded-[10px] bg-[#EBF7F2] text-[#16A77A] text-xs font-extrabold border border-[#16A77A]/25">
-                Uploaded: {uploadedAnalysis!.filename}
-              </span>
-              {uploadedInspection && uploadedInspection.entity_options.length > 0 && (
-                <select
-                  value={selectedEntityValue}
-                  onChange={(e) => {
-                    const nextVal = e.target.value;
-                    setCompareModel('none');
-                    setSelectedEntityValue(nextVal);
-                    void reanalyzeUploaded(nextVal, horizonMonths, manualModel);
-                  }}
-                  className="border border-[#E5EAED] rounded-[10px] px-3 py-1.5 text-xs font-semibold text-[#17232B] bg-white"
-                >
-                  <option value="__ALL__">All Items (Total)</option>
-                  {uploadedInspection.entity_options.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setManualModel('auto');
-                  setCompareModel('none');
-                  setPreviewResult(null);
-                  clearUploadedDataset();
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#E5EAED] bg-[#F8FAFB] hover:bg-[#E5EAED] text-[#17232B] cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Back to ECCO Data
-              </button>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setShowUploadModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] border border-[#E5EAED] cursor-pointer"
+          <select
+            value={entityKey}
+            onChange={(e) => {
+              setManualModel('auto');
+              setCompareModel('none');
+              setPreviewResult(null);
+              setEntityKey(e.target.value);
+            }}
+            className="border border-[#E5EAED] rounded-[10px] px-3 py-2 text-xs font-semibold text-[#17232B] bg-white focus:outline-none focus:border-[#F47721] max-w-[290px]"
+            aria-label="Select product SKU or commodity"
           >
-            <Upload className="w-3.5 h-3.5 text-[#F47721]" />
-            Upload CSV / Excel
-          </button>
+            {entityOptions.length === 0 ? (
+              <option value={entityKey}>
+                {entityKey === 'portfolio' ? 'Portfolio Total (All SKUs)' : entityKey}
+              </option>
+            ) : (
+              entityOptions.map((opt) => (
+                <option key={opt.entity_key} value={opt.entity_key}>
+                  {opt.label}
+                </option>
+              ))
+            )}
+          </select>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap justify-end">
-          {isCustom ? (
-            <button
-              type="button"
-              onClick={handleDownloadCustomCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED] cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-[#2867E8]" />
-              Export CSV
-            </button>
-          ) : (
-            <>
-              <a
-                href={mlopsForecastService.getExportUrl({
-                  taskName: scopeType,
-                  entityKey,
-                  model: activeCandidate?.model,
-                  horizonMonths,
-                  format: 'csv',
-                })}
-                download
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
-              >
-                <Download className="w-3.5 h-3.5 text-[#2867E8]" />
-                CSV
-              </a>
-              <a
-                href={mlopsForecastService.getExportUrl({
-                  taskName: scopeType,
-                  entityKey,
-                  model: activeCandidate?.model,
-                  horizonMonths,
-                  format: 'xlsx',
-                })}
-                download
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
-              >
-                <Download className="w-3.5 h-3.5 text-[#16A77A]" />
-                Excel
-              </a>
-            </>
-          )}
+          <a
+            href={mlopsForecastService.getExportUrl({
+              taskName: scopeType,
+              entityKey,
+              model: activeCandidate?.model,
+              horizonMonths,
+              format: 'csv',
+            })}
+            download
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#2867E8]" />
+            CSV
+          </a>
+          <a
+            href={mlopsForecastService.getExportUrl({
+              taskName: scopeType,
+              entityKey,
+              model: activeCandidate?.model,
+              horizonMonths,
+              format: 'xlsx',
+            })}
+            download
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#16A77A]" />
+            Excel
+          </a>
 
           <button
             type="button"
@@ -949,20 +758,8 @@ export const ForecastsView: React.FC = () => {
         </div>
       </div>
 
-      {isLoading && !isCustom ? (
+      {isLoading ? (
         <LoadingSpinner message="Inspecting history, testing eligible models, and selecting best forecast..." />
-      ) : isReanalyzingCustom ? (
-        <LoadingSpinner message="Re-evaluating models in backend for selected series..." />
-      ) : isCustom && uploadedAnalysis && !uploadedAnalysis.can_forecast ? (
-        <div className="bg-white border border-[#F47721]/40 rounded-[16px] p-6 space-y-3 text-xs">
-          <div className="flex items-center gap-2 text-[#F47721] font-extrabold text-sm">
-            <AlertTriangle className="w-5 h-5" />
-            Insufficient History for Reliable Forecasting
-          </div>
-          <p className="text-[#71808A] m-0">
-            {uploadedAnalysis.disabled_reasons.join(' ')}
-          </p>
-        </div>
       ) : (
         <>
           {/* Expandable Advanced Options Workbench (rendered directly below top bar for immediate visibility) */}
@@ -991,9 +788,7 @@ export const ForecastsView: React.FC = () => {
                     [
                       { id: 'settings', label: 'Dataset Models & Compare' },
                       { id: 'comparison', label: 'Benchmark Table & Backtesting' },
-                      ...(!isCustom
-                        ? [{ id: 'explainability', label: 'Explainability (SHAP)' }]
-                        : []),
+                      { id: 'explainability', label: 'Explainability (SHAP)' },
                       { id: 'guide', label: 'Forecasting Guide' },
                     ] as Array<{ id: AdvancedSection; label: string }>
                   ).map((sec) => (
@@ -1031,22 +826,13 @@ export const ForecastsView: React.FC = () => {
                         Dataset Profile:
                       </span>
                       <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
-                        Regime:{' '}
-                        {isCustom
-                          ? uploadedAnalysis?.data_quality.demand_regime.regime
-                          : evalData?.demand_regime.regime}
+                        Regime: {evalData?.demand_regime.regime}
                       </span>
                       <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
-                        History:{' '}
-                        {isCustom
-                          ? `${uploadedAnalysis?.data_quality.monthly_points ?? 0}M`
-                          : `${evalData?.history_months ?? 0}M`}
+                        History: {evalData?.history_months ?? 0}M
                       </span>
                       <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
-                        Holdout:{' '}
-                        {isCustom
-                          ? uploadedAnalysis?.holdout_period || 'Latest holdout'
-                          : evalData?.holdout_eval_period}
+                        Holdout: {evalData?.holdout_eval_period}
                       </span>
                       <span className="px-2 py-0.5 rounded-md bg-[#EBF7F2] text-[#16A77A] font-bold">
                         Auto Champion: {bestAutoCandidate?.label || '—'} ({fmtPct(bestAutoCandidate?.metrics?.WAPE_pct)} WAPE)
@@ -1068,7 +854,7 @@ export const ForecastsView: React.FC = () => {
                           Compare vs Runner-Up
                         </button>
                       )}
-                      {!isCustom && additionalApplicableModels.length > 0 && (
+                      {additionalApplicableModels.length > 0 && (
                         <button
                           type="button"
                           disabled={isLoadingExtraModel}
@@ -1096,7 +882,7 @@ export const ForecastsView: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
                       {rankingList.map((cand, idx) => {
-                        const isPrimary = !(!isCustom && previewResult) && activeCandidate?.model === cand.model;
+                        const isPrimary = !previewResult && activeCandidate?.model === cand.model;
                         const isComparing = compareCandidate?.model === cand.model;
                         const bestWape = bestAutoCandidate?.metrics?.WAPE_pct;
                         const candWape = cand.metrics?.WAPE_pct;
@@ -1151,7 +937,7 @@ export const ForecastsView: React.FC = () => {
                             <div className="flex items-center gap-1.5 pt-1 border-t border-[#E5EAED]/70">
                               <button
                                 type="button"
-                                disabled={isPrimary || isReanalyzingCustom || isLoadingExtraModel}
+                                disabled={isPrimary || isLoadingExtraModel}
                                 onClick={() =>
                                   void handleSelectManualModel(idx === 0 ? 'auto' : cand.model)
                                 }
@@ -1201,7 +987,7 @@ export const ForecastsView: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            disabled={isReanalyzingCustom || isLoadingExtraModel}
+                            disabled={isLoadingExtraModel}
                             onClick={() => {
                               const prevPrimary = effectivePrimaryKey;
                               const nextPrimary = compareCandidate.model;
@@ -1315,7 +1101,7 @@ export const ForecastsView: React.FC = () => {
                         </select>
                       </div>
 
-                      {!isCustom && (additionalApplicableModels.length > 0 || optionalModels.length > 0) && (
+                      {(additionalApplicableModels.length > 0 || optionalModels.length > 0) && (
                         <div className="pt-2 border-t border-[#E5EAED] space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <label className="font-bold text-[#17232B]">
@@ -1364,10 +1150,7 @@ export const ForecastsView: React.FC = () => {
                           <button
                             key={h}
                             type="button"
-                            onClick={() => {
-                              setHorizonMonths(h);
-                              if (isCustom) void reanalyzeUploaded(selectedEntityValue, h, manualModel);
-                            }}
+                            onClick={() => setHorizonMonths(h)}
                             className={`flex-1 py-2 rounded-lg font-bold border cursor-pointer ${
                               horizonMonths === h
                                 ? 'bg-[#202B32] text-white border-[#202B32]'
@@ -1384,7 +1167,7 @@ export const ForecastsView: React.FC = () => {
                         </label>
                         <select
                           value={manualModel}
-                          disabled={isLoadingExtraModel || isReanalyzingCustom}
+                          disabled={isLoadingExtraModel}
                           onChange={(e) => void handleSelectManualModel(e.target.value)}
                           className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold disabled:opacity-60"
                         >
@@ -1421,7 +1204,7 @@ export const ForecastsView: React.FC = () => {
 
               {advancedSection === 'comparison' && (
                 <div className="space-y-5">
-                  {!isCustom && additionalApplicableModels.length > 0 && (
+                  {additionalApplicableModels.length > 0 && (
                     <div className="p-3 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <span className="text-[#71808A]">
                         <strong className="text-[#17232B]">{additionalApplicableModels.length} additional applicable model(s)</strong>{' '}
@@ -1513,7 +1296,7 @@ export const ForecastsView: React.FC = () => {
                     </table>
                   </div>
 
-                  {!isCustom && optionalModels.length > 0 && (
+                  {optionalModels.length > 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                       {optionalModels.map((opt) => (
                         <div key={opt.model_key} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
@@ -1555,7 +1338,7 @@ export const ForecastsView: React.FC = () => {
                 </div>
               )}
 
-              {!isCustom && advancedSection === 'explainability' && (
+              {advancedSection === 'explainability' && (
                 <ForecastingMlopsWorkspace
                   activeTab="explainability"
                   externalTaskName={scopeType}
@@ -1570,7 +1353,7 @@ export const ForecastsView: React.FC = () => {
             </div>
           )}
 
-          {!isCustom && previewResult && (
+          {previewResult && (
             <div className="p-3.5 rounded-[14px] bg-[#FEF3EC] border border-[#F47721]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0 mt-0.5" />
@@ -1618,15 +1401,13 @@ export const ForecastsView: React.FC = () => {
                 {selectedEntityLabel}
               </strong>
               <span className="text-xs text-[#71808A]">
-                {isCustom
-                  ? `${uploadedAnalysis!.data_quality.monthly_points} monthly observations`
-                  : `${evalData?.history_months ?? 81}M history (${evalData?.history_period})`}
+                {evalData?.history_months ?? 81}M history ({evalData?.history_period})
               </span>
             </div>
 
             <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
-                {!isCustom && previewResult
+                {previewResult
                   ? 'Exploratory Preview Model'
                   : manualModel === 'auto'
                   ? 'Auto-Selected Model'
@@ -1637,7 +1418,7 @@ export const ForecastsView: React.FC = () => {
               </strong>
               <span className="text-xs text-[#71808A] inline-flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-[#F47721]" />
-                {!isCustom && previewResult
+                {previewResult
                   ? 'Unvalidated exploratory preview'
                   : manualModel === 'auto'
                   ? 'Chosen automatically via validation'
@@ -1647,19 +1428,17 @@ export const ForecastsView: React.FC = () => {
 
             <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
-                Forecast Period ({isCustom ? uploadedAnalysis?.horizon_months : horizonMonths}M)
+                Forecast Period ({horizonMonths}M)
               </span>
               <strong className="text-xl font-extrabold text-[#17232B] block mt-1">
                 {totalPredicted !== null
-                  ? scopeType === 'commodity_price' && !isCustom
+                  ? scopeType === 'commodity_price'
                     ? `${fmtVal(totalPredicted / Math.max(1, horizonMonths), 2)} avg index`
-                    : `${fmtVal(totalPredicted, 0)} ${isCustom ? uploadedAnalysis!.target_col : 'units'}`
+                    : `${fmtVal(totalPredicted, 0)} units`
                   : '—'}
               </strong>
               <span className="text-xs text-[#71808A]">
-                {isCustom
-                  ? `Projection: ${uploadedAnalysis?.future_period}`
-                  : totalActual !== null
+                {totalActual !== null
                   ? `Holdout Actual: ${fmtVal(totalActual, 0)}`
                   : evalData?.holdout_eval_period}
               </span>
@@ -1672,7 +1451,7 @@ export const ForecastsView: React.FC = () => {
               <strong className={`text-xl font-extrabold block mt-1 ${displayedRel.cls}`}>
                 {displayedWape !== null && displayedWape !== undefined
                   ? `${Math.max(0, 100 - displayedWape).toFixed(1)}% Accuracy`
-                  : !isCustom && previewResult
+                  : previewResult
                   ? 'Preview Ready'
                   : 'Evaluated'}
               </strong>
@@ -1750,7 +1529,7 @@ export const ForecastsView: React.FC = () => {
                     <Line
                       type="monotone"
                       dataKey="comparePredicted"
-                      name={`Compare (${compareCandidate.label}${isCustom ? ' — Holdout' : ''})`}
+                      name={`Compare (${compareCandidate.label})`}
                       stroke="#2867E8"
                       strokeWidth={2.2}
                       strokeDasharray="2 3"
@@ -1777,13 +1556,6 @@ export const ForecastsView: React.FC = () => {
                   </li>
                 ))}
               </ul>
-              {isCustom && uploadedAnalysis && uploadedAnalysis.disabled_reasons.length > 0 && (
-                <div className="p-3 rounded-[10px] bg-[#FEF3EC] border border-[#F47721]/30 text-[11px] text-[#71808A] space-y-1">
-                  {uploadedAnalysis.disabled_reasons.map((r, i) => (
-                    <div key={i}>• {r}</div>
-                  ))}
-                </div>
-              )}
             </div>
 
             <div className="lg:col-span-7 bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs overflow-x-auto">
@@ -1794,9 +1566,9 @@ export const ForecastsView: React.FC = () => {
                 <thead className="bg-[#F8FAFB] text-[#71808A] text-[10px] uppercase font-bold">
                   <tr>
                     <th className="p-2">Month</th>
-                    {!isCustom && <th className="p-2 text-right">Actual</th>}
+                    <th className="p-2 text-right">Actual</th>
                     <th className="p-2 text-right">Predicted</th>
-                    {!isCustom && compareCandidate && (
+                    {compareCandidate && (
                       <>
                         <th className="p-2 text-right text-[#2867E8]">Compare</th>
                         <th className="p-2 text-right">Diff</th>
@@ -1814,15 +1586,13 @@ export const ForecastsView: React.FC = () => {
                     return (
                       <tr key={row.month} className="hover:bg-[#F8FAFB]">
                         <td className="p-2 font-mono font-bold text-[#17232B]">{row.month}</td>
-                        {!isCustom && (
-                          <td className="p-2 text-right font-mono text-[#71808A]">
-                            {row.actual !== undefined ? fmtVal(row.actual, 1) : '—'}
-                          </td>
-                        )}
+                        <td className="p-2 text-right font-mono text-[#71808A]">
+                          {row.actual !== undefined ? fmtVal(row.actual, 1) : '—'}
+                        </td>
                         <td className="p-2 text-right font-mono font-bold text-[#F47721]">
                           {fmtVal(row.predicted, 1)}
                         </td>
-                        {!isCustom && compareCandidate && (
+                        {compareCandidate && (
                           <>
                             <td className="p-2 text-right font-mono font-bold text-[#2867E8]">
                               {row.comparePredicted !== undefined ? fmtVal(row.comparePredicted, 1) : '—'}
@@ -1848,8 +1618,6 @@ export const ForecastsView: React.FC = () => {
           </div>
         </>
       )}
-
-      <DatasetUploadModal isOpen={showUploadModal} onClose={() => setShowUploadModal(false)} />
     </div>
   );
 };

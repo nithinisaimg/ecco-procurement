@@ -159,10 +159,7 @@ class SecurityAndObservabilityMiddleware(BaseHTTPMiddleware):
         # Health probes & CORS preflight are exempt from rate throttling
         is_health_probe = path.startswith("/api/v1/health")
         if settings.rate_limit_enabled and method != "OPTIONS" and not is_health_probe:
-            if "/datasets/" in path:
-                bucket, limit = f"upload:{client_ip}", settings.rate_limit_upload_per_minute
-            else:
-                bucket, limit = f"api:{client_ip}", settings.rate_limit_per_minute
+            bucket, limit = f"api:{client_ip}", settings.rate_limit_per_minute
 
             allowed, retry_after = _RATE_LIMITER.allow(bucket, limit=limit)
             if not allowed:

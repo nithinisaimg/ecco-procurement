@@ -22,7 +22,6 @@ import { DataTable, type Column } from '../../components/data-display/DataTable'
 import { StatusBadge } from '../../components/data-display/StatusBadge';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
-import { useDatasetContext } from '../../context/DatasetContext';
 import type { ApiError } from '../../types/api';
 
 type InsightCategoryFilter =
@@ -51,9 +50,6 @@ interface NormalizedInsightCard {
 }
 
 export const RecommendationsView: React.FC = () => {
-  const { uploadedAnalysis } = useDatasetContext();
-  const isCustom = Boolean(uploadedAnalysis);
-
   const [insights, setInsights] = useState<ProcurementInsightsResponse | null>(null);
   const [recommendations, setRecommendations] = useState<HistoricalRecommendation[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<InsightCategoryFilter>('all');
@@ -96,10 +92,6 @@ export const RecommendationsView: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (isCustom) {
-      setIsLoading(false);
-      return;
-    }
     const controller = new AbortController();
     void fetchAllInsights(controller.signal);
 
@@ -109,7 +101,7 @@ export const RecommendationsView: React.FC = () => {
       controller.abort();
       window.removeEventListener('ecco:refresh-data', handleRefresh);
     };
-  }, [isCustom, fetchAllInsights]);
+  }, [fetchAllInsights]);
 
   const openContextualAnalysis = async (
     title: string,
@@ -140,25 +132,6 @@ export const RecommendationsView: React.FC = () => {
 
   // Unify backend insights into beginner-friendly plain-English cards
   const normalizedInsights: NormalizedInsightCard[] = useMemo(() => {
-    if (isCustom && uploadedAnalysis) {
-      return uploadedAnalysis.insights.map((ins, idx) => ({
-        id: `custom-${idx}`,
-        category: ins.category.toLowerCase().includes('declin')
-          ? 'declining_demand'
-          : ins.category.toLowerCase().includes('spike')
-          ? 'unusual_spikes'
-          : ins.category.toLowerCase().includes('supplier')
-          ? 'supplier_concerns'
-          : 'increasing_demand',
-        categoryLabel: ins.category,
-        severity: ins.severity === 'High' ? 'High' : ins.severity === 'Medium' ? 'Medium' : 'Low',
-        what: ins.what,
-        why: ins.why,
-        supportingData: ins.supporting_data,
-        suggestedAction: ins.suggested_action,
-      }));
-    }
-
     if (!insights) return [];
     const list: NormalizedInsightCard[] = [];
 
@@ -269,7 +242,7 @@ export const RecommendationsView: React.FC = () => {
     });
 
     return list;
-  }, [isCustom, uploadedAnalysis, insights]);
+  }, [insights]);
 
   const filteredInsights = useMemo(() => {
     if (categoryFilter === 'all') return normalizedInsights;
@@ -349,7 +322,7 @@ export const RecommendationsView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {error && !isCustom && <ErrorBanner error={error} onRetry={() => void fetchAllInsights()} />}
+      {error && <ErrorBanner error={error} onRetry={() => void fetchAllInsights()} />}
 
       {/* Summary Banner */}
       <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -358,10 +331,8 @@ export const RecommendationsView: React.FC = () => {
             Automated Procurement Intelligence Feed
           </h3>
           <p className="text-xs text-[#71808A] m-0 mt-0.5">
-            {isCustom
-              ? `Synthesized automatically from uploaded dataset "${uploadedAnalysis!.filename}".`
-              : insights?.confirmation_policy ||
-                'Read-only advisory findings synthesized automatically from backend data; zero automatic PO edits.'}
+            {insights?.confirmation_policy ||
+              'Read-only advisory findings synthesized automatically from backend data; zero automatic PO edits.'}
           </p>
         </div>
 
@@ -382,7 +353,7 @@ export const RecommendationsView: React.FC = () => {
             { id: 'supplier_concerns', label: 'Supplier Issues' },
             { id: 'commodity_fluctuations', label: 'Commodity Swings' },
             { id: 'insufficient_data_skus', label: 'Insufficient Data' },
-            ...(!isCustom ? [{ id: 'gap_queue' as const, label: 'Historical Gap Queue' }] : []),
+            { id: 'gap_queue', label: 'Historical Gap Queue' },
           ] as Array<{ id: InsightCategoryFilter; label: string }>
         ).map((tab) => (
           <button

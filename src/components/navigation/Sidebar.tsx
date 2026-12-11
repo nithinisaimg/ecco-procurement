@@ -12,7 +12,6 @@ import {
   ShoppingCart,
   Truck,
   Box,
-  Settings,
 } from 'lucide-react';
 import { healthService } from '../../services/health-service';
 import type { HealthStatus } from '../../types/api';
@@ -98,7 +97,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       title: 'SYSTEM',
       items: [
         { name: 'Data & Diagnostics', path: '/diagnostics', icon: ShieldCheck },
-        { name: 'Settings', path: '/settings', icon: Settings },
       ],
     },
   ];

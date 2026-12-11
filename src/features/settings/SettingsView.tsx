@@ -4,19 +4,16 @@ import {
   ExternalLink,
   Globe,
   RefreshCw,
-  RotateCcw,
   Settings as SettingsIcon,
   ShieldCheck,
 } from 'lucide-react';
 import { useCurrency, type CurrencyCode } from '../../context/CurrencyContext';
-import { useDatasetContext } from '../../context/DatasetContext';
 import { API_BASE_URL } from '../../services/api-client';
 import { healthService } from '../../services/health-service';
 import type { HealthStatus } from '../../types/api';
 
 export const SettingsView: React.FC = () => {
   const { currency, setCurrency } = useCurrency();
-  const { uploadedAnalysis, clearUploadedDataset } = useDatasetContext();
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
@@ -132,28 +129,6 @@ export const SettingsView: React.FC = () => {
             </span>
           </div>
         </div>
-
-        {uploadedAnalysis && (
-          <div className="p-3.5 rounded-[12px] bg-[#FEF3EC] border border-[#F47721]/30 flex items-center justify-between gap-3 text-xs">
-            <div>
-              <strong className="text-[#17232B] block">
-                Custom Uploaded Dataset Active: {uploadedAnalysis.filename}
-              </strong>
-              <span className="text-[#71808A]">
-                {uploadedAnalysis.data_quality.monthly_points} monthly points • Target:{' '}
-                {uploadedAnalysis.target_col}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={clearUploadedDataset}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] font-bold text-[#17232B] hover:bg-[#F4F6F7] cursor-pointer shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Switch Back to ECCO Data
-            </button>
-          </div>
-        )}
       </div>
 
       <div className="bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs space-y-3 text-xs">

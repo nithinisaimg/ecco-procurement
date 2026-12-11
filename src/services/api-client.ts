@@ -242,14 +242,6 @@ class ApiClient {
     });
   }
 
-  public postForm<T>(endpoint: string, formData: FormData, options?: RequestOptions): Promise<T> {
-    return this.request<T>(endpoint, {
-      ...options,
-      method: 'POST',
-      body: formData,
-    });
-  }
-
   public put<T>(endpoint: string, body?: unknown, options?: RequestOptions): Promise<T> {
     return this.request<T>(endpoint, {
       ...options,

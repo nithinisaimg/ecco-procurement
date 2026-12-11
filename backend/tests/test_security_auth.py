@@ -58,18 +58,18 @@ class TestSecurityHardening(unittest.TestCase):
         )
         self.assertEqual(r_ssrf.status_code, 400)
 
-        # Bad upload extension / fake xlsx rejected
-        r_exe = self.client.post(
+        # Custom dataset upload routes removed cleanly
+        r_insp = self.client.post(
             "/api/v1/forecasting/datasets/inspect",
-            files={"file": ("malware.exe", b"MZ...", "application/octet-stream")},
+            files={"file": ("sample.csv", b"dt,qty\n2026-01-01,10\n", "text/csv")},
         )
-        self.assertEqual(r_exe.status_code, 400)
+        self.assertEqual(r_insp.status_code, 404)
 
-        r_fake_xlsx = self.client.post(
-            "/api/v1/forecasting/datasets/inspect",
-            files={"file": ("spoof.xlsx", b"NOT_A_ZIP_HEADER", "application/octet-stream")},
+        r_ana = self.client.post(
+            "/api/v1/forecasting/datasets/analyze",
+            json={"dataset_id": "none", "date_col": "dt", "target_col": "qty"},
         )
-        self.assertEqual(r_fake_xlsx.status_code, 400)
+        self.assertEqual(r_ana.status_code, 404)
 
         # CSV formula neutralization
         self.assertEqual(sanitize_csv_cell("=CMD|' /C calc'!A0"), "'=CMD|' /C calc'!A0")
