@@ -399,12 +399,12 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
   const latestDrift = driftData[0] ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Shared Task & Entity Controls Bar */}
       {!hideSelector && (
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div className="crm-card p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] mr-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71808A] mr-1">
             Forecast Target:
           </span>
           {(catalog?.tasks || [
@@ -416,10 +416,10 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             <button
               key={t.task_name}
               onClick={() => handleTaskSwitch(t.task_name)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
                 taskName === t.task_name
-                  ? 'bg-[#202B32] text-white shadow-xs'
-                  : 'bg-[#F4F6F7] text-[#17232B] hover:bg-[#E5EAED]'
+                  ? 'bg-[#202B32] text-white'
+                  : 'bg-[#F4F6F7] border border-[#E5EAED] text-[#71808A] hover:text-[#17232B]'
               }`}
             >
               {t.label}
@@ -431,7 +431,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           <select
             value={entityKey}
             onChange={(e) => setEntityKey(e.target.value)}
-            className="bg-white border border-[#E5EAED] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#17232B] focus:outline-none focus:border-[#F47721] max-w-[270px]"
+            className="crm-input px-3 py-1.5 font-medium max-w-[270px]"
           >
             {entityOptions.length === 0 ? (
               <option value={entityKey}>{entityKey}</option>
@@ -447,7 +447,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           <button
             onClick={() => void loadWorkspaceData(true)}
             disabled={loading || busyAction !== null}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F47721] hover:bg-[#D9610E] text-white transition-colors cursor-pointer disabled:opacity-50"
+            className="crm-btn-primary"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Run Live Analysis
@@ -457,7 +457,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
       )}
 
       {actionBanner && (
-        <div className="p-3.5 rounded-[12px] bg-[#EBF7F2] border border-[#16A77A]/30 text-xs text-[#17232B] font-medium flex items-center gap-2">
+        <div className="p-3.5 rounded-[10px] bg-[#EBF7F2] border border-[#CDEEDF] text-xs text-[#17232B] font-medium flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#16A77A] shrink-0" />
           <span>{actionBanner}</span>
         </div>
@@ -473,52 +473,52 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
       {/* TAB: MULTI-TASK & WALK-FORWARD + UNCERTAINTY                       */}
       {/* ================================================================== */}
       {!loading && activeTab === 'workbench' && evalData && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* KPI & Regime Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-[11px] font-medium text-[#71808A] block">
                 Demand Regime (SBC)
               </span>
-              <div className="text-lg font-extrabold text-[#17232B] mt-1">
+              <div className="text-[20px] font-semibold tracking-tight text-[#17232B] mt-1.5">
                 {evalData.demand_regime.regime}
               </div>
-              <span className="text-[11px] text-[#71808A]">
+              <span className="text-[11px] text-[#71808A] tabular-nums">
                 ADI {evalData.demand_regime.adi ?? '—'} • CV² {evalData.demand_regime.cv2 ?? '—'} • {evalData.demand_regime.zero_pct}% zero
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-[11px] font-medium text-[#71808A] block">
                 Top Candidate
               </span>
-              <div className="text-base font-extrabold text-[#F47721] mt-1 truncate">
+              <div className="text-[16px] font-semibold tracking-tight text-[#F47721] mt-1.5 truncate">
                 {evalData.holdout_ranking[0]?.label}
               </div>
-              <span className="text-[11px] text-[#16A77A] font-semibold">
+              <span className="text-[11px] text-[#16A77A] font-medium tabular-nums">
                 Holdout WAPE: {fmtPct(evalData.holdout_ranking[0]?.metrics?.WAPE_pct)}
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-[11px] font-medium text-[#71808A] block">
                 Walk-Forward CV
               </span>
-              <div className="text-lg font-extrabold text-[#17232B] mt-1">
+              <div className="text-[20px] font-semibold tracking-tight text-[#17232B] mt-1.5 tabular-nums">
                 {wfMap[activeCandidate?.model || '']?.summary?.WAPE_pct !== undefined
                   ? fmtPct(wfMap[activeCandidate?.model || '']?.summary?.WAPE_pct)
                   : '—'}
               </div>
-              <span className="text-[11px] text-[#71808A]">
+              <span className="text-[11px] text-[#71808A] tabular-nums">
                 {evalData.walk_forward_folds_count} rolling origins × {evalData.walk_forward_horizon_months}M
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-[11px] font-medium text-[#71808A] block">
                 Interval Coverage (80%)
               </span>
-              <div className="text-lg font-extrabold text-[#2867E8] mt-1">
+              <div className="text-[20px] font-semibold tracking-tight text-[#2867E8] mt-1.5 tabular-nums">
                 {fmtPct(activeCandidate?.metrics?.PICP_80_pct)}
               </div>
               <span className="text-[11px] text-[#71808A]">
@@ -526,39 +526,39 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-[11px] font-medium text-[#71808A] block">
                 Forecast Bias & MASE
               </span>
-              <div className="text-lg font-extrabold text-[#17232B] mt-1">
+              <div className="text-[20px] font-semibold tracking-tight text-[#17232B] mt-1.5 tabular-nums">
                 {activeCandidate?.metrics?.bias_pct !== null && activeCandidate?.metrics?.bias_pct !== undefined
                   ? `${activeCandidate.metrics.bias_pct >= 0 ? '+' : ''}${activeCandidate.metrics.bias_pct}%`
                   : '—'}
               </div>
-              <span className="text-[11px] text-[#71808A]">
+              <span className="text-[11px] text-[#71808A] tabular-nums">
                 MASE: {activeCandidate?.metrics?.MASE ?? '—'} • {evalData.elapsed_seconds}s compute
               </span>
             </div>
           </div>
 
           {/* Trajectory + Prediction Interval Chart */}
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
+          <div className="crm-card p-5">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-[#E5EAED] mb-4">
               <div>
-                <h3 className="text-base font-extrabold text-[#17232B] m-0">
+                <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
                   Prediction Intervals & Holdout Trajectory — {activeCandidate?.label}
                 </h3>
-                <p className="text-xs text-[#71808A] m-0 mt-0.5">
+                <p className="text-[12px] text-[#71808A] m-0 mt-0.5">
                   History (`{evalData.history_period}`) • Holdout (`{horizonMonths}M of {evalData.holdout_eval_period}`) • Uncertainty: `{activeCandidate?.interval_method}`
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex items-center gap-1 bg-[#F4F6F7] border border-[#E5EAED] rounded-lg px-2 py-1 text-xs">
+                <div className="flex items-center gap-1.5 bg-[#F4F6F7] border border-[#E5EAED] rounded-[8px] px-2.5 py-1.5 text-[12px]">
                   <Sparkles className="w-3.5 h-3.5 text-[#F47721]" />
                   <select
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-[#17232B] focus:outline-none cursor-pointer"
+                    className="bg-transparent text-[12px] font-medium text-[#17232B] focus:outline-none cursor-pointer"
                     title="Select forecasting model or Automatic Best Model"
                   >
                     <option value="auto">
@@ -572,14 +572,16 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                   </select>
                 </div>
 
-                <div className="flex items-center gap-1 bg-[#F4F6F7] border border-[#E5EAED] rounded-lg p-0.5">
+                <div className="flex items-center gap-0.5 bg-[#F4F6F7] border border-[#E5EAED] rounded-[8px] p-0.5">
                   {[3, 6, 12].map((h) => (
                     <button
                       key={h}
                       type="button"
                       onClick={() => setHorizonMonths(h)}
-                      className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
-                        horizonMonths === h ? 'bg-[#F47721] text-white' : 'text-[#17232B] hover:bg-white'
+                      className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium cursor-pointer transition-all ${
+                        horizonMonths === h
+                          ? 'bg-[#F47721] text-white shadow-xs'
+                          : 'text-[#71808A] hover:text-[#17232B] hover:bg-white'
                       }`}
                     >
                       {h}M
@@ -596,7 +598,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                     format: 'csv',
                   })}
                   download
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+                  className="crm-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium"
                 >
                   <Download className="w-3.5 h-3.5 text-[#2867E8]" />
                   CSV
@@ -611,7 +613,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                     format: 'xlsx',
                   })}
                   download
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+                  className="crm-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium"
                 >
                   <Download className="w-3.5 h-3.5 text-[#16A77A]" />
                   Excel
@@ -620,9 +622,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                 <button
                   onClick={() => void handleRunMlopsExperiment()}
                   disabled={busyAction !== null}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#202B32] hover:bg-[#17232B] text-white cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#202B32] hover:bg-[#17232B] text-white text-[12px] font-medium cursor-pointer disabled:opacity-50"
                 >
-                  <GitBranch className="w-3.5 h-3.5" />
+                  <GitBranch className="w-3.5 h-3.5 text-[#F47721]" />
                   {busyAction === 'experiment' ? 'Logging MLflow...' : 'Log Experiment to MLflow'}
                 </button>
               </div>
@@ -631,19 +633,24 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             <div className="h-[340px]">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={uncertaintyChartData} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71808A' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#71808A' }} tickFormatter={(v) => fmtVal(v, 0)} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71808A' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#71808A' }} axisLine={false} tickLine={false} tickFormatter={(v) => fmtVal(v, 0)} />
                   <Tooltip
                     formatter={(val: unknown, name: unknown) => [fmtVal(Number(val)), String(name)]}
-                    contentStyle={{ borderRadius: '12px', border: '1px solid #E5EAED', fontSize: '12px' }}
+                    contentStyle={{
+                      borderRadius: '10px',
+                      border: '1px solid #E5EAED',
+                      fontSize: '12px',
+                      boxShadow: '0 10px 25px -5px rgba(23,35,43,0.1)',
+                    }}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
                   <ReferenceLine
                     x={evalData.holdout_eval_period.split(' ')[0].slice(0, 7)}
                     stroke="#17232B"
                     strokeDasharray="4 4"
-                    label={{ value: 'Origin Cut', position: 'top', fill: '#17232B', fontSize: 10, fontWeight: 700 }}
+                    label={{ value: 'Origin Cut', position: 'top', fill: '#17232B', fontSize: 10, fontWeight: 600 }}
                   />
                   <Area type="monotone" dataKey="u95" name="95% Upper Bound" stroke="#F47721" strokeOpacity={0.25} strokeDasharray="2 2" fill="#F47721" fillOpacity={0.07} />
                   <Line type="monotone" dataKey="u80" name="80% Upper Bound" stroke="#F47721" strokeWidth={1} strokeDasharray="3 3" dot={false} />
@@ -657,128 +664,140 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           </div>
 
           {/* Unified Holdout & Walk-Forward Ranking Table */}
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs overflow-x-auto">
-            <h3 className="text-base font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
-              Unified Candidate Model Leaderboard (Holdout + Walk-Forward CV)
-            </h3>
-            <table className="w-full text-xs text-left">
-              <thead className="bg-[#F4F6F7] text-[#71808A] text-[10px] uppercase font-bold tracking-wider">
-                <tr>
-                  <th className="p-2.5 rounded-tl-lg">Rank & Model</th>
-                  <th className="p-2.5">Family</th>
-                  <th className="p-2.5 text-right">Holdout WAPE</th>
-                  <th className="p-2.5 text-right">WF Mean WAPE</th>
-                  <th className="p-2.5 text-right">WF Std</th>
-                  <th className="p-2.5 text-right">MAE</th>
-                  <th className="p-2.5 text-right">RMSE</th>
-                  <th className="p-2.5 text-right">sMAPE</th>
-                  <th className="p-2.5 text-right">MASE</th>
-                  <th className="p-2.5 text-right">Bias</th>
-                  <th className="p-2.5 text-right">PICP 80%</th>
-                  <th className="p-2.5 text-center">Reliability</th>
-                  <th className="p-2.5 rounded-tr-lg text-center">SHAP</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5EAED]">
-                {evalData.holdout_ranking.map((row, idx) => {
-                  const wf = wfMap[row.model]?.summary;
-                  const isSel = row.model === activeCandidate?.model;
-                  const maseVal = row.metrics.MASE;
-                  const biasVal = row.metrics.bias_pct;
-                  const relLabel =
-                    maseVal !== null && maseVal < 1.0 && (biasVal === null || Math.abs(biasVal) <= 15)
-                      ? 'Reliable'
-                      : maseVal !== null && maseVal < 1.25
-                      ? 'Monitor'
-                      : 'Weak vs Naive';
-                  return (
-                    <tr
-                      key={row.model}
-                      onClick={() => setSelectedModel(row.model)}
-                      className={`cursor-pointer transition-colors ${isSel ? 'bg-[#FEF3EC]/60' : 'hover:bg-[#F8FAFB]'}`}
-                    >
-                      <td className="p-2.5 font-bold text-[#17232B] flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#202B32] text-white text-[10px] inline-flex items-center justify-center">
-                          {idx + 1}
-                        </span>
-                        {row.label}
-                      </td>
-                      <td className="p-2.5 font-mono text-[11px] text-[#71808A]">{row.model_family}</td>
-                      <td className="p-2.5 text-right font-mono font-bold text-[#16A77A]">{fmtPct(row.metrics.WAPE_pct)}</td>
-                      <td className="p-2.5 text-right font-mono font-semibold text-[#17232B]">{fmtPct(wf?.WAPE_pct)}</td>
-                      <td className="p-2.5 text-right font-mono text-[#71808A]">{fmtPct(wf?.WAPE_std_pct)}</td>
-                      <td className="p-2.5 text-right font-mono text-[#71808A]">{fmtVal(row.metrics.MAE)}</td>
-                      <td className="p-2.5 text-right font-mono text-[#71808A]">{fmtVal(row.metrics.RMSE)}</td>
-                      <td className="p-2.5 text-right font-mono text-[#71808A]">{fmtPct(row.metrics.sMAPE_pct)}</td>
-                      <td className="p-2.5 text-right font-mono text-[#17232B]">{row.metrics.MASE ?? '—'}</td>
-                      <td className="p-2.5 text-right font-mono text-[#71808A]">
-                        {row.metrics.bias_pct !== null ? `${row.metrics.bias_pct >= 0 ? '+' : ''}${row.metrics.bias_pct}%` : '—'}
-                      </td>
-                      <td className="p-2.5 text-right font-mono text-[#2867E8]">{fmtPct(row.metrics.PICP_80_pct)}</td>
-                      <td className="p-2.5 text-center">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            relLabel === 'Reliable'
-                              ? 'bg-[#EBF7F2] text-[#16A77A]'
-                              : relLabel === 'Monitor'
-                              ? 'bg-[#FEF3EC] text-[#F47721]'
-                              : 'bg-[#FDECEC] text-[#D13939]'
-                          }`}
-                        >
-                          {relLabel}
-                        </span>
-                      </td>
-                      <td className="p-2.5 text-center">
-                        {row.explainability?.explainability_supported ? (
-                          <span className="px-1.5 py-0.5 rounded bg-[#EBF7F2] text-[#16A77A] text-[10px] font-bold">SHAP</span>
-                        ) : (
-                          <span className="px-1.5 py-0.5 rounded bg-[#F4F6F7] text-[#71808A] text-[10px]">N/A</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="crm-card overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#E5EAED]">
+              <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
+                Unified Candidate Model Leaderboard (Holdout + Walk-Forward CV)
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[12px] text-left">
+                <thead className="bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium border-b border-[#E5EAED]">
+                  <tr>
+                    <th className="py-2.5 px-3">Rank & Model</th>
+                    <th className="py-2.5 px-3">Family</th>
+                    <th className="py-2.5 px-3 text-right">Holdout WAPE</th>
+                    <th className="py-2.5 px-3 text-right">WF Mean WAPE</th>
+                    <th className="py-2.5 px-3 text-right">WF Std</th>
+                    <th className="py-2.5 px-3 text-right">MAE</th>
+                    <th className="py-2.5 px-3 text-right">RMSE</th>
+                    <th className="py-2.5 px-3 text-right">sMAPE</th>
+                    <th className="py-2.5 px-3 text-right">MASE</th>
+                    <th className="py-2.5 px-3 text-right">Bias</th>
+                    <th className="py-2.5 px-3 text-right">PICP 80%</th>
+                    <th className="py-2.5 px-3 text-center">Reliability</th>
+                    <th className="py-2.5 px-3 text-center">SHAP</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5EAED]">
+                  {evalData.holdout_ranking.map((row, idx) => {
+                    const wf = wfMap[row.model]?.summary;
+                    const isSel = row.model === activeCandidate?.model;
+                    const maseVal = row.metrics.MASE;
+                    const biasVal = row.metrics.bias_pct;
+                    const relLabel =
+                      maseVal !== null && maseVal < 1.0 && (biasVal === null || Math.abs(biasVal) <= 15)
+                        ? 'Reliable'
+                        : maseVal !== null && maseVal < 1.25
+                        ? 'Monitor'
+                        : 'Weak vs Naive';
+                    return (
+                      <tr
+                        key={row.model}
+                        onClick={() => setSelectedModel(row.model)}
+                        className={`cursor-pointer transition-colors ${isSel ? 'bg-[#FEF3EC]/60' : 'hover:bg-[#F8FAFB]'}`}
+                      >
+                        <td className="py-2.5 px-3 font-semibold text-[#17232B] flex items-center gap-2">
+                          <span className={`w-5 h-5 rounded-full text-[10px] font-semibold inline-flex items-center justify-center ${isSel ? 'bg-[#F47721] text-white' : 'bg-[#202B32] text-white'}`}>
+                            {idx + 1}
+                          </span>
+                          {row.label}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-[#71808A]">{row.model_family}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-[#16A77A] tabular-nums">{fmtPct(row.metrics.WAPE_pct)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-medium text-[#17232B] tabular-nums">{fmtPct(wf?.WAPE_pct)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#71808A] tabular-nums">{fmtPct(wf?.WAPE_std_pct)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#71808A] tabular-nums">{fmtVal(row.metrics.MAE)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#71808A] tabular-nums">{fmtVal(row.metrics.RMSE)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#71808A] tabular-nums">{fmtPct(row.metrics.sMAPE_pct)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#17232B] tabular-nums">{row.metrics.MASE ?? '—'}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#71808A] tabular-nums">
+                          {row.metrics.bias_pct !== null ? `${row.metrics.bias_pct >= 0 ? '+' : ''}${row.metrics.bias_pct}%` : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#2867E8] tabular-nums">{fmtPct(row.metrics.PICP_80_pct)}</td>
+                        <td className="py-2.5 px-3 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded-[6px] text-[10px] font-medium ${
+                              relLabel === 'Reliable'
+                                ? 'bg-[#EBF7F2] text-[#16A77A]'
+                                : relLabel === 'Monitor'
+                                ? 'bg-[#FEF3EC] text-[#F47721]'
+                                : 'bg-[#FDECEC] text-[#D13939]'
+                            }`}
+                          >
+                            {relLabel}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          {row.explainability?.explainability_supported ? (
+                            <span className="px-2 py-0.5 rounded-[6px] bg-[#EBF7F2] text-[#16A77A] text-[10px] font-medium">SHAP</span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-[6px] bg-[#F4F6F7] text-[#71808A] text-[10px]">N/A</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Horizon-wise Error Breakdown + Foundation/DL Feasibility Assessment */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="crm-card p-5">
+              <h4 className="text-[14px] font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
                 Horizon-Wise Error Profile (H=1..{activeCandidate?.horizon_metrics?.length || 12}) — {activeCandidate?.label}
               </h4>
               <div className="h-[240px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={activeCandidate?.horizon_metrics || []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                    <XAxis dataKey="horizon_step" tickFormatter={(v) => `H+${v}`} tick={{ fontSize: 11, fill: '#71808A' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#71808A' }} tickFormatter={(v) => `${v}%`} />
-                    <Tooltip formatter={(val: unknown) => [`${Number(val).toFixed(2)}%`, 'Abs % Error']} />
-                    <Bar dataKey="pct_error" name="Horizon % Error" fill="#2867E8" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                    <XAxis dataKey="horizon_step" tickFormatter={(v) => `H+${v}`} tick={{ fontSize: 11, fill: '#71808A' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: '#71808A' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
+                    <Tooltip
+                      formatter={(val: unknown) => [`${Number(val).toFixed(2)}%`, 'Abs % Error']}
+                      contentStyle={{
+                        borderRadius: '10px',
+                        border: '1px solid #E5EAED',
+                        fontSize: '12px',
+                        boxShadow: '0 10px 25px -5px rgba(23,35,43,0.1)',
+                      }}
+                    />
+                    <Bar dataKey="pct_error" name="Horizon % Error" fill="#2867E8" radius={[6, 6, 0, 0]} maxBarSize={32} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs space-y-3">
+            <div className="crm-card p-5 space-y-3">
               <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED]">
-                <h4 className="text-sm font-extrabold text-[#17232B] m-0 flex items-center gap-2">
+                <h4 className="text-[14px] font-semibold text-[#17232B] m-0 flex items-center gap-2">
                   <Cpu className="w-4 h-4 text-[#2867E8]" />
                   Optional Deep Learning & Foundation Model Probes
                 </h4>
-                <span className="text-[10px] font-bold uppercase text-[#71808A]">Honest Runtime Gating</span>
+                <span className="text-[11px] font-medium text-[#71808A]">Honest Runtime Gating</span>
               </div>
               {optionalModels.length === 0 ? (
-                <p className="text-xs text-[#71808A]">Probing optional model environment...</p>
+                <p className="text-[12px] text-[#71808A]">Probing optional model environment...</p>
               ) : (
                 <div className="space-y-2.5">
                   {optionalModels.map((opt) => (
-                    <div key={opt.model_key} className="p-3 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] text-xs space-y-1">
+                    <div key={opt.model_key} className="p-3 rounded-[10px] bg-[#F4F6F7] border border-[#E5EAED] text-[12px] space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-extrabold text-[#17232B]">{opt.label}</span>
+                        <span className="font-semibold text-[#17232B]">{opt.label}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          className={`px-2 py-0.5 rounded-[6px] text-[10px] font-medium shrink-0 ${
                             opt.enabled
                               ? 'bg-[#EBF7F2] text-[#16A77A]'
                               : 'bg-white text-[#71808A] border border-[#E5EAED]'
@@ -788,10 +807,10 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                         </span>
                       </div>
                       <p className="text-[11px] text-[#71808A] m-0">{opt.reason}</p>
-                      <div className="text-[10px] text-[#71808A] flex items-center gap-3">
-                        <span>Family: <b>{opt.family}</b></span>
-                        <span>Min History: <b>{opt.min_months_required}M</b></span>
-                        <span>Hardware: <b>{opt.hardware}</b></span>
+                      <div className="text-[11px] text-[#71808A] flex items-center gap-3">
+                        <span>Family: <b className="font-medium text-[#17232B]">{opt.family}</b></span>
+                        <span>Min History: <b className="font-medium text-[#17232B]">{opt.min_months_required}M</b></span>
+                        <span>Hardware: <b className="font-medium text-[#17232B]">{opt.hardware}</b></span>
                       </div>
                     </div>
                   ))}
@@ -802,19 +821,27 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
 
           {/* Walk-Forward Accuracy Trend Over Time */}
           {(wfMap[activeCandidate?.model || '']?.folds?.length ?? 0) > 0 && (
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
+            <div className="crm-card p-5">
+              <h4 className="text-[14px] font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
                 Walk-Forward Accuracy Over Time (Rolling-Origin WAPE %) — {activeCandidate?.label}
               </h4>
               <div className="h-[220px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={wfMap[activeCandidate?.model || '']?.folds || []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                    <XAxis dataKey="eval_window" tick={{ fontSize: 10, fill: '#71808A' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#71808A' }} tickFormatter={(v) => `${v}%`} />
-                    <Tooltip formatter={(val: unknown) => [`${Number(val).toFixed(2)}%`, 'Fold WAPE']} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                    <XAxis dataKey="eval_window" tick={{ fontSize: 10, fill: '#71808A' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 10, fill: '#71808A' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
+                    <Tooltip
+                      formatter={(val: unknown) => [`${Number(val).toFixed(2)}%`, 'Fold WAPE']}
+                      contentStyle={{
+                        borderRadius: '10px',
+                        border: '1px solid #E5EAED',
+                        fontSize: '12px',
+                        boxShadow: '0 10px 25px -5px rgba(23,35,43,0.1)',
+                      }}
+                    />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="WAPE_pct" name="Fold WAPE (%)" stroke="#16A77A" strokeWidth={2.5} dot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="WAPE_pct" name="Fold WAPE (%)" stroke="#16A77A" strokeWidth={2.2} dot={{ r: 3.5 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -830,10 +857,10 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
         <div className="space-y-6">
           {/* Data Quality & Interactive Preprocessing Workbench */}
           {preprocessingInspect && (
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs space-y-4">
+            <div className="crm-card p-5 space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-3 border-b border-[#E5EAED]">
                 <div>
-                  <h4 className="text-sm font-extrabold text-[#17232B] m-0 flex items-center gap-2">
+                  <h4 className="text-sm font-semibold text-[#17232B] m-0 flex items-center gap-2">
                     <SlidersHorizontal className="w-4 h-4 text-[#F47721]" />
                     Data Quality & Preprocessing Audit
                   </h4>
@@ -842,10 +869,10 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${
                     preprocessingInspect.summary.data_readiness_status === 'Ready'
                       ? 'bg-[#EBF7F2] text-[#16A77A]'
-                      : 'bg-[#FEF3EC] text-[#F47721]'
+                      : 'bg-[#FEF3EC] text-[#D86211]'
                   }`}
                 >
                   {preprocessingInspect.summary.data_readiness_status} ({preprocessingInspect.summary.data_readiness_score}/100)
@@ -853,27 +880,27 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs">
-                <div className="p-3 rounded-[10px] bg-[#F4F6F7]">
+                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
                   <span className="text-[10px] text-[#71808A] block">Source Rows</span>
                   <b className="text-sm text-[#17232B]">{preprocessingInspect.summary.total_source_records.toLocaleString()}</b>
                 </div>
-                <div className="p-3 rounded-[10px] bg-[#F4F6F7]">
+                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
                   <span className="text-[10px] text-[#71808A] block">Duplicate Rows</span>
                   <b className="text-sm text-[#17232B]">{preprocessingInspect.summary.duplicate_records}</b>
                 </div>
-                <div className="p-3 rounded-[10px] bg-[#F4F6F7]">
+                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
                   <span className="text-[10px] text-[#71808A] block">Missing Months</span>
                   <b className="text-sm text-[#17232B]">{preprocessingInspect.summary.missing_calendar_months}</b>
                 </div>
-                <div className="p-3 rounded-[10px] bg-[#F4F6F7]">
+                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
                   <span className="text-[10px] text-[#71808A] block">Null Target Rows</span>
                   <b className="text-sm text-[#17232B]">{preprocessingInspect.summary.null_target_rows}</b>
                 </div>
-                <div className="p-3 rounded-[10px] bg-[#F4F6F7]">
+                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
                   <span className="text-[10px] text-[#71808A] block">Detected Outliers</span>
                   <b className="text-sm text-[#F47721]">{preprocessingInspect.summary.detected_outliers}</b>
                 </div>
-                <div className="p-3 rounded-[10px] bg-[#F4F6F7]">
+                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
                   <span className="text-[10px] text-[#71808A] block">Chronology / Types</span>
                   <b className="text-sm text-[#16A77A]">
                     {preprocessingInspect.summary.chronological_consistent && preprocessingInspect.summary.dtype_valid
@@ -885,23 +912,23 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-[#E5EAED]">
                 <div className="flex items-center gap-4 flex-wrap text-xs">
-                  <label className="inline-flex items-center gap-2 font-semibold text-[#17232B] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 font-medium text-[#17232B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={clipOutliers}
                       onChange={(e) => setClipOutliers(e.target.checked)}
-                      className="rounded accent-[#F47721]"
+                      className="rounded border-[#E5EAED] accent-[#F47721]"
                     />
                     Clip Spikes (Mod-Z ≥ 3.5)
                   </label>
                   <div className="inline-flex items-center gap-2">
-                    <span className="text-[#71808A] font-semibold">Zero / Gap Fill:</span>
+                    <span className="text-[#71808A] font-medium">Zero / Gap Fill:</span>
                     <select
                       value={missingStrategy}
                       onChange={(e) =>
                         setMissingStrategy(e.target.value as 'keep_zero' | 'forward_fill' | 'rolling_median_3')
                       }
-                      className="border border-[#E5EAED] rounded-lg px-2.5 py-1 text-xs bg-white text-[#17232B]"
+                      className="crm-input px-2.5 py-1 text-xs"
                     >
                       <option value="keep_zero">Keep True Zeros (Recommended)</option>
                       <option value="forward_fill">Forward Fill</option>
@@ -913,7 +940,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                   type="button"
                   onClick={() => void handlePreviewPreprocessing()}
                   disabled={busyAction !== null}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#202B32] hover:bg-[#17232B] text-white cursor-pointer disabled:opacity-50"
+                  className="crm-btn-primary"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   {busyAction === 'prep' ? 'Simulating...' : 'Preview Cleaning Effect'}
@@ -921,8 +948,8 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </div>
 
               {preprocessingPreview && (
-                <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2 text-xs">
-                  <div className="flex flex-wrap gap-4 font-semibold text-[#17232B]">
+                <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2 text-xs">
+                  <div className="flex flex-wrap gap-4 font-medium text-[#17232B]">
                     <span>Points Affected: <b>{preprocessingPreview.stats.clipped_outlier_points}</b> clipped, <b>{preprocessingPreview.stats.filled_zero_points}</b> filled</span>
                     <span>Raw Mean: <b>{fmtVal(preprocessingPreview.stats.raw_mean)}</b> → Cleaned Mean: <b className="text-[#16A77A]">{fmtVal(preprocessingPreview.stats.cleaned_mean)}</b></span>
                     <span>Std: <b>{fmtVal(preprocessingPreview.stats.raw_std)}</b> → <b className="text-[#2867E8]">{fmtVal(preprocessingPreview.stats.cleaned_std)}</b></span>
@@ -942,8 +969,8 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                           <tr key={row.month} className={row.modified ? 'bg-[#FEF3EC]/60' : ''}>
                             <td className="py-1 font-mono">{row.month.slice(0, 7)}</td>
                             <td className="py-1 text-right font-mono">{fmtVal(row.raw_value)}</td>
-                            <td className="py-1 text-right font-mono font-bold">{fmtVal(row.cleaned_value)}</td>
-                            <td className="py-1 text-right font-semibold">{row.modified ? 'Adjusted' : 'Unchanged'}</td>
+                            <td className="py-1 text-right font-mono font-semibold">{fmtVal(row.cleaned_value)}</td>
+                            <td className="py-1 text-right font-medium">{row.modified ? 'Adjusted' : 'Unchanged'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -955,9 +982,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           )}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-[#71808A] block">Forecast Readiness</span>
-              <div className="text-2xl font-extrabold text-[#16A77A] mt-1">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">Forecast Readiness</span>
+              <div className="text-xl font-semibold text-[#16A77A] mt-1">
                 {edaData.forecast_readiness.score}/100 ({edaData.forecast_readiness.tier})
               </div>
               <span className="text-[11px] text-[#71808A]">
@@ -965,9 +992,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-[#71808A] block">Syntetos-Boylan Class</span>
-              <div className="text-2xl font-extrabold text-[#17232B] mt-1">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">Syntetos-Boylan Class</span>
+              <div className="text-xl font-semibold text-[#17232B] mt-1">
                 {edaData.demand_classification.regime}
               </div>
               <span className="text-[11px] text-[#71808A]">
@@ -975,19 +1002,19 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-[#71808A] block">Stationarity (ADF / KPSS)</span>
-              <div className="text-sm font-extrabold text-[#17232B] mt-2">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">Stationarity (ADF / KPSS)</span>
+              <div className="text-sm font-semibold text-[#17232B] mt-1.5">
                 ADF p={edaData.stationarity.adf.p_value ?? '—'} ({edaData.stationarity.adf.stationary ? 'Stationary' : 'Non-Stationary'})
               </div>
               <span className="text-[11px] text-[#71808A]">
-                KPSS p={edaData.stationarity.kpss.p_value ?? '—'} • Trend strength: {edaData.decomposition.trend_strength}
+                KPSS p={edaData.stationarity.kpss.p_value ?? '—'} • Trend: {edaData.decomposition.trend_strength}
               </span>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-[#71808A] block">Seasonality & Outliers</span>
-              <div className="text-sm font-extrabold text-[#F47721] mt-2">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">Seasonality & Outliers</span>
+              <div className="text-sm font-semibold text-[#17232B] mt-1.5">
                 Seasonal Strength: {edaData.decomposition.seasonal_strength}
               </div>
               <span className="text-[11px] text-[#71808A]">
@@ -996,56 +1023,56 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="crm-card p-5">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
                 STL Time-Series Decomposition (Actual vs Trend & Seasonal)
               </h4>
               <div className="h-[280px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={edaData.decomposition.series}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
                     <XAxis dataKey="month" tickFormatter={(m) => String(m).slice(0, 7)} tick={{ fontSize: 10, fill: '#71808A' }} />
                     <YAxis tick={{ fontSize: 10, fill: '#71808A' }} tickFormatter={(v) => fmtVal(v, 0)} />
-                    <Tooltip />
+                    <Tooltip contentStyle={{ borderRadius: '10px', border: '1px solid #E5EAED', fontSize: '12px' }} />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="actual" name="Observed Series" stroke="#2867E8" strokeWidth={1.5} dot={false} />
-                    <Line type="monotone" dataKey="trend" name="STL Trend" stroke="#F47721" strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="actual" name="Observed Series" stroke="#2867E8" strokeWidth={1.6} dot={false} />
+                    <Line type="monotone" dataKey="trend" name="STL Trend" stroke="#F47721" strokeWidth={2.4} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
+            <div className="crm-card p-5">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
                 ACF / PACF Correlogram (±95% CI = ±{edaData.autocorrelation.confidence_bound_95})
               </h4>
               <div className="h-[280px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={edaData.autocorrelation.lags}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
                     <XAxis dataKey="lag" tickFormatter={(l) => `L${l}`} tick={{ fontSize: 10, fill: '#71808A' }} />
                     <YAxis domain={[-1, 1]} tick={{ fontSize: 10, fill: '#71808A' }} />
-                    <Tooltip />
+                    <Tooltip contentStyle={{ borderRadius: '10px', border: '1px solid #E5EAED', fontSize: '12px' }} />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
                     <ReferenceLine y={edaData.autocorrelation.confidence_bound_95} stroke="#D13939" strokeDasharray="3 3" />
                     <ReferenceLine y={-edaData.autocorrelation.confidence_bound_95} stroke="#D13939" strokeDasharray="3 3" />
                     <Bar dataKey="acf" name="ACF" fill="#2867E8" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="pacf" name="PACF" fill="#16A77A" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="pacf" name="PACF" fill="#F47721" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
           </div>
 
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="crm-card p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-2 border-b border-[#E5EAED] mb-3">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-2 border-b border-[#E5EAED] mb-3">
                 Readiness Diagnostics & Recommended Models
               </h4>
               <div className="flex flex-wrap gap-1.5 mb-3">
                 {edaData.forecast_readiness.recommended_models.map((rm) => (
-                  <span key={rm} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FEF3EC] text-[#F47721]">
+                  <span key={rm} className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#EBF2FE] text-[#2867E8]">
                     {rm}
                   </span>
                 ))}
@@ -1058,7 +1085,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             </div>
 
             <div>
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-2 border-b border-[#E5EAED] mb-3">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-2 border-b border-[#E5EAED] mb-3">
                 Detected Historical Outliers ({edaData.outliers.count})
               </h4>
               {edaData.outliers.items.length === 0 ? (
@@ -1066,9 +1093,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               ) : (
                 <div className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
                   {edaData.outliers.items.map((o) => (
-                    <div key={o.month} className="flex items-center justify-between p-2 rounded bg-[#F4F6F7]">
-                      <span className="font-mono font-bold text-[#17232B]">{o.month}</span>
-                      <span>{fmtVal(o.value)} ({o.direction}, Z={o.modified_z})</span>
+                    <div key={o.month} className="flex items-center justify-between p-2 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED]">
+                      <span className="font-mono font-medium text-[#17232B]">{o.month}</span>
+                      <span className="text-[#17232B]">{fmtVal(o.value)} ({o.direction}, Z={o.modified_z})</span>
                     </div>
                   ))}
                 </div>
@@ -1082,17 +1109,17 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
       {/* TAB: EXPLAINABILITY (HONEST SHAP)                                  */}
       {/* ================================================================== */}
       {!loading && activeTab === 'explainability' && evalData && (
-        <div className="space-y-6">
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-[#71808A] uppercase mr-1">Inspect Model:</span>
+        <div className="space-y-5">
+          <div className="crm-card p-3.5 flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-medium text-[#71808A] mr-1">Inspect Model:</span>
             {evalData.holdout_ranking.map((m) => (
               <button
                 key={m.model}
                 onClick={() => setSelectedModel(m.model)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-[8px] text-xs font-medium cursor-pointer transition-colors ${
                   activeCandidate?.model === m.model
                     ? 'bg-[#202B32] text-white'
-                    : 'bg-[#F4F6F7] text-[#17232B] hover:bg-[#E5EAED]'
+                    : 'bg-[#F4F6F7] border border-[#E5EAED] text-[#71808A] hover:text-[#17232B]'
                 }`}
               >
                 {m.label} {m.explainability?.explainability_supported ? '• SHAP' : ''}
@@ -1101,11 +1128,11 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           </div>
 
           {activeCandidate && !activeCandidate.explainability?.explainability_supported ? (
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs flex items-start gap-3">
+            <div className="crm-card p-5 flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-[#F47721] shrink-0 mt-0.5" />
               <div className="space-y-1.5">
-                <h4 className="text-sm font-extrabold text-[#17232B] m-0">
-                  Honest Explainability Guardrail: SHAP Intentionally Omitted for `{activeCandidate.label}`
+                <h4 className="text-sm font-semibold text-[#17232B] m-0">
+                  Honest Explainability Guardrail: SHAP Intentionally Omitted for {activeCandidate.label}
                 </h4>
                 <p className="text-xs text-[#71808A] leading-relaxed m-0">
                   {activeCandidate.explainability.message}
@@ -1113,14 +1140,14 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </div>
             </div>
           ) : activeCandidate ? (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {(activeCandidate.explainability.plain_english_reasons?.length ?? 0) > 0 && (
-                <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs space-y-2.5">
-                  <h4 className="text-sm font-extrabold text-[#17232B] m-0 flex items-center gap-2">
+                <div className="crm-card p-5 space-y-2.5">
+                  <h4 className="text-sm font-semibold text-[#17232B] m-0 flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#F47721]" />
-                    Why Did `{activeCandidate.label}` Predict This Demand? (Plain-English Summary)
+                    Why Did {activeCandidate.label} Predict This Demand? (Plain-English Summary)
                   </h4>
-                  <ul className="space-y-1.5 text-xs text-[#17232B] list-disc pl-5 m-0">
+                  <ul className="space-y-1.5 text-xs text-[#17232B]/90 list-disc pl-5 m-0">
                     {activeCandidate.explainability.plain_english_reasons?.map((reason, idx) => (
                       <li key={idx} className="leading-relaxed">
                         {reason}
@@ -1130,9 +1157,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-                <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="crm-card p-5">
+                <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-4">
                   Global SHAP Attribution ({activeCandidate.explainability.method}) — {activeCandidate.label}
                 </h4>
                 <div className="h-[340px]">
@@ -1142,10 +1169,13 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                       data={activeCandidate.explainability.global_importance.slice(0, 12)}
                       margin={{ top: 5, right: 20, left: 110, bottom: 5 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" horizontal={false} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#71808A' }} />
-                      <YAxis type="category" dataKey="feature" tick={{ fontSize: 11, fill: '#17232B', fontWeight: 600 }} width={105} />
-                      <Tooltip formatter={(v: unknown) => [`${Number(v).toFixed(2)}`, 'Mean |SHAP|']} />
+                      <YAxis type="category" dataKey="feature" tick={{ fontSize: 11, fill: '#17232B', fontWeight: 500 }} width={105} />
+                      <Tooltip
+                        formatter={(v: unknown) => [`${Number(v).toFixed(2)}`, 'Mean |SHAP|']}
+                        contentStyle={{ borderRadius: '10px', border: '1px solid #E5EAED', fontSize: '12px' }}
+                      />
                       <Bar dataKey="mean_abs_shap" radius={[0, 6, 6, 0]}>
                         {activeCandidate.explainability.global_importance.slice(0, 12).map((item) => (
                           <Cell
@@ -1159,22 +1189,22 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs space-y-4">
-                <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED]">
+              <div className="crm-card p-5 space-y-4">
+                <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED]">
                   Local Horizon Step SHAP Drivers (Causal & Zero-Leakage)
                 </h4>
                 <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
                   {activeCandidate.explainability.local_explanations.slice(0, 6).map((loc) => (
-                    <div key={loc.month} className="p-3 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between font-bold text-[#17232B]">
+                    <div key={loc.month} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between font-semibold text-[#17232B]">
                         <span>Horizon Month: {loc.month.slice(0, 7)}</span>
-                        <span className="text-[#F47721]">Pred: {fmtVal(loc.predicted_value)}</span>
+                        <span className="font-mono text-[#F47721]">Pred: {fmtVal(loc.predicted_value)}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                         {loc.top_drivers.slice(0, 3).map((d) => (
-                          <div key={d.feature} className="p-1.5 rounded bg-white border border-[#E5EAED] text-[11px]">
-                            <span className="font-mono font-bold text-[#17232B] block">{d.feature}</span>
-                            <span className={d.shap_impact >= 0 ? 'text-[#16A77A] font-semibold' : 'text-[#D13939] font-semibold'}>
+                          <div key={d.feature} className="p-1.5 rounded-[7px] bg-white border border-[#E5EAED] text-[11px]">
+                            <span className="font-mono font-medium text-[#17232B] block">{d.feature}</span>
+                            <span className={d.shap_impact >= 0 ? 'text-[#16A77A] font-medium' : 'text-[#D13939] font-medium'}>
                               SHAP {d.shap_impact >= 0 ? '+' : ''}{fmtVal(d.shap_impact, 1)}
                             </span>
                           </div>
@@ -1188,26 +1218,26 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             </div>
           ) : null}
 
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs overflow-x-auto">
-            <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-3">
+          <div className="crm-card p-5 overflow-x-auto">
+            <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-3">
               Leakage-Safe Feature Lineage Catalog ({catalog?.feature_catalog?.length || 20} Features)
             </h4>
             <table className="w-full text-xs text-left">
-              <thead className="bg-[#F4F6F7] text-[#71808A] text-[10px] uppercase font-bold">
+              <thead className="bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium border-b border-[#E5EAED]">
                 <tr>
-                  <th className="p-2">Feature</th>
-                  <th className="p-2">Category</th>
-                  <th className="p-2">Minimum Lag</th>
-                  <th className="p-2">Causal Definition</th>
+                  <th className="p-2.5">Feature</th>
+                  <th className="p-2.5">Category</th>
+                  <th className="p-2.5">Minimum Lag</th>
+                  <th className="p-2.5">Causal Definition</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5EAED]">
                 {(catalog?.feature_catalog || []).map((f) => (
-                  <tr key={f.name}>
-                    <td className="p-2 font-mono font-bold text-[#17232B]">{f.name}</td>
-                    <td className="p-2 text-[#71808A]">{f.category}</td>
-                    <td className="p-2 font-mono text-[#16A77A] font-semibold">{f.min_lag}</td>
-                    <td className="p-2 text-[#17232B]">{f.definition}</td>
+                  <tr key={f.name} className="hover:bg-[#F8FAFB]">
+                    <td className="p-2.5 font-mono font-medium text-[#17232B]">{f.name}</td>
+                    <td className="p-2.5 text-[#71808A]">{f.category}</td>
+                    <td className="p-2.5 font-mono text-[#16A77A] font-medium">{f.min_lag}</td>
+                    <td className="p-2.5 text-[#17232B]/90">{f.definition}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1220,10 +1250,10 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
       {/* TAB: MLOPS REGISTRY, MLFLOW & DRIFT MONITORING                     */}
       {/* ================================================================== */}
       {!loading && activeTab === 'mlops' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* 6-Stage Controlled Model Lifecycle Bar */}
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] mb-3">
+          <div className="crm-card p-5">
+            <div className="text-xs font-medium text-[#71808A] mb-3">
               End-to-End Controlled MLOps Lifecycle (Zero Unchecked Auto-Deployments)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
@@ -1235,9 +1265,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                 { stage: '5. Monitoring', status: latestDrift ? `PSI: ${latestDrift.alert_level}` : 'Ready', ok: latestDrift?.alert_level !== 'critical' },
                 { stage: '6. Retraining', status: schedules.some((s) => s.enabled) ? 'Scheduled Active' : 'Manual Ready', ok: true },
               ].map((step) => (
-                <div key={step.stage} className="p-2.5 rounded-[10px] bg-[#F4F6F7] border border-[#E5EAED]">
-                  <div className="font-extrabold text-[#17232B]">{step.stage}</div>
-                  <div className={`text-[10px] font-bold mt-0.5 ${step.ok ? 'text-[#16A77A]' : 'text-[#F47721]'}`}>
+                <div key={step.stage} className="p-2.5 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED]">
+                  <div className="font-semibold text-[#17232B]">{step.stage}</div>
+                  <div className={`text-[10px] font-medium mt-0.5 ${step.ok ? 'text-[#16A77A]' : 'text-[#F47721]'}`}>
                     {step.status}
                   </div>
                 </div>
@@ -1245,11 +1275,11 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="crm-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
                 <Database className="w-4 h-4 text-[#2867E8]" />
-                <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+                <h3 className="text-sm font-semibold text-[#17232B] m-0">
                   MLflow SQLite Backend & Controlled Champion Promotion Lifecycle
                 </h3>
               </div>
@@ -1261,7 +1291,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               <button
                 onClick={() => void handleCheckDrift()}
                 disabled={busyAction !== null}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] border border-[#E5EAED] cursor-pointer disabled:opacity-50"
+                className="crm-btn-secondary"
               >
                 <Activity className="w-3.5 h-3.5 text-[#2867E8]" />
                 {busyAction === 'drift' ? 'Checking Drift...' : 'Run Drift Check'}
@@ -1269,15 +1299,15 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               <button
                 onClick={() => void handleRunMlopsExperiment()}
                 disabled={busyAction !== null}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#202B32] hover:bg-[#17232B] text-white cursor-pointer disabled:opacity-50"
+                className="crm-btn-secondary"
               >
-                <BarChart3 className="w-3.5 h-3.5" />
+                <BarChart3 className="w-3.5 h-3.5 text-[#F47721]" />
                 {busyAction === 'experiment' ? 'Running MLflow...' : 'Evaluate & Promote Gate'}
               </button>
               <button
                 onClick={() => void handleTriggerRetrain()}
                 disabled={busyAction !== null}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F47721] hover:bg-[#D9610E] text-white cursor-pointer disabled:opacity-50"
+                className="crm-btn-primary"
               >
                 <Play className="w-3.5 h-3.5" />
                 {busyAction === 'retrain' ? 'Retraining...' : 'Safe Retrain Job'}
@@ -1286,15 +1316,15 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           </div>
 
           {/* Active Champions Grid */}
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs overflow-x-auto">
+          <div className="crm-card p-5 overflow-x-auto">
             <div className="flex items-center gap-2 pb-3 border-b border-[#E5EAED] mb-4">
               <ShieldCheck className="w-4 h-4 text-[#16A77A]" />
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0">
                 Production Champion Model Registry (Strict Promotion Gates Enforced)
               </h4>
             </div>
             <table className="w-full text-xs text-left">
-              <thead className="bg-[#F4F6F7] text-[#71808A] text-[10px] uppercase font-bold">
+              <thead className="bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium border-b border-[#E5EAED]">
                 <tr>
                   <th className="p-2.5">Task</th>
                   <th className="p-2.5">Entity</th>
@@ -1311,11 +1341,11 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               <tbody className="divide-y divide-[#E5EAED]">
                 {(registryData?.champions || []).map((c) => (
                   <tr key={c.registry_id} className="hover:bg-[#F8FAFB]">
-                    <td className="p-2.5 font-mono font-bold text-[#17232B]">{c.task_name}</td>
+                    <td className="p-2.5 font-mono font-medium text-[#17232B]">{c.task_name}</td>
                     <td className="p-2.5 font-mono text-[#71808A]">{c.entity_key}</td>
-                    <td className="p-2.5 font-bold text-[#F47721]">{c.model_name}</td>
+                    <td className="p-2.5 font-semibold text-[#F47721]">{c.model_name}</td>
                     <td className="p-2.5 font-mono">v{c.version}</td>
-                    <td className="p-2.5 text-right font-mono font-bold text-[#16A77A]">{fmtPct(c.wape_pct)}</td>
+                    <td className="p-2.5 text-right font-mono font-semibold text-[#16A77A]">{fmtPct(c.wape_pct)}</td>
                     <td className="p-2.5 text-right font-mono">{c.mase ?? '—'}</td>
                     <td className="p-2.5 text-right font-mono">{c.bias_pct !== null ? `${c.bias_pct}%` : '—'}</td>
                     <td className="p-2.5 font-mono text-[11px] text-[#2867E8]">{c.mlflow_run_id ? c.mlflow_run_id.slice(0, 12) : '—'}</td>
@@ -1325,7 +1355,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                         type="button"
                         onClick={() => void handleRollback(c.task_name, c.entity_key)}
                         disabled={busyAction !== null}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] text-[10px] font-bold border border-[#E5EAED] cursor-pointer disabled:opacity-50"
+                        className="crm-btn-secondary py-1 px-2 text-[11px]"
                         title="Restore prior archived Champion version"
                       >
                         <RotateCcw className="w-3 h-3" />
@@ -1339,34 +1369,34 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
           </div>
 
           {/* Configurable Background Retraining Schedule */}
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs space-y-4">
+          <div className="crm-card p-5 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#E5EAED]">
               <div>
-                <h4 className="text-sm font-extrabold text-[#17232B] m-0 flex items-center gap-2">
+                <h4 className="text-sm font-semibold text-[#17232B] m-0 flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#F47721]" />
-                  Scheduled Retraining Governance (`{taskName}` / `{entityKey}`)
+                  Scheduled Retraining Governance ({taskName} / {entityKey})
                 </h4>
                 <p className="text-[11px] text-[#71808A] m-0 mt-0.5">
-                  Schedules persist to PostgreSQL (`mlops.retrain_schedules`). Every run still passes evaluation gates before changing Champions.
+                  Schedules persist to PostgreSQL (mlops.retrain_schedules). Every run still passes evaluation gates before changing Champions.
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap text-xs">
                 <select
                   value={schedInterval}
                   onChange={(e) => setSchedInterval(Number(e.target.value))}
-                  className="border border-[#E5EAED] rounded-lg px-2.5 py-1.5 bg-white font-semibold text-[#17232B]"
+                  className="crm-input px-2.5 py-1.5 font-medium"
                 >
                   <option value={60}>Every 1 Hour</option>
                   <option value={360}>Every 6 Hours</option>
                   <option value={1440}>Daily (24 Hours)</option>
                   <option value={10080}>Weekly (7 Days)</option>
                 </select>
-                <label className="inline-flex items-center gap-1.5 font-bold text-[#17232B] px-2 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 font-medium text-[#17232B] px-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={schedEnabled}
                     onChange={(e) => setSchedEnabled(e.target.checked)}
-                    className="rounded accent-[#F47721]"
+                    className="rounded border-[#E5EAED] accent-[#F47721]"
                   />
                   Enabled
                 </label>
@@ -1374,7 +1404,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                   type="button"
                   onClick={() => void handleSaveSchedule()}
                   disabled={busyAction !== null}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#202B32] hover:bg-[#17232B] text-white cursor-pointer disabled:opacity-50"
+                  className="crm-btn-primary"
                 >
                   {busyAction === 'schedule' ? 'Saving...' : 'Save Schedule'}
                 </button>
@@ -1383,8 +1413,8 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             {schedules.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                 {schedules.map((s) => (
-                  <div key={s.schedule_id} className="p-3 rounded-[10px] bg-[#F4F6F7] border border-[#E5EAED] space-y-1">
-                    <div className="flex items-center justify-between font-bold">
+                  <div key={s.schedule_id} className="p-3 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
+                    <div className="flex items-center justify-between font-semibold">
                       <span className="font-mono text-[#17232B]">{s.task_name} / {s.entity_key}</span>
                       <span className={s.enabled ? 'text-[#16A77A]' : 'text-[#71808A]'}>
                         {s.enabled ? 'Active' : 'Paused'}
@@ -1401,22 +1431,22 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
 
           {/* Drift Monitor */}
           {latestDrift && (
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs space-y-4">
+            <div className="crm-card p-5 space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-3 border-b border-[#E5EAED]">
                 <div>
-                  <h4 className="text-sm font-extrabold text-[#17232B] m-0">
-                    Latest Drift Audit — `{latestDrift.task_name}` (`{latestDrift.entity_key}`)
+                  <h4 className="text-sm font-semibold text-[#17232B] m-0">
+                    Latest Drift Audit — {latestDrift.task_name} ({latestDrift.entity_key})
                   </h4>
                   <p className="text-[11px] text-[#71808A] m-0">
-                    Reference: `{latestDrift.reference_window}` vs Current: `{latestDrift.current_window}` • {latestDrift.summary}
+                    Reference: {latestDrift.reference_window} vs Current: {latestDrift.current_window} • {latestDrift.summary}
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase ${
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium uppercase ${
                     latestDrift.alert_level === 'healthy'
                       ? 'bg-[#EBF7F2] text-[#16A77A]'
                       : latestDrift.alert_level === 'warning'
-                      ? 'bg-[#FEF3EC] text-[#F47721]'
+                      ? 'bg-[#FEF3EC] text-[#D86211]'
                       : 'bg-[#FDECEC] text-[#D13939]'
                   }`}
                 >
@@ -1425,8 +1455,8 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                 {latestDrift.feature_drift_details.map((f) => (
-                  <div key={f.feature} className="p-3 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] text-xs space-y-1">
-                    <span className="font-mono font-bold text-[#17232B] block truncate">{f.feature}</span>
+                  <div key={f.feature} className="p-3 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] text-xs space-y-1">
+                    <span className="font-mono font-medium text-[#17232B] block truncate">{f.feature}</span>
                     <div className="text-[11px] text-[#71808A]">PSI: <b>{f.psi}</b> • KS: <b>{f.ks_statistic}</b></div>
                     <div className="text-[10px] text-[#71808A]">Shift: {f.mean_shift_pct >= 0 ? '+' : ''}{f.mean_shift_pct}%</div>
                   </div>
@@ -1437,7 +1467,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
 
           {/* Recent MLflow Experiments + Retraining Jobs */}
           {gateBlockedRunId && (
-            <div className="p-4 rounded-[12px] bg-[#FEF3EC] border border-[#F47721] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-[10px] bg-[#FEF3EC] border border-[#FCDDC8] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0 mt-0.5" />
                 <div>
@@ -1449,14 +1479,14 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => void handlePromoteRun(gateBlockedRunId.runId, true)}
-                  className="px-3 py-1.5 rounded-lg bg-[#D13939] text-white font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-[8px] bg-[#D13939] text-white font-medium cursor-pointer"
                 >
                   Confirm Override & Promote
                 </button>
                 <button
                   type="button"
                   onClick={() => setGateBlockedRunId(null)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] text-[#17232B] font-bold cursor-pointer"
+                  className="crm-btn-secondary"
                 >
                   Cancel
                 </button>
@@ -1464,21 +1494,21 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="crm-card p-5">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-3">
                 Recent MLflow Tracked Runs
               </h4>
               <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
                 {(registryData?.recent_experiments || []).slice(0, 12).map((e) => (
-                  <div key={e.run_id} className="p-2.5 rounded-[10px] bg-[#F4F6F7] flex items-center justify-between gap-2">
+                  <div key={e.run_id} className="p-2.5 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="font-bold text-[#17232B]">{e.model_name}</span>{' '}
+                      <span className="font-semibold text-[#17232B]">{e.model_name}</span>{' '}
                       <span className="font-mono text-[10px] text-[#71808A]">({e.task_name}/{e.entity_key})</span>
                       <div className="text-[10px] text-[#71808A] truncate">{e.promotion_reason}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-2 py-0.5 rounded bg-white border border-[#E5EAED] font-mono text-[10px]">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E5EAED] font-mono text-[10px]">
                         {e.promotion_status}
                       </span>
                       {!e.is_champion && (
@@ -1486,7 +1516,7 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                           type="button"
                           onClick={() => void handlePromoteRun(e.run_id, false)}
                           disabled={busyAction !== null}
-                          className="px-2 py-0.5 rounded bg-[#202B32] hover:bg-[#17232B] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                          className="crm-btn-primary py-1 px-2 text-[10px]"
                         >
                           Promote
                         </button>
@@ -1497,8 +1527,8 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-3">
+            <div className="crm-card p-5">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-3 border-b border-[#E5EAED] mb-3">
                 Retraining Job History
               </h4>
               <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
@@ -1506,9 +1536,9 @@ export const ForecastingMlopsWorkspace: React.FC<Props> = ({
                   <p className="text-xs text-[#71808A]">No manual or scheduled retraining jobs recorded yet.</p>
                 ) : (
                   retrainJobs.map((j) => (
-                    <div key={j.job_id} className="p-2.5 rounded-[10px] bg-[#F4F6F7] space-y-1">
-                      <div className="flex items-center justify-between font-bold">
-                        <span className="font-mono">{j.task_name} / {j.details?.entity_key || 'portfolio'}</span>
+                    <div key={j.job_id} className="p-2.5 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
+                      <div className="flex items-center justify-between font-semibold">
+                        <span className="font-mono text-[#17232B]">{j.task_name} / {j.details?.entity_key || 'portfolio'}</span>
                         <span className="text-[#16A77A] uppercase text-[10px]">{j.status}</span>
                       </div>
                       <div className="text-[11px] text-[#71808A]">

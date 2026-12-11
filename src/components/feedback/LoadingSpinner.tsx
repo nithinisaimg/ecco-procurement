@@ -12,12 +12,12 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
 }) => {
   const sizeMap = {
     sm: 'w-4 h-4',
-    md: 'w-8 h-8',
-    lg: 'w-12 h-12',
+    md: 'w-7 h-7',
+    lg: 'w-10 h-10',
   };
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+    <div className="flex flex-col items-center justify-center gap-2.5 p-6 text-center">
       <Loader2
         className={`${sizeMap[size]} text-[#F47721] animate-spin`}
       />

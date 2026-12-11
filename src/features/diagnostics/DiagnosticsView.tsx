@@ -341,9 +341,9 @@ export const DiagnosticsView: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Contextual Technical Modules Bar (Data Quality, EDA & Readiness, Drift/MLflow/Retraining) */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-2 shadow-xs flex flex-wrap items-center gap-2">
+      <div className="crm-card p-1.5 flex flex-wrap items-center gap-1.5">
         {(
           [
             { id: 'quality', label: 'Data Quality & API Readiness' },
@@ -355,10 +355,10 @@ export const DiagnosticsView: React.FC = () => {
             key={tab.id}
             type="button"
             onClick={() => setDiagTab(tab.id)}
-            className={`px-4 py-2 rounded-[10px] text-xs font-extrabold transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
               activeDiagTab === tab.id
                 ? 'bg-[#202B32] text-white shadow-xs'
-                : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+                : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
             }`}
           >
             {tab.label}
@@ -373,25 +373,25 @@ export const DiagnosticsView: React.FC = () => {
       ) : (
         <>
       {/* Header Card */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="crm-card p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-[#F47721]" />
-            <h2 className="text-base font-extrabold text-[#17232B]">
+            <Activity className="w-4 h-4 text-[#F47721]" />
+            <h2 className="text-[15px] font-semibold text-[#17232B]">
               FastAPI Contract & Data Quality Diagnostic Suite
             </h2>
           </div>
-          <p className="text-xs text-[#71808A] mt-1 max-w-xl">
+          <p className="text-[12px] text-[#71808A] mt-1 max-w-xl">
             Live health verification across PostgreSQL persistence, ETL pipeline contracts, and isolated synthetic dataset endpoints.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <a
             href={`${API_BASE_URL}/docs`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#17232B] bg-white hover:bg-[#F4F6F7] border border-[#E5EAED] rounded-[10px] transition-colors"
+            className="crm-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium transition-colors"
           >
             <span>Swagger UI</span>
             <ExternalLink className="w-3.5 h-3.5 text-[#71808A]" />
@@ -400,7 +400,7 @@ export const DiagnosticsView: React.FC = () => {
           <button
             onClick={testAll}
             disabled={isTestingAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#F47721] hover:bg-[#e06612] rounded-[10px] transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+            className="crm-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
           >
             {isTestingAll ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -414,58 +414,58 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* KPI Counters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+        <div className="crm-card p-4">
+          <label className="text-[12px] font-medium text-[#71808A] block">
             Total Endpoints
           </label>
-          <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1.5 tabular-nums">
             {endpoints.length}
           </strong>
         </div>
 
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+        <div className="crm-card p-4">
+          <label className="text-[12px] font-medium text-[#71808A] block">
             Passed Endpoints
           </label>
-          <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
+          <strong className="text-[22px] font-semibold tracking-tight text-[#16A77A] block mt-1.5 tabular-nums">
             {passedCount}
           </strong>
         </div>
 
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+        <div className="crm-card p-4">
+          <label className="text-[12px] font-medium text-[#71808A] block">
             Offline / Failed
           </label>
-          <strong className="text-2xl font-extrabold text-[#D13939] block mt-1">
+          <strong className="text-[22px] font-semibold tracking-tight text-[#D13939] block mt-1.5 tabular-nums">
             {failedCount}
           </strong>
         </div>
 
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+        <div className="crm-card p-4">
+          <label className="text-[12px] font-medium text-[#71808A] block">
             Average Latency
           </label>
-          <strong className="text-2xl font-extrabold text-[#F47721] block mt-1">
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1.5 tabular-nums">
             {testedCount ? `${avgLatency}ms` : '—'}
           </strong>
         </div>
       </div>
 
       {/* Endpoints Table */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] shadow-[0_1px_3px_rgba(16,24,40,0.05)] overflow-hidden">
-        <div className="p-4 border-b border-[#E5EAED] flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+      <div className="crm-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E5EAED] flex items-center justify-between">
+          <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
             Active REST API Contracts ({endpoints.length} routes)
           </h3>
-          <span className="text-xs text-[#71808A]">
+          <span className="text-[12px] text-[#71808A] tabular-nums">
             {testedCount}/{endpoints.length} verified
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-[12px] border-collapse">
             <thead>
-              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
+              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium">
                 <th className="p-3">Category</th>
                 <th className="p-3">Endpoint Path</th>
                 <th className="p-3">Description</th>
@@ -479,33 +479,33 @@ export const DiagnosticsView: React.FC = () => {
                 <tr key={endpoint.path} className="hover:bg-[#F8FAFB] transition-colors">
                   <td className="p-3">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-[6px] text-[10px] font-medium ${
                         endpoint.category === 'synthetic'
-                          ? 'bg-[#EBF2FE] text-[#2867E8] border border-[#D0E2FC]'
+                          ? 'bg-[#EBF2FE] text-[#2867E8]'
                           : endpoint.category === 'procurement'
-                          ? 'bg-[#FEF3EC] text-[#F47721] border border-[#FCDDC8]'
-                          : 'bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]'
+                          ? 'bg-[#FEF3EC] text-[#F47721]'
+                          : 'bg-[#F4F6F7] text-[#17232B]'
                       }`}
                     >
                       {endpoint.category.toUpperCase()}
                     </span>
                   </td>
 
-                  <td className="p-3 font-mono font-bold text-[#17232B]">{endpoint.path}</td>
+                  <td className="p-3 font-mono font-medium text-[#17232B]">{endpoint.path}</td>
                   <td className="p-3 text-[#71808A]">{endpoint.description}</td>
 
                   <td className="p-3 text-center">
                     {endpoint.isTesting ? (
-                      <span className="text-[#F47721] inline-flex items-center gap-1 font-semibold">
+                      <span className="text-[#2867E8] inline-flex items-center gap-1 font-medium">
                         <Clock className="w-3.5 h-3.5 animate-spin" />
                         Testing
                       </span>
                     ) : endpoint.status !== undefined ? (
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                           endpoint.status >= 200 && endpoint.status < 300
-                            ? 'bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDB]'
-                            : 'bg-[#FDECEC] text-[#D13939] border border-[#FACDCD]'
+                            ? 'bg-[#EBF7F2] text-[#16A77A]'
+                            : 'bg-[#FDECEC] text-[#D13939]'
                         }`}
                       >
                         {endpoint.status >= 200 && endpoint.status < 300 ? (
@@ -516,11 +516,11 @@ export const DiagnosticsView: React.FC = () => {
                         {endpoint.status === 0 ? 'OFFLINE' : endpoint.status}
                       </span>
                     ) : (
-                      <span className="text-[#71808A]">Untested</span>
+                      <span className="text-[#8C9BA5]">Untested</span>
                     )}
                   </td>
 
-                  <td className="p-3 text-right font-mono text-[#71808A]">
+                  <td className="p-3 text-right font-mono text-[#71808A] tabular-nums">
                     {endpoint.latencyMs !== undefined ? `${endpoint.latencyMs}ms` : '—'}
                   </td>
 
@@ -531,7 +531,7 @@ export const DiagnosticsView: React.FC = () => {
                           onClick={() =>
                             setActivePayload({ path: endpoint.path, data: endpoint.response })
                           }
-                          className="px-2.5 py-1 text-[11px] font-bold text-[#71808A] hover:text-[#17232B] bg-white border border-[#E5EAED] rounded-[8px] transition-colors cursor-pointer"
+                          className="crm-btn-secondary px-2.5 py-1 text-[11px] font-medium cursor-pointer"
                         >
                           Inspect
                         </button>
@@ -539,7 +539,7 @@ export const DiagnosticsView: React.FC = () => {
                       <button
                         onClick={() => testEndpoint(index)}
                         disabled={endpoint.isTesting || isTestingAll}
-                        className="px-2.5 py-1 text-[11px] font-bold text-white bg-[#F47721] hover:bg-[#e06612] rounded-[8px] disabled:opacity-40 transition-colors cursor-pointer"
+                        className="crm-btn-primary px-2.5 py-1 text-[11px] font-medium disabled:opacity-40 cursor-pointer"
                       >
                         Ping
                       </button>
@@ -554,58 +554,58 @@ export const DiagnosticsView: React.FC = () => {
 
       {/* Payload Inspector Modal */}
       {activePayload && (
-        <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xl">
+        <div className="crm-card p-5 shadow-lg">
           <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED]">
-            <span className="font-mono text-xs text-[#F47721] font-bold">
+            <span className="font-mono text-[12px] text-[#17232B] font-semibold">
               Response Payload: {activePayload.path}
             </span>
             <button
               onClick={() => setActivePayload(null)}
-              className="text-[#71808A] hover:text-[#17232B] text-xs font-bold cursor-pointer"
+              className="text-[#71808A] hover:text-[#17232B] text-[12px] font-medium cursor-pointer"
             >
               Close
             </button>
           </div>
-          <pre className="mt-3 p-3.5 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] font-mono text-[11px] text-[#17232B] overflow-x-auto max-h-72">
+          <pre className="mt-3 p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] font-mono text-[11px] text-[#17232B] overflow-x-auto max-h-72">
             {JSON.stringify(activePayload.data, null, 2)}
           </pre>
         </div>
       )}
 
       {/* Synthetic Dataset Provenance & 12 Data Quality Check Rules Explorer */}
-      <div className="bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+      <div className="crm-card p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#16A77A]" />
-              <h3 className="text-base font-extrabold text-[#17232B] m-0">
+              <ShieldCheck className="w-4 h-4 text-[#16A77A]" />
+              <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
                 Synthetic Demonstration Package & 12 Data Quality Rules
               </h3>
             </div>
-            <p className="text-xs text-[#71808A] mt-1">
+            <p className="text-[12px] text-[#71808A] mt-0.5">
               {metaData?.provenance || 'ECCO_Procurement_Synthetic_2020_2026'}: 1,200 SKUs, 95 vendors, 6 plants, 13 commodities (2020-01 to 2026-09).
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            {dqLoading && <span className="text-xs text-[#71808A]">Loading DQ...</span>}
-            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#F4F6F7] text-[#71808A] border border-[#E5EAED]">
+            {dqLoading && <span className="text-[12px] text-[#71808A]">Loading DQ...</span>}
+            <span className="text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-[#F4F6F7] text-[#71808A] border border-[#E5EAED]">
               Isolated Namespace (Demo)
             </span>
           </div>
         </div>
 
         {/* Provenance Banner */}
-        <div className="my-4 p-4 rounded-[14px] bg-[#F8FAFB] border border-[#E5EAED] text-xs leading-relaxed text-[#71808A]">
-          <b className="text-[#17232B] block mb-1">Data Provenance & Synthetic Disclaimer:</b>
-          {metaData?.disclaimer || 'This is fully synthetic demonstration data, NOT authentic ECCO procurement, vendor, commodity or currency data.'} Stored natively in PostgreSQL (<code className="font-mono text-[#F47721]">synthetic.*</code> schema) alongside preserved ETL management metadata (<code className="font-mono text-[#F47721]">public.*</code>).
+        <div className="my-4 p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] text-[12px] leading-relaxed text-[#71808A]">
+          <b className="text-[#17232B] font-semibold block mb-1">Data Provenance & Synthetic Disclaimer:</b>
+          {metaData?.disclaimer || 'This is fully synthetic demonstration data, NOT authentic ECCO procurement, vendor, commodity or currency data.'} Stored natively in PostgreSQL (<code className="font-mono text-[#17232B]">synthetic.*</code> schema) alongside preserved ETL management metadata (<code className="font-mono text-[#17232B]">public.*</code>).
         </div>
 
         {/* Figure 9: Data Quality Check Rules Anomaly Distribution Chart */}
-        <div className="my-5 p-5 rounded-[16px] bg-[#F8FAFB] border border-[#E5EAED]">
+        <div className="my-5 p-5 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E5EAED] gap-2 mb-3">
             <div>
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0">
+              <h4 className="text-[13px] font-semibold text-[#17232B] m-0">
                 Data Quality Issue Frequency by Check Rule
               </h4>
               <p className="text-[11px] text-[#71808A] mt-0.5">
@@ -615,10 +615,10 @@ export const DiagnosticsView: React.FC = () => {
 
             <div className="flex items-center gap-2">
               {/* Sort Toggle */}
-              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[8px] border border-[#E5EAED]">
+              <div className="flex items-center bg-white p-0.5 rounded-[8px] border border-[#E5EAED]">
                 <button
                   onClick={() => setDqChartSort('count')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
                     dqChartSort === 'count' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
@@ -626,7 +626,7 @@ export const DiagnosticsView: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setDqChartSort('code')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
                     dqChartSort === 'code' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
@@ -635,18 +635,18 @@ export const DiagnosticsView: React.FC = () => {
               </div>
 
               {/* Severity Filter */}
-              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[8px] border border-[#E5EAED]">
+              <div className="flex items-center bg-white p-0.5 rounded-[8px] border border-[#E5EAED]">
                 <button
                   onClick={() => setDqSeverityFilter('all')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'all' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
+                    dqSeverityFilter === 'all' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
                   All
                 </button>
                 <button
                   onClick={() => setDqSeverityFilter('CRITICAL')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
                     dqSeverityFilter === 'CRITICAL' ? 'bg-[#D13939] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
@@ -654,7 +654,7 @@ export const DiagnosticsView: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setDqSeverityFilter('WARNING')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded-[6px] transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
                     dqSeverityFilter === 'WARNING' ? 'bg-[#F47721] text-white shadow-xs' : 'text-[#71808A]'
                   }`}
                 >
@@ -668,18 +668,18 @@ export const DiagnosticsView: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dqChartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                <XAxis dataKey="code" stroke="#71808A" fontSize={11} tickLine={false} />
-                <YAxis stroke="#71808A" fontSize={11} tickLine={false} axisLine={false} />
+                <XAxis dataKey="code" stroke="#8C9BA5" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="#8C9BA5" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const d = payload[0].payload;
                       return (
-                        <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-lg text-xs space-y-1">
-                          <p className="font-bold text-[#F47721]">{d.code}: {d.name}</p>
-                          <p className="text-[#17232B] font-semibold">Anomalies Detected: {d.count}</p>
+                        <div className="bg-white border border-[#E5EAED] rounded-[10px] p-3 shadow-[0_10px_25px_-5px_rgba(23,35,43,0.08)] text-[12px] space-y-1">
+                          <p className="font-semibold text-[#17232B]">{d.code}: {d.name}</p>
+                          <p className="text-[#17232B] font-medium">Anomalies Detected: {d.count}</p>
                           <p className="text-[#71808A]">Target: {d.target}</p>
-                          <p className="text-[10px] font-bold text-[#F47721] uppercase">Severity: {d.severity}</p>
+                          <p className="text-[10px] font-semibold text-[#F47721] uppercase">Severity: {d.severity}</p>
                         </div>
                       );
                     }
@@ -702,7 +702,7 @@ export const DiagnosticsView: React.FC = () => {
                   {dqChartData.map((entry, index) => (
                     <Cell
                       key={`dq-cell-${index}`}
-                      fill={entry.severity === 'CRITICAL' ? '#D13939' : '#2867E8'}
+                      fill={entry.severity === 'CRITICAL' ? '#D13939' : '#F47721'}
                       className="cursor-pointer hover:opacity-80 transition-opacity"
                     />
                   ))}
@@ -717,20 +717,20 @@ export const DiagnosticsView: React.FC = () => {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setSelectedIssueTab('rules')}
-              className={`px-3.5 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[8px] text-[12px] font-medium transition-all cursor-pointer ${
                 selectedIssueTab === 'rules'
                   ? 'bg-[#202B32] text-white'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
               }`}
             >
               12 Injected DQ Rule Types ({filteredRules.length})
             </button>
             <button
               onClick={() => setSelectedIssueTab('samples')}
-              className={`px-3.5 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[8px] text-[12px] font-medium transition-all cursor-pointer ${
                 selectedIssueTab === 'samples'
                   ? 'bg-[#202B32] text-white'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
               }`}
             >
               Sample Injected Issues ({filteredSamples.length})
@@ -744,7 +744,7 @@ export const DiagnosticsView: React.FC = () => {
                 value={issueSearch}
                 onChange={(e) => setIssueSearch(e.target.value)}
                 placeholder="Search issues, rules, tables..."
-                className="w-full bg-[#F4F6F7] border border-[#E5EAED] rounded-lg pl-7 pr-6 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] focus:bg-white"
+                className="crm-input w-full pl-7 pr-6 py-1.5 text-[12px]"
               />
               <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
               {issueSearch && (
@@ -759,7 +759,7 @@ export const DiagnosticsView: React.FC = () => {
             </div>
             <button
               type="button"
-              className="px-2.5 py-1.5 bg-[#202B32] hover:bg-[#2C3842] text-white text-xs font-semibold rounded-lg flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+              className="crm-btn-primary px-2.5 py-1.5 text-[12px] font-medium flex items-center gap-1 cursor-pointer shrink-0"
               title="Search issues and rules"
             >
               <Search className="w-3 h-3" />
@@ -770,9 +770,9 @@ export const DiagnosticsView: React.FC = () => {
 
         {selectedIssueTab === 'rules' ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-[12px] border-collapse">
               <thead>
-                <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
+                <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium">
                   <th className="p-3">Code</th>
                   <th className="p-3">Issue Name</th>
                   <th className="p-3">Severity</th>
@@ -783,23 +783,23 @@ export const DiagnosticsView: React.FC = () => {
               <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
                 {filteredRules.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-xs text-[#71808A]">
+                    <td colSpan={5} className="p-8 text-center text-[12px] text-[#71808A]">
                       No DQ rules match your search "{issueSearch}".
                     </td>
                   </tr>
                 ) : (
                   filteredRules.map((rule) => (
                     <tr key={rule.issue_code} className="hover:bg-[#F8FAFB] transition-colors">
-                      <td className="p-3 font-mono font-bold text-[#F47721]">{rule.issue_code}</td>
-                      <td className="p-3 font-semibold">{rule.issue_name}</td>
+                      <td className="p-3 font-mono font-semibold text-[#F47721]">{rule.issue_code}</td>
+                      <td className="p-3 font-medium">{rule.issue_name}</td>
                       <td className="p-3">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-[5px] text-[10px] font-medium ${
                             rule.severity === 'CRITICAL'
-                              ? 'bg-[#FDF2F2] text-[#D13939] border border-[#FDE8E8]'
+                              ? 'bg-[#FDECEC] text-[#D13939]'
                               : rule.severity === 'WARNING'
-                              ? 'bg-[#FFF9F2] text-[#F47721] border border-[#FFE8D6]'
-                              : 'bg-[#F0F5FF] text-[#2867E8] border border-[#D6E4FF]'
+                              ? 'bg-[#FEF3EC] text-[#F47721]'
+                              : 'bg-[#EBF2FE] text-[#2867E8]'
                           }`}
                         >
                           {rule.severity}
@@ -809,7 +809,7 @@ export const DiagnosticsView: React.FC = () => {
                         {rule.target_table}
                         {rule.target_column ? `.${rule.target_column}` : ''}
                       </td>
-                      <td className="p-3 text-right font-mono font-bold text-[#17232B]">
+                      <td className="p-3 text-right font-mono font-semibold text-[#17232B] tabular-nums">
                         {rule.occurrence_count.toLocaleString()}
                       </td>
                     </tr>
@@ -821,22 +821,22 @@ export const DiagnosticsView: React.FC = () => {
         ) : (
           <div>
             {selectedRuleFilter && (
-              <div className="mb-3 flex items-center justify-between p-2 rounded-[10px] bg-[#FFF9F2] border border-[#FFE8D6] text-xs">
-                <span className="text-[#F47721] font-bold">
-                  Filtered by check rule: <code className="font-mono">{selectedRuleFilter}</code>
+              <div className="mb-3 flex items-center justify-between p-2.5 rounded-[8px] bg-[#FEF3EC]/80 border border-[#FCDDC8] text-[12px]">
+                <span className="text-[#D86211] font-medium">
+                  Filtered by check rule: <code className="font-mono font-semibold">{selectedRuleFilter}</code>
                 </span>
                 <button
                   onClick={() => setSelectedRuleFilter(null)}
-                  className="text-[#71808A] hover:text-[#17232B] text-xs font-bold cursor-pointer"
+                  className="text-[#71808A] hover:text-[#17232B] text-[12px] font-medium cursor-pointer"
                 >
                   Show All Samples
                 </button>
               </div>
             )}
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-[12px] border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
+                  <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium">
                     <th className="p-3">Record ID</th>
                     <th className="p-3">Rule</th>
                     <th className="p-3">Description</th>
@@ -846,17 +846,17 @@ export const DiagnosticsView: React.FC = () => {
                 <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
                   {filteredSamples.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="p-8 text-center text-xs text-[#71808A]">
+                      <td colSpan={4} className="p-8 text-center text-[12px] text-[#71808A]">
                         No sample issues match your search "{issueSearch}".
                       </td>
                     </tr>
                   ) : (
                     filteredSamples.map((sample) => (
                       <tr key={sample.record_id} className="hover:bg-[#F8FAFB] transition-colors">
-                        <td className="p-3 font-mono font-bold text-[#71808A]">{sample.record_id}</td>
-                        <td className="p-3 font-bold text-[#F47721]">{sample.issue_code}</td>
-                        <td className="p-3 text-[11px]">{sample.description}</td>
-                        <td className="p-3 text-[11px] text-[#16A77A] font-medium">
+                        <td className="p-3 font-mono font-medium text-[#71808A]">{sample.record_id}</td>
+                        <td className="p-3 font-mono font-semibold text-[#F47721]">{sample.issue_code}</td>
+                        <td className="p-3 text-[12px]">{sample.description}</td>
+                        <td className="p-3 text-[12px] text-[#16A77A] font-medium">
                           {sample.suggested_remediation}
                         </td>
                       </tr>

@@ -49,6 +49,24 @@ interface NormalizedInsightCard {
   entityLabel?: string;
 }
 
+const categoryBadgeClass = (cat: NormalizedInsightCard['category']): string => {
+  switch (cat) {
+    case 'stockout_risks':
+    case 'unusual_spikes':
+      return 'bg-[#FDECEC] text-[#D13939]';
+    case 'increasing_demand':
+      return 'bg-[#FEF3EC] text-[#D86211]';
+    case 'supplier_concerns':
+      return 'bg-[#FEF3EC] text-[#F47721]';
+    case 'commodity_fluctuations':
+      return 'bg-[#EBF2FE] text-[#2867E8]';
+    case 'declining_demand':
+    case 'insufficient_data_skus':
+    default:
+      return 'bg-[#F4F6F7] text-[#71808A]';
+  }
+};
+
 export const RecommendationsView: React.FC = () => {
   const [insights, setInsights] = useState<ProcurementInsightsResponse | null>(null);
   const [recommendations, setRecommendations] = useState<HistoricalRecommendation[]>([]);
@@ -57,7 +75,6 @@ export const RecommendationsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<ApiError | null>(null);
 
-  // Contextual "View Analysis" slide-over modal state
   const [detailTarget, setDetailTarget] = useState<{
     title: string;
     taskName: 'demand_qty' | 'commodity_price';
@@ -130,7 +147,6 @@ export const RecommendationsView: React.FC = () => {
     }
   };
 
-  // Unify backend insights into beginner-friendly plain-English cards
   const normalizedInsights: NormalizedInsightCard[] = useMemo(() => {
     if (!insights) return [];
     const list: NormalizedInsightCard[] = [];
@@ -285,7 +301,7 @@ export const RecommendationsView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div className="min-w-[220px]">
-          <span className="font-bold text-[#17232B] block">{item.title}</span>
+          <span className="font-semibold text-[#17232B] block">{item.title}</span>
           <span className="text-[11px] text-[#71808A] block mt-0.5">{item.description}</span>
         </div>
       ),
@@ -294,23 +310,25 @@ export const RecommendationsView: React.FC = () => {
       key: 'quantity_difference',
       header: 'Gap Qty',
       sortable: true,
+      align: 'right',
       render: (item) => (
-        <span className="font-mono font-bold text-[#17232B]">
+        <span className="font-mono font-semibold text-[#17232B]">
           {item.quantity_difference.toLocaleString(undefined, { maximumFractionDigits: 0 })}
         </span>
       ),
     },
     {
       key: 'id',
-      header: 'Confirm Review',
+      header: 'Review',
       sortable: false,
+      align: 'center',
       render: (item) => (
-        <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#17232B] cursor-pointer">
           <input
             type="checkbox"
             checked={Boolean(acknowledgedIds[item.id])}
             onChange={() => toggleAck(item.id)}
-            className="rounded accent-[#F47721]"
+            className="rounded border-[#E5EAED] accent-[#F47721]"
           />
           <span>{acknowledgedIds[item.id] ? 'Reviewed' : 'Mark'}</span>
         </label>
@@ -325,24 +343,24 @@ export const RecommendationsView: React.FC = () => {
       {error && <ErrorBanner error={error} onRetry={() => void fetchAllInsights()} />}
 
       {/* Summary Banner */}
-      <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="crm-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-extrabold text-[#17232B] m-0">
+          <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
             Automated Procurement Intelligence Feed
-          </h3>
+          </h2>
           <p className="text-xs text-[#71808A] m-0 mt-0.5">
             {insights?.confirmation_policy ||
               'Read-only advisory findings synthesized automatically from backend data; zero automatic PO edits.'}
           </p>
         </div>
 
-        <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#FEF3EC] text-[#F47721] shrink-0">
-          {Object.values(acknowledgedIds).filter(Boolean).length} Insights Confirmed by Reviewer
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDF] shrink-0">
+          {Object.values(acknowledgedIds).filter(Boolean).length} Insights Confirmed
         </span>
       </div>
 
       {/* Category Filter Strip */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {(
           [
             { id: 'all', label: 'All Insights' },
@@ -360,10 +378,10 @@ export const RecommendationsView: React.FC = () => {
             key={tab.id}
             type="button"
             onClick={() => setCategoryFilter(tab.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
               categoryFilter === tab.id
                 ? 'bg-[#202B32] text-white'
-                : 'bg-white border border-[#E5EAED] text-[#17232B] hover:bg-[#F4F6F7]'
+                : 'bg-white border border-[#E5EAED] text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
             }`}
           >
             {tab.label} ({counts[tab.id] ?? 0})
@@ -375,6 +393,7 @@ export const RecommendationsView: React.FC = () => {
         <LoadingSpinner message="Analyzing demand patterns, stockout exposure, and supplier delivery metrics..." />
       ) : categoryFilter === 'gap_queue' ? (
         <DataTable
+          title="Historical Gap Review Queue"
           columns={gapColumns as unknown as Column<Record<string, unknown>>[]}
           data={recommendations as unknown as Record<string, unknown>[]}
           isLoading={false}
@@ -385,7 +404,7 @@ export const RecommendationsView: React.FC = () => {
           emptyDescription="All procurement quantities are balanced."
         />
       ) : filteredInsights.length === 0 ? (
-        <div className="bg-white border border-[#E5EAED] rounded-[16px] p-8 text-center text-xs text-[#71808A]">
+        <div className="crm-card p-8 text-center text-xs text-[#71808A]">
           No findings matched this category filter for the active dataset.
         </div>
       ) : (
@@ -393,25 +412,29 @@ export const RecommendationsView: React.FC = () => {
           {filteredInsights.map((item) => (
             <div
               key={item.id}
-              className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs space-y-3"
+              className="crm-card p-4 sm:p-5 space-y-3"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#E5EAED]">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
                       item.severity === 'High'
                         ? 'bg-[#FDECEC] text-[#D13939]'
                         : item.severity === 'Medium'
-                        ? 'bg-[#FEF3EC] text-[#F47721]'
+                        ? 'bg-[#FEF3EC] text-[#D86211]'
                         : 'bg-[#F4F6F7] text-[#71808A]'
                     }`}
                   >
                     {item.severity} Priority
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF6FF] text-[#2867E8]">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${categoryBadgeClass(
+                      item.category
+                    )}`}
+                  >
                     {item.categoryLabel}
                   </span>
-                  <h4 className="text-sm font-extrabold text-[#17232B] m-0">{item.what}</h4>
+                  <h4 className="text-[13px] font-semibold text-[#17232B] m-0">{item.what}</h4>
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
@@ -425,34 +448,34 @@ export const RecommendationsView: React.FC = () => {
                           item.analysisEntity!
                         )
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-[#2867E8] bg-[#EFF6FF] hover:bg-[#DCE9FC] border border-[#2867E8]/20 cursor-pointer"
+                      className="crm-btn-secondary"
                     >
-                      <Eye className="w-3.5 h-3.5" />
-                      View Analysis
+                      <Eye className="w-3.5 h-3.5 text-[#2867E8]" />
+                      <span>View Analysis</span>
                     </button>
                   )}
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#17232B] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#17232B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(acknowledgedIds[item.id])}
                       onChange={() => toggleAck(item.id)}
-                      className="rounded accent-[#F47721]"
+                      className="rounded border-[#E5EAED] accent-[#F47721]"
                     />
-                    <span>{acknowledgedIds[item.id] ? 'Confirmed' : 'Confirm Review'}</span>
+                    <span>{acknowledgedIds[item.id] ? 'Confirmed' : 'Confirm'}</span>
                   </label>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
-                  <span className="text-[10px] font-bold uppercase text-[#71808A] block mb-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71808A] block mb-1">
                     Why It Matters
                   </span>
-                  <p className="text-[#17232B] m-0 leading-relaxed">{item.why}</p>
+                  <p className="text-[#17232B]/90 m-0 leading-relaxed">{item.why}</p>
                 </div>
 
                 <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
-                  <span className="text-[10px] font-bold uppercase text-[#71808A] block mb-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71808A] block mb-1">
                     Supporting Data
                   </span>
                   <p className="text-[#17232B] font-mono text-[11px] m-0 leading-relaxed">
@@ -460,8 +483,8 @@ export const RecommendationsView: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="p-3 rounded-[10px] bg-[#FEF3EC]/60 border border-[#F47721]/20">
-                  <span className="text-[10px] font-bold uppercase text-[#F47721] block mb-1">
+                <div className="p-3 rounded-[10px] bg-[#FEF3EC]/60 border border-[#FCDDC8]">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#F47721] block mb-1">
                     Suggested Action
                   </span>
                   <p className="text-[#17232B] font-medium m-0 leading-relaxed">
@@ -474,23 +497,23 @@ export const RecommendationsView: React.FC = () => {
         </div>
       )}
 
-      {/* Contextual "View Analysis" Drawer/Modal (Reveals EDA, Backtesting & SHAP only on request) */}
+      {/* Contextual "View Analysis" Modal */}
       {detailTarget && (
-        <div className="fixed inset-0 z-50 bg-[#202B32]/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#202B32]/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-white rounded-[16px] border border-[#E5EAED] shadow-2xl">
             <div className="px-5 py-3.5 border-b border-[#E5EAED] bg-[#F8FAFB] flex items-center justify-between sticky top-0 z-10">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F47721] block">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#F47721] block">
                   Contextual Product Diagnostics
                 </span>
-                <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+                <h3 className="text-sm font-semibold text-[#17232B] m-0">
                   {detailTarget.title} ({detailTarget.entityKey})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailTarget(null)}
-                className="p-1.5 rounded-lg text-[#71808A] hover:text-[#17232B] hover:bg-white cursor-pointer"
+                className="p-1.5 rounded-[8px] text-[#71808A] hover:text-[#17232B] hover:bg-white border border-transparent hover:border-[#E5EAED] cursor-pointer"
                 aria-label="Close analysis modal"
               >
                 <X className="w-4 h-4" />
@@ -501,32 +524,31 @@ export const RecommendationsView: React.FC = () => {
               {detailLoading ? (
                 <LoadingSpinner message="Loading trend, seasonality, data quality, and backtesting results..." />
               ) : detailError ? (
-                <div className="p-4 rounded-lg bg-[#FDECEC] text-[#D13939]">{detailError}</div>
+                <div className="p-4 rounded-[10px] bg-[#FDECEC] text-[#D13939]">{detailError}</div>
               ) : (
                 <>
-                  {/* Data Quality & Time-Series Characteristics */}
                   {detailEda && detailEda.available && (
                     <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-3">
-                      <div className="font-extrabold text-[#17232B] flex items-center gap-1.5">
+                      <div className="font-semibold text-[#17232B] flex items-center gap-1.5">
                         <BarChart3 className="w-4 h-4 text-[#2867E8]" />
                         Trend, Seasonality & Data Readiness
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">Readiness Score</span>
                           <b className="text-[#16A77A]">{detailEda.forecast_readiness.score}/100 ({detailEda.forecast_readiness.tier})</b>
                         </div>
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">Demand Pattern</span>
-                          <b>{detailEda.demand_classification.regime}</b>
+                          <b className="text-[#17232B]">{detailEda.demand_classification.regime}</b>
                         </div>
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">Trend Strength</span>
-                          <b>{detailEda.decomposition.trend_strength}</b>
+                          <b className="text-[#17232B]">{detailEda.decomposition.trend_strength}</b>
                         </div>
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">Seasonal Strength</span>
-                          <b>{detailEda.decomposition.seasonal_strength}</b>
+                          <b className="text-[#17232B]">{detailEda.decomposition.seasonal_strength}</b>
                         </div>
                       </div>
                       {detailPrep && (
@@ -539,49 +561,47 @@ export const RecommendationsView: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Backtesting & Model Selection */}
                   {activeTopCandidate && (
                     <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2.5">
-                      <div className="font-extrabold text-[#17232B] flex items-center gap-1.5">
+                      <div className="font-semibold text-[#17232B] flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-[#16A77A]" />
                         Backtesting Model Evaluation ({activeTopCandidate.label})
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">Holdout WAPE</span>
                           <b className="text-[#16A77A]">{activeTopCandidate.metrics.WAPE_pct?.toFixed(2)}%</b>
                         </div>
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">MAE</span>
-                          <b>{activeTopCandidate.metrics.MAE?.toLocaleString()}</b>
+                          <b className="text-[#17232B]">{activeTopCandidate.metrics.MAE?.toLocaleString()}</b>
                         </div>
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">MASE</span>
-                          <b>{activeTopCandidate.metrics.MASE ?? '—'}</b>
+                          <b className="text-[#17232B]">{activeTopCandidate.metrics.MASE ?? '—'}</b>
                         </div>
-                        <div className="p-2.5 rounded bg-white border border-[#E5EAED]">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
                           <span className="text-[10px] text-[#71808A] block">Forecast Bias</span>
-                          <b>{activeTopCandidate.metrics.bias_pct !== null ? `${activeTopCandidate.metrics.bias_pct}%` : '—'}</b>
+                          <b className="text-[#17232B]">{activeTopCandidate.metrics.bias_pct !== null ? `${activeTopCandidate.metrics.bias_pct}%` : '—'}</b>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* Explainability & Drivers */}
                   {activeTopCandidate?.explainability && (
                     <div className="p-4 rounded-[12px] bg-white border border-[#E5EAED] space-y-2.5">
-                      <div className="font-extrabold text-[#17232B] flex items-center gap-1.5">
+                      <div className="font-semibold text-[#17232B] flex items-center gap-1.5">
                         <Sparkles className="w-4 h-4 text-[#F47721]" />
                         Key Demand Drivers & Feature Importance
                       </div>
                       {activeTopCandidate.explainability.explainability_supported ? (
                         <>
                           {activeTopCandidate.explainability.plain_english_reasons?.map((r, i) => (
-                            <p key={i} className="text-[11px] text-[#17232B] m-0">• {r}</p>
+                            <p key={i} className="text-[11px] text-[#17232B]/90 m-0">• {r}</p>
                           ))}
                           <div className="flex flex-wrap gap-1.5 pt-1">
                             {activeTopCandidate.explainability.global_importance.slice(0, 6).map((f) => (
-                              <span key={f.feature} className="px-2 py-1 rounded bg-[#F4F6F7] text-[10px] font-mono">
+                              <span key={f.feature} className="px-2 py-1 rounded-[6px] bg-[#F4F6F7] text-[10px] font-mono text-[#17232B]">
                                 {f.feature}: {f.importance_share_pct}%
                               </span>
                             ))}
@@ -597,7 +617,7 @@ export const RecommendationsView: React.FC = () => {
                   )}
 
                   {!detailEda?.available && !activeTopCandidate && (
-                    <div className="p-4 rounded-[12px] bg-[#FEF3EC] border border-[#F47721]/30 flex items-center gap-2 text-[#17232B]">
+                    <div className="p-4 rounded-[10px] bg-[#FEF3EC] border border-[#FCDDC8] flex items-center gap-2 text-[#17232B]">
                       <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0" />
                       <span>Limited series length (&lt;24M) prevented full decomposition or backtest evaluation for this item.</span>
                     </div>

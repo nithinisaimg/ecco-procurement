@@ -45,6 +45,7 @@ const routeHeaders: Record<string, { title: string; subtitle: string }> = {
 
 export const MainLayout: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const location = useLocation();
 
   const currentRoute = routeHeaders[location.pathname] || routeHeaders['/'];
@@ -58,20 +59,29 @@ export const MainLayout: React.FC = () => {
       <Sidebar
         isCollapsed={isCollapsed}
         onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
       />
 
       <div
-        className={`flex-1 flex flex-col min-h-screen min-w-0 overflow-x-hidden transition-[margin] duration-200 ${
-          isCollapsed ? 'ml-16' : 'ml-60'
+        className={`flex-1 flex flex-col min-h-screen min-w-0 overflow-x-hidden transition-[margin] duration-200 ml-0 ${
+          isCollapsed ? 'md:ml-16' : 'md:ml-60'
         }`}
       >
         <Header
           title={currentRoute.title}
           subtitle={currentRoute.subtitle}
           onRefresh={handleRefresh}
+          onOpenMobileSidebar={() => setMobileOpen(true)}
         />
 
-        <main className="flex-1 p-4 md:p-6 w-full min-w-0 pb-20">
+        <main className="flex-1 p-4 sm:p-6 lg:px-7 w-full min-w-0 pb-24 max-w-[1600px]">
+          <div className="mb-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+            <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] text-[#17232B] m-0">
+              {currentRoute.title}
+            </h1>
+            <p className="text-xs text-[#71808A] m-0">{currentRoute.subtitle}</p>
+          </div>
           <Outlet />
         </main>
       </div>

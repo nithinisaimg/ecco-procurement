@@ -29,41 +29,41 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   const getIcon = () => {
     if (icon) {
-      if (typeof icon === 'string') return <Box className="w-8 h-8 text-[#71808A]" />;
+      if (typeof icon === 'string') return <Box className="w-6 h-6 text-[#71808A]" />;
       return icon;
     }
     switch (variant) {
       case 'no-data':
       case 'offline':
       case 'endpoint_missing':
-        return <Database className="w-8 h-8 text-[#71808A]" />;
+        return <Database className="w-6 h-6 text-[#71808A]" />;
       case 'success':
-        return <CheckCircle className="w-8 h-8 text-[#16A77A]" />;
+        return <CheckCircle className="w-6 h-6 text-[#16A77A]" />;
       case 'warning':
-        return <AlertTriangle className="w-8 h-8 text-[#F47721]" />;
+        return <AlertTriangle className="w-6 h-6 text-[#F47721]" />;
       default:
-        return <Box className="w-8 h-8 text-[#71808A]" />;
+        return <Box className="w-6 h-6 text-[#71808A]" />;
     }
   };
 
   return (
     <div className="flex flex-col items-center justify-center p-8 text-center max-w-md mx-auto">
-      <div className="w-14 h-14 rounded-2xl bg-[#F4F6F7] border border-[#E5EAED] flex items-center justify-center mb-4">
+      <div className="w-12 h-12 rounded-[12px] bg-[#F4F6F7] border border-[#E5EAED] flex items-center justify-center mb-3.5">
         {getIcon()}
       </div>
 
-      <h3 className="text-base font-bold text-[#17232B] mb-1.5 font-sans">
+      <h3 className="text-sm font-semibold text-[#17232B] mb-1 font-sans">
         {title}
       </h3>
 
-      <p className="text-xs text-[#71808A] leading-relaxed mb-5 max-w-sm">
+      <p className="text-xs text-[#71808A] leading-relaxed mb-4 max-w-sm">
         {description}
       </p>
 
       {actionLabel && onAction && (
         <button
           onClick={onAction}
-          className="px-4 py-2 text-xs font-bold text-white bg-[#F47721] hover:bg-[#D96616] rounded-[10px] transition-colors shadow-xs cursor-pointer"
+          className="px-3.5 py-2 text-xs font-medium text-white bg-[#F47721] hover:bg-[#D86211] rounded-[8px] transition-colors cursor-pointer"
         >
           {actionLabel}
         </button>

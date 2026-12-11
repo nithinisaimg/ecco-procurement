@@ -35,7 +35,7 @@ const renderInline = (line: string) =>
   line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((seg, si) => {
     if (seg.startsWith('**') && seg.endsWith('**')) {
       return (
-        <strong key={si} className="font-bold text-[#17232B]">
+        <strong key={si} className="font-semibold text-[#17232B]">
           {seg.slice(2, -2)}
         </strong>
       );
@@ -59,7 +59,7 @@ const renderAnswer = (text: string) =>
       {block.split('\n').map((line, li) => {
         if (line.startsWith('### ')) {
           return (
-            <h5 key={li} className="text-xs font-extrabold text-[#17232B] pt-1">
+            <h5 key={li} className="text-xs font-semibold text-[#17232B] pt-1">
               {renderInline(line.replace(/^###\s+/, ''))}
             </h5>
           );
@@ -152,20 +152,20 @@ export const FloatingRagAssistant: React.FC = () => {
       {isOpen && (
         <section
           aria-label="ECCO AI Procurement Assistant"
-          className={`fixed bottom-20 right-4 sm:right-6 z-50 bg-white/82 backdrop-blur-2xl backdrop-saturate-150 border border-white/80 ring-1 ring-[#17232B]/10 rounded-[20px] shadow-[0_24px_60px_rgba(23,35,43,0.20),inset_0_1px_0_rgba(255,255,255,0.95)] flex flex-col overflow-hidden transition-all ${
+          className={`fixed bottom-20 right-4 sm:right-6 z-50 bg-white/85 backdrop-blur-2xl backdrop-saturate-150 border border-[#E5EAED] ring-1 ring-[#17232B]/10 rounded-[16px] shadow-[0_24px_60px_rgba(23,35,43,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col overflow-hidden transition-all ${
             isExpanded
               ? 'w-[min(94vw,760px)] h-[min(82vh,700px)]'
               : 'w-[calc(100vw-2rem)] sm:w-[410px] h-[min(74vh,560px)]'
           }`}
         >
-          {/* Header */}
-          <div className="px-4 py-3 bg-[#202B32]/90 backdrop-blur-md border-b border-white/15 text-white flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
+          {/* Glass Header */}
+          <div className="px-4 py-3 bg-[#202B32]/92 backdrop-blur-md border-b border-white/15 text-white flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-7 h-7 rounded-full bg-[#F47721]/20 border border-[#F47721]/50 flex items-center justify-center shrink-0">
                 <Sparkles className="w-3.5 h-3.5 text-[#F47721]" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-xs font-extrabold m-0 truncate">ECCO AI Assistant</h3>
+                <h3 className="text-xs font-semibold m-0 truncate">ECCO AI Assistant</h3>
                 <p className="text-[10px] text-[#9AA5B1] m-0 truncate">
                   Grounded in PostgreSQL procurement & market data
                 </p>
@@ -205,12 +205,12 @@ export const FloatingRagAssistant: React.FC = () => {
 
           {/* Optional Advanced Retrieval Controls (Hidden by default) */}
           {showTools && (
-            <div className="p-3 bg-white/60 backdrop-blur-md border-b border-[#E5EAED]/80 space-y-2 text-[11px] shrink-0">
+            <div className="p-3 bg-white/75 backdrop-blur-md border-b border-[#E5EAED] space-y-2 text-[11px] shrink-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <select
                   value={sourceFilter}
                   onChange={(e) => setSourceFilter(e.target.value)}
-                  className="px-2 py-1 rounded border border-[#E5EAED] bg-white text-[#17232B] font-semibold"
+                  className="px-2.5 py-1 rounded-[8px] border border-[#E5EAED] bg-white text-[#17232B] font-medium"
                 >
                   <option value="">All Data Sources</option>
                   <option value="world_bank">World Bank</option>
@@ -221,7 +221,7 @@ export const FloatingRagAssistant: React.FC = () => {
                   type="button"
                   onClick={() => void handleAudit()}
                   disabled={isAuditing}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E5EAED] bg-white hover:bg-[#F4F6F7] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] border border-[#E5EAED] bg-white hover:bg-[#F4F6F7] text-[#17232B] font-medium cursor-pointer"
                 >
                   <ShieldCheck className="w-3 h-3 text-[#16A77A]" />
                   {isAuditing ? 'Auditing...' : 'Quality Audit'}
@@ -230,7 +230,7 @@ export const FloatingRagAssistant: React.FC = () => {
                   type="button"
                   onClick={() => void handleRebuild()}
                   disabled={isRebuilding}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E5EAED] bg-white hover:bg-[#F4F6F7] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] border border-[#E5EAED] bg-white hover:bg-[#F4F6F7] text-[#17232B] font-medium cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${isRebuilding ? 'animate-spin' : ''}`} />
                   Refresh Index
@@ -239,19 +239,19 @@ export const FloatingRagAssistant: React.FC = () => {
               {statusNotice && <div className="text-[#16A77A] font-medium">{statusNotice}</div>}
               {evalReport && (
                 <div className="grid grid-cols-4 gap-1.5 pt-1 text-[10px]">
-                  <div className="p-1.5 rounded bg-white border border-[#E5EAED]">
+                  <div className="p-1.5 rounded-[8px] bg-white border border-[#E5EAED]">
                     <span className="text-[#71808A] block">Precision@5</span>
                     <b className="text-[#16A77A]">{evalReport.metrics.precision_at_5_pct ?? 100}%</b>
                   </div>
-                  <div className="p-1.5 rounded bg-white border border-[#E5EAED]">
+                  <div className="p-1.5 rounded-[8px] bg-white border border-[#E5EAED]">
                     <span className="text-[#71808A] block">Recall@5</span>
                     <b className="text-[#16A77A]">{evalReport.metrics.recall_at_5_pct}%</b>
                   </div>
-                  <div className="p-1.5 rounded bg-white border border-[#E5EAED]">
+                  <div className="p-1.5 rounded-[8px] bg-white border border-[#E5EAED]">
                     <span className="text-[#71808A] block">Grounding</span>
                     <b className="text-[#16A77A]">{evalReport.metrics.citation_grounding_pct}%</b>
                   </div>
-                  <div className="p-1.5 rounded bg-white border border-[#E5EAED]">
+                  <div className="p-1.5 rounded-[8px] bg-white border border-[#E5EAED]">
                     <span className="text-[#71808A] block">MRR</span>
                     <b className="text-[#2867E8]">{evalReport.metrics.mrr}</b>
                   </div>
@@ -261,14 +261,14 @@ export const FloatingRagAssistant: React.FC = () => {
           )}
 
           {/* Conversation Feed */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F4F6F7]/45">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F4F6F7]/65">
             {turns.length === 0 ? (
               <div className="space-y-3 pt-1">
-                <div className="p-3 rounded-[12px] bg-white border border-[#E5EAED] text-xs text-[#71808A] leading-relaxed">
+                <div className="p-3 rounded-[10px] bg-white border border-[#E5EAED] text-xs text-[#71808A] leading-relaxed">
                   Ask anything about SKU demand, forecasts, stockout risks, supplier delivery OTIF, or commodity market shifts.
                 </div>
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#71808A] block px-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71808A] block px-1">
                     Suggested Questions
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -277,7 +277,7 @@ export const FloatingRagAssistant: React.FC = () => {
                         key={q}
                         type="button"
                         onClick={() => void askQuestion(q)}
-                        className="text-left px-2.5 py-1.5 rounded-[10px] bg-white hover:bg-[#FEF3EC] border border-[#E5EAED] hover:border-[#F47721]/40 text-[11px] font-medium text-[#17232B] transition-colors cursor-pointer"
+                        className="text-left px-2.5 py-1.5 rounded-[8px] bg-white hover:bg-[#FEF3EC] border border-[#E5EAED] hover:border-[#F47721]/40 text-[11px] font-medium text-[#17232B] transition-colors cursor-pointer"
                       >
                         {q}
                       </button>
@@ -289,18 +289,18 @@ export const FloatingRagAssistant: React.FC = () => {
               turns.map((turn) => (
                 <div
                   key={turn.id}
-                  className="p-3 rounded-[12px] bg-white border border-[#E5EAED] shadow-2xs space-y-2"
+                  className="p-3 rounded-[12px] bg-white border border-[#E5EAED] shadow-[0_1px_2px_rgba(23,35,43,0.03)] space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E5EAED]">
-                    <span className="text-xs font-extrabold text-[#17232B]">{turn.question}</span>
+                    <span className="text-xs font-semibold text-[#17232B]">{turn.question}</span>
                     {turn.response?.confidence_label && (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${
                           turn.response.sufficient_evidence === false
                             ? 'bg-[#FDECEC] text-[#D13939]'
                             : turn.response.confidence_label === 'High'
                             ? 'bg-[#EBF7F2] text-[#16A77A]'
-                            : 'bg-[#FEF3EC] text-[#F47721]'
+                            : 'bg-[#FEF3EC] text-[#D86211]'
                         }`}
                       >
                         {turn.response.confidence_label}
@@ -327,7 +327,7 @@ export const FloatingRagAssistant: React.FC = () => {
                                 [turn.id]: !prev[turn.id],
                               }))
                             }
-                            className="text-[10px] font-bold text-[#2867E8] hover:underline cursor-pointer"
+                            className="text-[11px] font-medium text-[#2867E8] hover:underline cursor-pointer"
                           >
                             {expandedCitations[turn.id]
                               ? `Hide Sources (${turn.response.citations.length})`
@@ -338,9 +338,9 @@ export const FloatingRagAssistant: React.FC = () => {
                               {turn.response.citations.map((c) => (
                                 <div
                                   key={c.doc_id}
-                                  className="p-2 rounded bg-[#F8FAFB] border border-[#E5EAED] text-[10px]"
+                                  className="p-2 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] text-[10px]"
                                 >
-                                  <div className="font-bold text-[#17232B]">{c.title}</div>
+                                  <div className="font-semibold text-[#17232B]">{c.title}</div>
                                   <div className="text-[#71808A]">
                                     {c.source_key || 'ECCO Data'} • {c.observation_date || 'Baseline'}
                                   </div>
@@ -363,19 +363,19 @@ export const FloatingRagAssistant: React.FC = () => {
               e.preventDefault();
               void askQuestion(question);
             }}
-            className="p-3 bg-white/75 backdrop-blur-md border-t border-white/70 flex items-center gap-2 shrink-0"
+            className="p-3 bg-white/90 backdrop-blur-md border-t border-[#E5EAED] flex items-center gap-2 shrink-0"
           >
             <input
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask about demand, prices, suppliers..."
-              className="flex-1 px-3 py-2 rounded-[10px] border border-[#E5EAED]/90 bg-white/80 text-xs text-[#17232B] focus:outline-none focus:border-[#F47721]"
+              className="flex-1 px-3 py-2 rounded-[8px] border border-[#E5EAED] bg-white text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721]"
             />
             <button
               type="submit"
               disabled={isQuerying || !question.trim()}
-              className="p-2 rounded-[10px] bg-[#F47721] hover:bg-[#D9610E] text-white disabled:opacity-50 cursor-pointer shrink-0 shadow-xs"
+              className="p-2 rounded-[8px] bg-[#F47721] hover:bg-[#D86211] text-white disabled:opacity-45 cursor-pointer shrink-0 transition-colors"
               aria-label="Send message"
             >
               <Send className="w-3.5 h-3.5" />
@@ -388,14 +388,14 @@ export const FloatingRagAssistant: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="group fixed bottom-5 right-4 sm:right-6 z-50 inline-flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-gradient-to-br from-white/75 via-white/55 to-[#EBF2F7]/65 hover:from-white/90 hover:via-white/75 hover:to-white/85 backdrop-blur-xl backdrop-saturate-150 text-[#17232B] border border-white/85 ring-1 ring-[#17232B]/10 shadow-[0_10px_30px_rgba(23,35,43,0.14),0_2px_10px_rgba(244,119,33,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)] hover:shadow-[0_14px_36px_rgba(23,35,43,0.18),0_4px_14px_rgba(244,119,33,0.18),inset_0_1.5px_1px_rgba(255,255,255,1)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
+        className="group fixed bottom-5 right-4 sm:right-6 z-50 inline-flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-full bg-[#202B32]/90 hover:bg-[#202B32] backdrop-blur-xl backdrop-saturate-150 text-white border border-white/20 ring-1 ring-[#17232B]/15 shadow-[0_10px_30px_rgba(23,35,43,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_14px_36px_rgba(244,119,33,0.25)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
         aria-label={isOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
         title="Ask ECCO Procurement AI Assistant"
       >
-        <span className="w-7 h-7 rounded-full bg-[#F47721]/15 border border-[#F47721]/30 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] group-hover:bg-[#F47721]/22 transition-colors">
-          <MessageSquare className="w-3.5 h-3.5 text-[#F47721]" />
+        <span className="w-7 h-7 rounded-full bg-[#F47721]/20 border border-[#F47721]/60 text-[#F47721] flex items-center justify-center shadow-xs transition-transform group-hover:scale-105">
+          <MessageSquare className="w-3.5 h-3.5" />
         </span>
-        <span className="text-xs font-extrabold tracking-tight text-[#17232B]">
+        <span className="text-xs font-semibold tracking-tight text-white">
           {isOpen ? 'Close AI' : 'Ask ECCO AI'}
         </span>
       </button>

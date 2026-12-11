@@ -137,7 +137,7 @@ const FUNDAMENTAL_TOPICS: TopicSpec[] = [
     plainEnglish:
       'Statistical models (Holt-Winters, SARIMA, TSB) model one series directly with strong smoothness assumptions — ideal for short or intermittent SKUs. ML models (XGBoost, LightGBM, Ridge) excel when external drivers like commodity indices, FX, and calendar interactions shape volume.',
     eccoExample:
-      'XGBoost wins portfolio unit demand (`~4.0%` WAPE) while TSB/SBA outperforms tree models on sparse zero-heavy SKUs (`27%+` zero months).',
+      'XGBoost wins portfolio unit demand (~4.0% WAPE) while TSB/SBA outperforms tree models on sparse zero-heavy SKUs (27%+ zero months).',
     keyTakeaway: 'Never force one model everywhere — benchmark across families on rolling splits.',
   },
   {
@@ -197,17 +197,17 @@ export const ForecastingFundamentalsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      <div className="crm-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-[12px] bg-[#FEF3EC] text-[#F47721] flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-[10px] bg-[#FEF3EC] border border-[#FCDDC8] text-[#F47721] flex items-center justify-center shrink-0">
+            <BookOpen className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-[#17232B] m-0">
+            <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
               Forecasting Fundamentals — Plain-English Guide
             </h2>
-            <p className="text-xs text-[#71808A] m-0 mt-1">
+            <p className="text-xs text-[#71808A] m-0 mt-0.5">
               Compact procurement-focused explanations of time-series concepts, statistical vs ML trade-offs, accuracy metrics, and uncertainty bands.
             </p>
           </div>
@@ -216,14 +216,14 @@ export const ForecastingFundamentalsView: React.FC = () => {
           <button
             type="button"
             onClick={expandAll}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] cursor-pointer"
+            className="crm-btn-secondary"
           >
             Expand All Topics
           </button>
           <button
             type="button"
             onClick={() => setOpenIds({})}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#E5EAED] text-[#71808A] hover:text-[#17232B] cursor-pointer"
+            className="crm-btn-secondary"
           >
             Collapse All
           </button>
@@ -236,7 +236,7 @@ export const ForecastingFundamentalsView: React.FC = () => {
           return (
             <div
               key={topic.id}
-              className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs flex flex-col justify-between"
+              className="crm-card p-5 flex flex-col justify-between"
             >
               <div>
                 <button
@@ -245,11 +245,11 @@ export const ForecastingFundamentalsView: React.FC = () => {
                   className="w-full flex items-start justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="px-2 py-0.5 rounded-md bg-[#202B32] text-white font-mono text-[11px] font-bold shrink-0 mt-0.5">
+                    <span className="px-2 py-0.5 rounded-[6px] bg-[#202B32] text-[#F47721] font-mono text-[11px] font-semibold shrink-0 mt-0.5">
                       {topic.number}
                     </span>
                     <div>
-                      <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+                      <h3 className="text-sm font-semibold text-[#17232B] m-0">
                         {topic.title}
                       </h3>
                       <p className="text-xs text-[#71808A] m-0 mt-0.5">{topic.summary}</p>
@@ -266,8 +266,8 @@ export const ForecastingFundamentalsView: React.FC = () => {
                   <div className="mt-4 pt-3 border-t border-[#E5EAED] space-y-3 text-xs">
                     <p className="text-[#17232B]/90 leading-relaxed m-0">{topic.plainEnglish}</p>
 
-                    <div className="p-3 rounded-[10px] bg-[#F4F6F7] border border-[#E5EAED] space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#F47721] block">
+                    <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#2867E8] block">
                         ECCO Procurement Example
                       </span>
                       <span className="text-[#17232B] leading-relaxed block">{topic.eccoExample}</span>
@@ -296,7 +296,7 @@ export const ForecastingFundamentalsView: React.FC = () => {
                             <XAxis dataKey="lag" tick={{ fontSize: 10, fill: '#71808A' }} />
                             <YAxis domain={[0, 1]} tick={{ fontSize: 10, fill: '#71808A' }} />
                             <Tooltip />
-                            <Bar dataKey="acf" name="Autocorrelation" fill="#16A77A" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="acf" name="Autocorrelation" fill="#2867E8" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -310,7 +310,7 @@ export const ForecastingFundamentalsView: React.FC = () => {
                             <XAxis dataKey="complexity" tick={{ fontSize: 9, fill: '#71808A' }} />
                             <YAxis tick={{ fontSize: 10, fill: '#71808A' }} unit="%" />
                             <Tooltip />
-                            <Bar dataKey="trainErr" name="Training Error %" fill="#2867E8" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="trainErr" name="Training Error %" fill="#9AA5B1" radius={[4, 4, 0, 0]} />
                             <Bar dataKey="testErr" name="Holdout Error %" fill="#F47721" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
@@ -325,16 +325,16 @@ export const ForecastingFundamentalsView: React.FC = () => {
                             <XAxis dataKey="p" tick={{ fontSize: 10, fill: '#71808A' }} />
                             <YAxis domain={[360, 580]} tick={{ fontSize: 10, fill: '#71808A' }} />
                             <Tooltip />
-                            <Area type="monotone" dataKey="high95" name="Upper 95%" stroke="#F47721" strokeOpacity={0.3} fill="#F47721" fillOpacity={0.1} />
+                            <Area type="monotone" dataKey="high95" name="Upper 95%" stroke="#F47721" strokeOpacity={0.35} fill="#F47721" fillOpacity={0.1} />
                             <Line type="monotone" dataKey="low95" name="Lower 95%" stroke="#9AA5B1" strokeDasharray="3 3" dot={false} />
                             <Line type="monotone" dataKey="actual" name="Actual" stroke="#2867E8" strokeWidth={2} />
-                            <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#F47721" strokeWidth={2} />
+                            <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#F47721" strokeWidth={2.2} />
                           </ComposedChart>
                         </ResponsiveContainer>
                       </div>
                     )}
 
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#16A77A]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#16A77A]">
                       <Info className="w-3.5 h-3.5 shrink-0" />
                       <span>Takeaway: {topic.keyTakeaway}</span>
                     </div>

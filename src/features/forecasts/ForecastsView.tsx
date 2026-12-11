@@ -648,13 +648,13 @@ export const ForecastsView: React.FC = () => {
       {error && <ErrorBanner error={error} onRetry={() => void loadBackendForecast()} />}
 
       {/* Simple Selection Bar */}
-      <div className="bg-white border border-[#E5EAED] rounded-[16px] p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="crm-card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center bg-[#F4F6F7] p-1 rounded-[10px] border border-[#E5EAED]">
+          <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[8px] border border-[#E5EAED]">
             <button
               type="button"
               onClick={() => handleScopeSwitch('demand_qty')}
-              className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
                 scopeType === 'demand_qty'
                   ? 'bg-[#202B32] text-white'
                   : 'text-[#71808A] hover:text-[#17232B]'
@@ -665,7 +665,7 @@ export const ForecastsView: React.FC = () => {
             <button
               type="button"
               onClick={() => handleScopeSwitch('commodity_price')}
-              className={`px-3 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
                 scopeType === 'commodity_price'
                   ? 'bg-[#202B32] text-white'
                   : 'text-[#71808A] hover:text-[#17232B]'
@@ -683,7 +683,7 @@ export const ForecastsView: React.FC = () => {
               setPreviewResult(null);
               setEntityKey(e.target.value);
             }}
-            className="border border-[#E5EAED] rounded-[10px] px-3 py-2 text-xs font-semibold text-[#17232B] bg-white focus:outline-none focus:border-[#F47721] max-w-[290px]"
+            className="crm-input px-3 py-1.5 font-medium max-w-[290px]"
             aria-label="Select product SKU or commodity"
           >
             {entityOptions.length === 0 ? (
@@ -710,10 +710,10 @@ export const ForecastsView: React.FC = () => {
               format: 'csv',
             })}
             download
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+            className="crm-btn-secondary"
           >
             <Download className="w-3.5 h-3.5 text-[#2867E8]" />
-            CSV
+            <span>CSV</span>
           </a>
           <a
             href={mlopsForecastService.getExportUrl({
@@ -724,19 +724,19 @@ export const ForecastsView: React.FC = () => {
               format: 'xlsx',
             })}
             download
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] text-xs font-bold bg-white hover:bg-[#F4F6F7] text-[#17232B] border border-[#E5EAED]"
+            className="crm-btn-secondary"
           >
             <Download className="w-3.5 h-3.5 text-[#16A77A]" />
-            Excel
+            <span>Excel</span>
           </a>
 
           <button
             type="button"
             onClick={() => setShowAdvanced((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold border transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors cursor-pointer ${
               showAdvanced
                 ? 'bg-[#202B32] text-white border-[#202B32]'
-                : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F4F6F7]'
+                : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F8FAFB]'
             }`}
             aria-expanded={showAdvanced}
           >
@@ -744,10 +744,10 @@ export const ForecastsView: React.FC = () => {
             <span>Advanced Options</span>
             {rankingList.length > 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
                   showAdvanced
-                    ? 'bg-white/15 text-[#F47721]'
-                    : 'bg-[#FEF3EC] text-[#F47721]'
+                    ? 'bg-[#F47721] text-white'
+                    : 'bg-[#FEF3EC] text-[#D86211]'
                 }`}
               >
                 {rankingList.length} models
@@ -762,22 +762,22 @@ export const ForecastsView: React.FC = () => {
         <LoadingSpinner message="Inspecting history, testing eligible models, and selecting best forecast..." />
       ) : (
         <>
-          {/* Expandable Advanced Options Workbench (rendered directly below top bar for immediate visibility) */}
+          {/* Expandable Advanced Options Workbench */}
           {showAdvanced && (
-            <div className="bg-white border border-[#202B32]/25 rounded-[16px] p-5 shadow-sm space-y-5">
+            <div className="crm-card p-5 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5EAED]">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+                    <h3 className="text-sm font-semibold text-[#17232B] m-0">
                       Advanced Options — Auto-Validated Models & Comparison
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3EC] text-[#F47721]">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FEF3EC] text-[#D86211]">
                       {rankingList.length} Validated on Dataset
                     </span>
                   </div>
                   <p className="text-xs text-[#71808A] m-0 mt-0.5">
                     Compare how every model validated for this dataset performs, switch the active model, or overlay a second model on the chart below.{' '}
-                    <Link to="/diagnostics?tab=eda" className="text-[#F47721] font-semibold hover:underline">
+                    <Link to="/diagnostics?tab=eda" className="text-[#F47721] font-medium hover:underline">
                       Open Data & Diagnostics
                     </Link>
                     .
@@ -796,10 +796,10 @@ export const ForecastsView: React.FC = () => {
                       key={sec.id}
                       type="button"
                       onClick={() => setAdvancedSection(sec.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-[8px] text-xs font-medium cursor-pointer transition-colors ${
                         advancedSection === sec.id
                           ? 'bg-[#F47721] text-white'
-                          : 'bg-[#F4F6F7] text-[#17232B] hover:bg-[#E5EAED]'
+                          : 'bg-[#F4F6F7] border border-[#E5EAED] text-[#17232B] hover:bg-[#F8FAFB]'
                       }`}
                     >
                       {sec.label}
@@ -808,7 +808,7 @@ export const ForecastsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAdvanced(false)}
-                    className="p-1.5 rounded-lg text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] cursor-pointer"
+                    className="p-1.5 rounded-[8px] text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7] cursor-pointer"
                     aria-label="Close Advanced Options"
                   >
                     <X className="w-4 h-4" />
@@ -819,22 +819,22 @@ export const ForecastsView: React.FC = () => {
               {advancedSection === 'settings' && (
                 <div className="space-y-4 text-xs">
                   {/* Dataset Validation Context Strip */}
-                  <div className="p-3 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                  <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#71808A]">
-                      <span className="inline-flex items-center gap-1 font-extrabold text-[#17232B]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#17232B]">
                         <Layers className="w-3.5 h-3.5 text-[#F47721]" />
                         Dataset Profile:
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E5EAED] font-medium text-[#17232B]">
                         Regime: {evalData?.demand_regime.regime}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E5EAED] font-medium text-[#17232B]">
                         History: {evalData?.history_months ?? 0}M
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5EAED] font-semibold text-[#17232B]">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E5EAED] font-medium text-[#17232B]">
                         Holdout: {evalData?.holdout_eval_period}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#EBF7F2] text-[#16A77A] font-bold">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-[#EBF7F2] text-[#16A77A] font-medium">
                         Auto Champion: {bestAutoCandidate?.label || '—'} ({fmtPct(bestAutoCandidate?.metrics?.WAPE_pct)} WAPE)
                       </span>
                     </div>
@@ -848,7 +848,7 @@ export const ForecastsView: React.FC = () => {
                               rankingList.find((r) => r.model !== effectivePrimaryKey) ?? null;
                             if (runner) setCompareModel(runner.model);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EBF2FE] hover:bg-[#DCE8FD] text-[#2867E8] font-bold border border-[#2867E8]/25 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] bg-[#EBF2FE] hover:bg-[#DCE8FD] text-[#2867E8] font-medium border border-[#CDE0FC] cursor-pointer"
                         >
                           <ArrowLeftRight className="w-3.5 h-3.5" />
                           Compare vs Runner-Up
@@ -859,7 +859,7 @@ export const ForecastsView: React.FC = () => {
                           type="button"
                           disabled={isLoadingExtraModel}
                           onClick={() => void handleEvaluateRemainingModels()}
-                          className="px-3 py-1.5 rounded-lg bg-[#202B32] hover:bg-[#17232B] text-white font-bold cursor-pointer disabled:opacity-50"
+                          className="crm-btn-primary"
                         >
                           {isLoadingExtraModel
                             ? 'Validating All Models...'
@@ -872,7 +872,7 @@ export const ForecastsView: React.FC = () => {
                   {/* Interactive Grid of All Models Auto-Validated on This Dataset */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-[#17232B]">
+                      <span className="font-semibold text-[#17232B]">
                         Auto-Validated Models for This Dataset ({rankingList.length})
                       </span>
                       <span className="text-[11px] text-[#71808A]">
@@ -898,28 +898,28 @@ export const ForecastsView: React.FC = () => {
                         return (
                           <div
                             key={cand.model}
-                            className={`rounded-[12px] p-3 border transition-colors flex flex-col justify-between gap-2.5 ${
+                            className={`rounded-[10px] p-3 border transition-colors flex flex-col justify-between gap-2.5 ${
                               isPrimary
-                                ? 'bg-[#FEF3EC]/80 border-[#F47721]'
+                                ? 'bg-[#FEF3EC]/60 border-[#F47721] ring-1 ring-[#F47721]/15'
                                 : isComparing
                                 ? 'bg-[#EBF2FE]/70 border-[#2867E8]'
-                                : 'bg-white border-[#E5EAED] hover:border-[#71808A]/50'
+                                : 'bg-white border-[#E5EAED] hover:border-[#D5DDE1]'
                             }`}
                           >
                             <div className="space-y-1">
                               <div className="flex items-start justify-between gap-1.5">
-                                <div className="font-extrabold text-[#17232B] leading-snug">
+                                <div className="font-semibold text-[#17232B] leading-snug">
                                   #{idx + 1} {cand.label}
                                 </div>
-                                <span className="px-1.5 py-0.5 rounded bg-[#F4F6F7] text-[#71808A] font-mono text-[10px] shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-[5px] bg-[#F4F6F7] text-[#71808A] font-mono text-[10px] shrink-0">
                                   {cand.model_family}
                                 </span>
                               </div>
                               <div className="flex items-baseline justify-between gap-2 pt-0.5">
-                                <span className="font-mono font-extrabold text-sm text-[#16A77A]">
+                                <span className="font-mono font-semibold text-sm text-[#16A77A]">
                                   {fmtPct(cand.metrics.WAPE_pct)} WAPE
                                 </span>
-                                <span className="text-[10px] font-semibold text-[#71808A]">
+                                <span className="text-[10px] font-medium text-[#71808A]">
                                   {idx === 0
                                     ? 'Best Auto Pick'
                                     : deltaPts !== null
@@ -934,17 +934,17 @@ export const ForecastsView: React.FC = () => {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 pt-1 border-t border-[#E5EAED]/70">
+                            <div className="flex items-center gap-1.5 pt-1 border-t border-[#E5EAED]">
                               <button
                                 type="button"
                                 disabled={isPrimary || isLoadingExtraModel}
                                 onClick={() =>
                                   void handleSelectManualModel(idx === 0 ? 'auto' : cand.model)
                                 }
-                                className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                                className={`flex-1 py-1.5 px-2 rounded-[7px] text-[11px] font-medium transition-colors ${
                                   isPrimary
-                                    ? 'bg-[#F47721] text-white cursor-default'
-                                    : 'bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] cursor-pointer'
+                                    ? 'bg-[#202B32] text-white cursor-default'
+                                    : 'bg-[#F4F6F7] hover:bg-[#FEF3EC] text-[#17232B] hover:text-[#D86211] border border-[#E5EAED] cursor-pointer'
                                 }`}
                               >
                                 {isPrimary ? 'Primary Active' : 'Set Primary'}
@@ -955,12 +955,12 @@ export const ForecastsView: React.FC = () => {
                                 onClick={() =>
                                   setCompareModel((prev) => (prev === cand.model ? 'none' : cand.model))
                                 }
-                                className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                                className={`py-1.5 px-2.5 rounded-[7px] text-[11px] font-medium border transition-colors ${
                                   effectivePrimaryKey === cand.model
-                                    ? 'bg-[#F8FAFB] text-[#9AA5B1] border-[#E5EAED] cursor-not-allowed'
+                                    ? 'bg-[#F8FAFB] text-[#8C9BA5] border-[#E5EAED] cursor-not-allowed'
                                     : isComparing
                                     ? 'bg-[#2867E8] text-white border-[#2867E8] cursor-pointer'
-                                    : 'bg-white hover:bg-[#EBF2FE] text-[#2867E8] border-[#2867E8]/35 cursor-pointer'
+                                    : 'bg-white hover:bg-[#EBF2FE] text-[#2867E8] border-[#CDE0FC] cursor-pointer'
                                 }`}
                               >
                                 {isComparing ? 'Comparing' : 'Compare'}
@@ -974,11 +974,11 @@ export const ForecastsView: React.FC = () => {
 
                   {/* Live Side-by-Side Model Difference Strip */}
                   {modelDiffSummary && compareCandidate && (
-                    <div className="p-3.5 rounded-[12px] bg-[#EBF2FE]/60 border border-[#2867E8]/30 space-y-2.5">
+                    <div className="p-3.5 rounded-[10px] bg-[#EBF2FE]/60 border border-[#CDE0FC] space-y-2.5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
                           <ArrowLeftRight className="w-4 h-4 text-[#2867E8]" />
-                          <strong className="text-[#17232B]">
+                          <strong className="text-[#17232B] font-semibold">
                             Dataset Model Difference:{' '}
                             <span className="text-[#F47721]">{modelDiffSummary.primaryLabel}</span> vs{' '}
                             <span className="text-[#2867E8]">{modelDiffSummary.compareLabel}</span>
@@ -994,14 +994,14 @@ export const ForecastsView: React.FC = () => {
                               setCompareModel(prevPrimary || 'none');
                               void handleSelectManualModel(nextPrimary);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F8FAFB] text-[#17232B] font-bold border border-[#E5EAED] cursor-pointer text-[11px]"
+                            className="crm-btn-secondary"
                           >
                             Swap Primary & Compare
                           </button>
                           <button
                             type="button"
                             onClick={() => setCompareModel('none')}
-                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F8FAFB] text-[#71808A] font-bold border border-[#E5EAED] cursor-pointer text-[11px]"
+                            className="crm-btn-secondary"
                           >
                             Clear Compare
                           </button>
@@ -1009,15 +1009,15 @@ export const ForecastsView: React.FC = () => {
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
-                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
-                          <span className="text-[#71808A] block font-semibold">WAPE Error Difference</span>
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-medium">WAPE Error Difference</span>
                           <strong className="font-mono text-[#17232B] text-xs">
                             {fmtPct(modelDiffSummary.primaryMetrics.WAPE_pct)} vs{' '}
                             {fmtPct(modelDiffSummary.compareMetrics.WAPE_pct)}
                           </strong>
                           {modelDiffSummary.wapeDiff !== null && (
                             <span
-                              className={`block font-bold mt-0.5 ${
+                              className={`block font-medium mt-0.5 ${
                                 modelDiffSummary.wapeDiff >= 0 ? 'text-[#16A77A]' : 'text-[#F47721]'
                               }`}
                             >
@@ -1028,8 +1028,8 @@ export const ForecastsView: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
-                          <span className="text-[#71808A] block font-semibold">MAE Difference</span>
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-medium">MAE Difference</span>
                           <strong className="font-mono text-[#17232B] text-xs">
                             {fmtVal(modelDiffSummary.primaryMetrics.MAE)} vs{' '}
                             {fmtVal(modelDiffSummary.compareMetrics.MAE)}
@@ -1042,8 +1042,8 @@ export const ForecastsView: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
-                          <span className="text-[#71808A] block font-semibold">RMSE & MASE</span>
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-medium">RMSE & MASE</span>
                           <strong className="font-mono text-[#17232B] text-xs">
                             {fmtVal(modelDiffSummary.primaryMetrics.RMSE)} vs{' '}
                             {fmtVal(modelDiffSummary.compareMetrics.RMSE)}
@@ -1054,8 +1054,8 @@ export const ForecastsView: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-white border border-[#E5EAED]">
-                          <span className="text-[#71808A] block font-semibold">
+                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
+                          <span className="text-[#71808A] block font-medium">
                             Holdout Forecast Volume Diff
                           </span>
                           <strong className="font-mono text-[#17232B] text-xs">
@@ -1080,15 +1080,15 @@ export const ForecastsView: React.FC = () => {
 
                   {/* Quick Settings & Unvalidated Preview Controls */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-3">
+                    <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-3">
                       <div>
-                        <label className="font-bold text-[#17232B] block mb-1">
+                        <label className="font-medium text-[#17232B] block mb-1">
                           Overlay Comparison Model on Chart
                         </label>
                         <select
                           value={compareCandidate?.model || 'none'}
                           onChange={(e) => setCompareModel(e.target.value)}
-                          className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold"
+                          className="crm-input w-full px-2.5 py-2 font-medium"
                         >
                           <option value="none">No comparison overlay</option>
                           {rankingList
@@ -1104,11 +1104,11 @@ export const ForecastsView: React.FC = () => {
                       {(additionalApplicableModels.length > 0 || optionalModels.length > 0) && (
                         <div className="pt-2 border-t border-[#E5EAED] space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <label className="font-bold text-[#17232B]">
+                            <label className="font-medium text-[#17232B]">
                               Try Extra Model (Unvalidated Preview)
                             </label>
                             {isLoadingPreview && (
-                              <span className="text-[10px] font-bold text-[#F47721] animate-pulse">
+                              <span className="text-[10px] font-medium text-[#F47721] animate-pulse">
                                 Running preview...
                               </span>
                             )}
@@ -1117,7 +1117,7 @@ export const ForecastsView: React.FC = () => {
                             value={previewResult?.model || ''}
                             disabled={isLoadingPreview || isLoadingExtraModel}
                             onChange={(e) => void handleTryModel(e.target.value)}
-                            className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold disabled:opacity-60"
+                            className="crm-input w-full px-2.5 py-2 font-medium disabled:opacity-60"
                           >
                             <option value="">Select exploratory model to preview...</option>
                             {additionalApplicableModels.length > 0 && (
@@ -1143,18 +1143,18 @@ export const ForecastsView: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
-                      <label className="font-bold text-[#17232B] block">Forecast Horizon</label>
+                    <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+                      <label className="font-medium text-[#17232B] block">Forecast Horizon</label>
                       <div className="flex gap-2">
                         {[3, 6, 12].map((h) => (
                           <button
                             key={h}
                             type="button"
                             onClick={() => setHorizonMonths(h)}
-                            className={`flex-1 py-2 rounded-lg font-bold border cursor-pointer ${
+                            className={`flex-1 py-2 rounded-[8px] font-medium border cursor-pointer transition-colors ${
                               horizonMonths === h
-                                ? 'bg-[#202B32] text-white border-[#202B32]'
-                                : 'bg-white text-[#17232B] border-[#E5EAED]'
+                                ? 'bg-[#F47721] text-white border-[#F47721]'
+                                : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F4F6F7]'
                             }`}
                           >
                             {h} Months
@@ -1162,14 +1162,14 @@ export const ForecastsView: React.FC = () => {
                         ))}
                       </div>
                       <div className="pt-2">
-                        <label className="font-bold text-[#17232B] block mb-1">
+                        <label className="font-medium text-[#17232B] block mb-1">
                           Primary Validated Model
                         </label>
                         <select
                           value={manualModel}
                           disabled={isLoadingExtraModel}
                           onChange={(e) => void handleSelectManualModel(e.target.value)}
-                          className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold disabled:opacity-60"
+                          className="crm-input w-full px-2.5 py-2 font-medium disabled:opacity-60"
                         >
                           <option value="auto">
                             Automatic Best ({bestAutoCandidate?.label || 'Recommended'})
@@ -1183,12 +1183,12 @@ export const ForecastsView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
-                      <label className="font-bold text-[#17232B] block">Confidence Interval Bands</label>
+                    <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+                      <label className="font-medium text-[#17232B] block">Confidence Interval Bands</label>
                       <select
                         value={ciDisplay}
                         onChange={(e) => setCiDisplay(e.target.value as 'both' | '80' | 'none')}
-                        className="w-full border border-[#E5EAED] rounded-lg px-2.5 py-2 bg-white text-[#17232B] font-semibold"
+                        className="crm-input w-full px-2.5 py-2 font-medium"
                       >
                         <option value="80">Show 80% Confidence Interval</option>
                         <option value="both">Show Both 80% & 95% Bounds</option>
@@ -1205,7 +1205,7 @@ export const ForecastsView: React.FC = () => {
               {advancedSection === 'comparison' && (
                 <div className="space-y-5">
                   {additionalApplicableModels.length > 0 && (
-                    <div className="p-3 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <span className="text-[#71808A]">
                         <strong className="text-[#17232B]">{additionalApplicableModels.length} additional applicable model(s)</strong>{' '}
                         available ({additionalApplicableModels.map((m) => m.label).join(', ')}).
@@ -1214,27 +1214,27 @@ export const ForecastsView: React.FC = () => {
                         type="button"
                         disabled={isLoadingExtraModel}
                         onClick={() => void handleEvaluateRemainingModels()}
-                        className="px-3 py-1.5 rounded-lg bg-[#202B32] hover:bg-[#17232B] text-white font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                        className="crm-btn-primary shrink-0"
                       >
                         {isLoadingExtraModel ? 'Evaluating...' : 'Evaluate & Compare All Applicable'}
                       </button>
                     </div>
                   )}
 
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto border border-[#E5EAED] rounded-[10px]">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#F4F6F7] text-[#71808A] text-[10px] uppercase font-bold">
+                      <thead className="bg-[#F8FAFB] border-b border-[#E5EAED] text-[#71808A] text-[11px] font-medium">
                         <tr>
-                          <th className="p-2.5">Rank & Model</th>
-                          <th className="p-2.5">Family</th>
-                          <th className="p-2.5 text-right">WAPE</th>
-                          <th className="p-2.5 text-right">MAE</th>
-                          <th className="p-2.5 text-right">RMSE</th>
-                          <th className="p-2.5 text-right">sMAPE</th>
-                          <th className="p-2.5 text-right">MASE</th>
-                          <th className="p-2.5 text-right">Bias</th>
-                          <th className="p-2.5 text-right">PICP 80%</th>
-                          <th className="p-2.5 text-right">Chart Overlay</th>
+                          <th className="p-3">Rank & Model</th>
+                          <th className="p-3">Family</th>
+                          <th className="p-3 text-right">WAPE</th>
+                          <th className="p-3 text-right">MAE</th>
+                          <th className="p-3 text-right">RMSE</th>
+                          <th className="p-3 text-right">sMAPE</th>
+                          <th className="p-3 text-right">MASE</th>
+                          <th className="p-3 text-right">Bias</th>
+                          <th className="p-3 text-right">PICP 80%</th>
+                          <th className="p-3 text-right">Chart Overlay</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E5EAED]">
@@ -1245,28 +1245,28 @@ export const ForecastsView: React.FC = () => {
                             <tr
                               key={row.model}
                               onClick={() => void handleSelectManualModel(idx === 0 ? 'auto' : row.model)}
-                              className={`cursor-pointer ${
+                              className={`cursor-pointer transition-colors ${
                                 isPrimaryRow
-                                  ? 'bg-[#FEF3EC]/70'
+                                  ? 'bg-[#FEF3EC]/60'
                                   : isCompareRow
                                   ? 'bg-[#EBF2FE]/60'
                                   : 'hover:bg-[#F8FAFB]'
                               }`}
                             >
-                              <td className="p-2.5 font-bold text-[#17232B]">
+                              <td className="p-3 font-semibold text-[#17232B]">
                                 #{idx + 1} {row.label}
                               </td>
-                              <td className="p-2.5 font-mono text-[#71808A]">{row.model_family}</td>
-                              <td className="p-2.5 text-right font-mono font-bold text-[#16A77A]">{fmtPct(row.metrics.WAPE_pct)}</td>
-                              <td className="p-2.5 text-right font-mono">{fmtVal(row.metrics.MAE)}</td>
-                              <td className="p-2.5 text-right font-mono">{fmtVal(row.metrics.RMSE)}</td>
-                              <td className="p-2.5 text-right font-mono">{fmtPct(row.metrics.sMAPE_pct)}</td>
-                              <td className="p-2.5 text-right font-mono">{row.metrics.MASE ?? '—'}</td>
-                              <td className="p-2.5 text-right font-mono">
+                              <td className="p-3 font-mono text-[#71808A]">{row.model_family}</td>
+                              <td className="p-3 text-right font-mono font-semibold text-[#16A77A]">{fmtPct(row.metrics.WAPE_pct)}</td>
+                              <td className="p-3 text-right font-mono">{fmtVal(row.metrics.MAE)}</td>
+                              <td className="p-3 text-right font-mono">{fmtVal(row.metrics.RMSE)}</td>
+                              <td className="p-3 text-right font-mono">{fmtPct(row.metrics.sMAPE_pct)}</td>
+                              <td className="p-3 text-right font-mono">{row.metrics.MASE ?? '—'}</td>
+                              <td className="p-3 text-right font-mono">
                                 {row.metrics.bias_pct !== null ? `${row.metrics.bias_pct}%` : '—'}
                               </td>
-                              <td className="p-2.5 text-right font-mono text-[#2867E8]">{fmtPct(row.metrics.PICP_80_pct)}</td>
-                              <td className="p-2.5 text-right">
+                              <td className="p-3 text-right font-mono text-[#2867E8]">{fmtPct(row.metrics.PICP_80_pct)}</td>
+                              <td className="p-3 text-right">
                                 <button
                                   type="button"
                                   disabled={effectivePrimaryKey === row.model}
@@ -1274,12 +1274,12 @@ export const ForecastsView: React.FC = () => {
                                     e.stopPropagation();
                                     setCompareModel((prev) => (prev === row.model ? 'none' : row.model));
                                   }}
-                                  className={`px-2 py-1 rounded text-[11px] font-bold border ${
+                                  className={`px-2.5 py-1 rounded-[7px] text-[11px] font-medium border ${
                                     effectivePrimaryKey === row.model
-                                      ? 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/30 cursor-default'
+                                      ? 'bg-[#202B32] text-white border-[#202B32] cursor-default'
                                       : isCompareRow
                                       ? 'bg-[#2867E8] text-white border-[#2867E8] cursor-pointer'
-                                      : 'bg-white text-[#2867E8] border-[#2867E8]/35 hover:bg-[#EBF2FE] cursor-pointer'
+                                      : 'bg-white text-[#2867E8] border-[#CDE0FC] hover:bg-[#EBF2FE] cursor-pointer'
                                   }`}
                                 >
                                   {effectivePrimaryKey === row.model
@@ -1300,8 +1300,8 @@ export const ForecastsView: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                       {optionalModels.map((opt) => (
                         <div key={opt.model_key} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
-                          <div className="font-bold text-[#17232B]">{opt.label}</div>
-                          <div className="text-[10px] font-bold text-[#71808A]">{opt.status_label}</div>
+                          <div className="font-semibold text-[#17232B]">{opt.label}</div>
+                          <div className="text-[10px] font-medium text-[#71808A]">{opt.status_label}</div>
                           <p className="text-[11px] text-[#71808A] m-0">{opt.reason}</p>
                         </div>
                       ))}
@@ -1312,10 +1312,13 @@ export const ForecastsView: React.FC = () => {
                     <div className="h-[220px]">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={horizonCompareData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
                           <XAxis dataKey="horizon_step" tickFormatter={(v) => `M+${v}`} tick={{ fontSize: 11, fill: '#71808A' }} />
                           <YAxis tick={{ fontSize: 11, fill: '#71808A' }} tickFormatter={(v) => `${v}%`} />
-                          <Tooltip formatter={(val: unknown, name: unknown) => [`${Number(val).toFixed(2)}%`, String(name)]} />
+                          <Tooltip
+                            formatter={(val: unknown, name: unknown) => [`${Number(val).toFixed(2)}%`, String(name)]}
+                            contentStyle={{ borderRadius: '10px', border: '1px solid #E5EAED', fontSize: '12px' }}
+                          />
                           <Legend wrapperStyle={{ fontSize: '12px' }} />
                           <Bar
                             dataKey="pct_error"
@@ -1354,7 +1357,7 @@ export const ForecastsView: React.FC = () => {
           )}
 
           {previewResult && (
-            <div className="p-3.5 rounded-[14px] bg-[#FEF3EC] border border-[#F47721]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="p-3.5 rounded-[12px] bg-[#FEF3EC] border border-[#FCDDC8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0 mt-0.5" />
                 <div>
@@ -1373,7 +1376,7 @@ export const ForecastsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewResult(null)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] text-[#17232B] font-bold cursor-pointer hover:bg-[#F8FAFB]"
+                  className="crm-btn-secondary"
                 >
                   Return to Validated Champion
                 </button>
@@ -1382,7 +1385,7 @@ export const ForecastsView: React.FC = () => {
                     type="button"
                     disabled={isLoadingExtraModel}
                     onClick={() => void handleValidateSingleModel(previewResult.model)}
-                    className="px-3 py-1.5 rounded-lg bg-[#202B32] text-white font-bold cursor-pointer hover:bg-[#17232B] disabled:opacity-50"
+                    className="crm-btn-primary"
                   >
                     {isLoadingExtraModel ? 'Validating...' : 'Validate & Add to Comparison'}
                   </button>
@@ -1391,32 +1394,32 @@ export const ForecastsView: React.FC = () => {
             </div>
           )}
 
-          {/* 4 Simple Forecast Result Cards */}
+          {/* 4 Clean Forecast Summary KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">
                 Selected Product / Series
               </span>
-              <strong className="text-base font-extrabold text-[#17232B] block mt-1 truncate">
+              <strong className="text-[18px] font-semibold text-[#17232B] block mt-1 truncate">
                 {selectedEntityLabel}
               </strong>
-              <span className="text-xs text-[#71808A]">
+              <span className="text-[11px] text-[#71808A] block mt-1">
                 {evalData?.history_months ?? 81}M history ({evalData?.history_period})
               </span>
             </div>
 
-            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">
                 {previewResult
                   ? 'Exploratory Preview Model'
                   : manualModel === 'auto'
                   ? 'Auto-Selected Model'
                   : 'Active Model (Override)'}
               </span>
-              <strong className="text-base font-extrabold text-[#F47721] block mt-1 truncate">
+              <strong className="text-[18px] font-semibold text-[#F47721] block mt-1 truncate">
                 {displayedLabel}
               </strong>
-              <span className="text-xs text-[#71808A] inline-flex items-center gap-1">
+              <span className="text-[11px] text-[#71808A] inline-flex items-center gap-1 mt-1">
                 <Sparkles className="w-3 h-3 text-[#F47721]" />
                 {previewResult
                   ? 'Unvalidated exploratory preview'
@@ -1426,46 +1429,46 @@ export const ForecastsView: React.FC = () => {
               </span>
             </div>
 
-            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">
                 Forecast Period ({horizonMonths}M)
               </span>
-              <strong className="text-xl font-extrabold text-[#17232B] block mt-1">
+              <strong className="text-[20px] font-semibold text-[#17232B] tabular-nums block mt-1">
                 {totalPredicted !== null
                   ? scopeType === 'commodity_price'
                     ? `${fmtVal(totalPredicted / Math.max(1, horizonMonths), 2)} avg index`
                     : `${fmtVal(totalPredicted, 0)} units`
                   : '—'}
               </strong>
-              <span className="text-xs text-[#71808A]">
+              <span className="text-[11px] text-[#71808A] block mt-1">
                 {totalActual !== null
                   ? `Holdout Actual: ${fmtVal(totalActual, 0)}`
                   : evalData?.holdout_eval_period}
               </span>
             </div>
 
-            <div className="bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block">
+            <div className="crm-card p-4">
+              <span className="text-xs font-medium text-[#71808A] block">
                 Forecast Accuracy
               </span>
-              <strong className={`text-xl font-extrabold block mt-1 ${displayedRel.cls}`}>
+              <strong className={`text-[20px] font-semibold tabular-nums block mt-1 ${displayedRel.cls}`}>
                 {displayedWape !== null && displayedWape !== undefined
                   ? `${Math.max(0, 100 - displayedWape).toFixed(1)}% Accuracy`
                   : previewResult
                   ? 'Preview Ready'
                   : 'Evaluated'}
               </strong>
-              <span className="text-xs text-[#71808A]">
+              <span className="text-[11px] text-[#71808A] block mt-1">
                 {displayedRel.label} • WAPE error {fmtPct(displayedWape)}
               </span>
             </div>
           </div>
 
           {/* Primary Forecast Visualization */}
-          <div className="bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-xs">
+          <div className="crm-card p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E5EAED] mb-4">
               <div>
-                <h3 className="text-base font-extrabold text-[#17232B] m-0">
+                <h3 className="text-[15px] font-semibold text-[#17232B] m-0">
                   Actual vs Predicted Demand {ciDisplay !== 'none' ? '& Confidence Band' : ''}
                 </h3>
                 <p className="text-xs text-[#71808A] m-0 mt-0.5">
@@ -1475,12 +1478,12 @@ export const ForecastsView: React.FC = () => {
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap shrink-0">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EBF7F2] text-[#16A77A]">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#EBF7F2] text-[#16A77A]">
                   <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" />
                   {displayedLabel}
                 </span>
                 {compareCandidate && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EBF2FE] text-[#2867E8]">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#EBF2FE] text-[#2867E8]">
                     vs {compareCandidate.label}
                   </span>
                 )}
@@ -1495,13 +1498,18 @@ export const ForecastsView: React.FC = () => {
                   <YAxis tick={{ fontSize: 11, fill: '#71808A' }} tickFormatter={(v) => fmtVal(v, 0)} />
                   <Tooltip
                     formatter={(val: unknown, name: unknown) => [fmtVal(Number(val), 1), String(name)]}
-                    contentStyle={{ borderRadius: '12px', border: '1px solid #E5EAED', fontSize: '12px' }}
+                    contentStyle={{
+                      borderRadius: '10px',
+                      border: '1px solid #E5EAED',
+                      fontSize: '12px',
+                      boxShadow: '0 10px 25px -5px rgba(23,35,43,0.12)',
+                    }}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
                   {originLineMonth && (
                     <ReferenceLine
                       x={originLineMonth}
-                      stroke="#71808A"
+                      stroke="#9AA5B1"
                       strokeDasharray="4 4"
                       label={{ value: 'Forecast Start', position: 'top', fill: '#17232B', fontSize: 10 }}
                     />
@@ -1514,23 +1522,23 @@ export const ForecastsView: React.FC = () => {
                       stroke="#9AA5B1"
                       strokeOpacity={0.35}
                       fill="#F47721"
-                      fillOpacity={0.05}
+                      fillOpacity={0.07}
                     />
                   )}
                   {ciDisplay !== 'none' && (
                     <>
                       <Line type="monotone" dataKey="u80" name="80% Upper Bound" stroke="#F47721" strokeWidth={1} strokeDasharray="3 3" dot={false} />
-                      <Line type="monotone" dataKey="l80" name="80% Lower Bound" stroke="#F47721" strokeWidth={1} strokeDasharray="3 3" dot={false} />
+                      <Line type="monotone" dataKey="l80" name="80% Lower Bound" stroke="#9AA5B1" strokeWidth={1} strokeDasharray="3 3" dot={false} />
                     </>
                   )}
-                  <Line type="monotone" dataKey="actual" name="Actual Demand" stroke="#17232B" strokeWidth={2.5} dot={{ r: 2.5 }} />
-                  <Line type="monotone" dataKey="predicted" name={`Predicted (${displayedLabel})`} stroke="#F47721" strokeWidth={2.5} strokeDasharray="5 5" dot={{ r: 3.5 }} />
+                  <Line type="monotone" dataKey="actual" name="Actual Demand" stroke="#2867E8" strokeWidth={2.2} dot={{ r: 2.5 }} />
+                  <Line type="monotone" dataKey="predicted" name={`Predicted (${displayedLabel})`} stroke="#F47721" strokeWidth={2.5} strokeDasharray="5 4" dot={{ r: 3.5 }} />
                   {compareCandidate && (
                     <Line
                       type="monotone"
                       dataKey="comparePredicted"
                       name={`Compare (${compareCandidate.label})`}
-                      stroke="#2867E8"
+                      stroke="#16A77A"
                       strokeWidth={2.2}
                       strokeDasharray="2 3"
                       dot={{ r: 3 }}
@@ -1544,37 +1552,37 @@ export const ForecastsView: React.FC = () => {
 
           {/* Observations + Clean Monthly Forecast Schedule */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-5 bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs space-y-3">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-2.5 border-b border-[#E5EAED] flex items-center gap-2">
+            <div className="lg:col-span-5 crm-card p-5 space-y-3">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-2.5 border-b border-[#E5EAED] flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#2867E8]" />
                 Important Observations
               </h4>
-              <ul className="space-y-2 text-xs text-[#17232B] m-0 pl-4 list-disc">
+              <ul className="space-y-2 text-xs text-[#17232B]/90 m-0 pl-4 list-disc">
                 {observations.map((obs, idx) => (
-                  <li key={idx} className="leading-relaxed text-[#71808A]">
-                    <span className="text-[#17232B]">{obs}</span>
+                  <li key={idx} className="leading-relaxed">
+                    <span>{obs}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="lg:col-span-7 bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-xs overflow-x-auto">
-              <h4 className="text-sm font-extrabold text-[#17232B] m-0 pb-2.5 border-b border-[#E5EAED] mb-3">
+            <div className="lg:col-span-7 crm-card p-5 overflow-x-auto">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0 pb-2.5 border-b border-[#E5EAED] mb-3">
                 Monthly Forecast Summary ({forecastTableRows.length} Months)
               </h4>
               <table className="w-full text-xs text-left">
-                <thead className="bg-[#F8FAFB] text-[#71808A] text-[10px] uppercase font-bold">
+                <thead className="bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium border-b border-[#E5EAED]">
                   <tr>
-                    <th className="p-2">Month</th>
-                    <th className="p-2 text-right">Actual</th>
-                    <th className="p-2 text-right">Predicted</th>
+                    <th className="p-2.5">Month</th>
+                    <th className="p-2.5 text-right">Actual</th>
+                    <th className="p-2.5 text-right">Predicted</th>
                     {compareCandidate && (
                       <>
-                        <th className="p-2 text-right text-[#2867E8]">Compare</th>
-                        <th className="p-2 text-right">Diff</th>
+                        <th className="p-2.5 text-right text-[#2867E8]">Compare</th>
+                        <th className="p-2.5 text-right">Diff</th>
                       </>
                     )}
-                    <th className="p-2 text-right">Expected Range (80% CI)</th>
+                    <th className="p-2.5 text-right">Expected Range (80% CI)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5EAED]">
@@ -1585,26 +1593,26 @@ export const ForecastsView: React.FC = () => {
                         : null;
                     return (
                       <tr key={row.month} className="hover:bg-[#F8FAFB]">
-                        <td className="p-2 font-mono font-bold text-[#17232B]">{row.month}</td>
-                        <td className="p-2 text-right font-mono text-[#71808A]">
+                        <td className="p-2.5 font-mono font-medium text-[#17232B]">{row.month}</td>
+                        <td className="p-2.5 text-right font-mono text-[#71808A]">
                           {row.actual !== undefined ? fmtVal(row.actual, 1) : '—'}
                         </td>
-                        <td className="p-2 text-right font-mono font-bold text-[#F47721]">
+                        <td className="p-2.5 text-right font-mono font-semibold text-[#F47721]">
                           {fmtVal(row.predicted, 1)}
                         </td>
                         {compareCandidate && (
                           <>
-                            <td className="p-2 text-right font-mono font-bold text-[#2867E8]">
+                            <td className="p-2.5 text-right font-mono font-semibold text-[#2867E8]">
                               {row.comparePredicted !== undefined ? fmtVal(row.comparePredicted, 1) : '—'}
                             </td>
-                            <td className="p-2 text-right font-mono text-[#71808A]">
+                            <td className="p-2.5 text-right font-mono text-[#71808A]">
                               {diffVal !== null
                                 ? `${diffVal >= 0 ? '+' : '-'}${fmtVal(Math.abs(diffVal), 1)}`
                                 : '—'}
                             </td>
                           </>
                         )}
-                        <td className="p-2 text-right font-mono text-[#71808A]">
+                        <td className="p-2.5 text-right font-mono text-[#71808A]">
                           {row.lower_80 !== undefined && row.upper_80 !== undefined
                             ? `${fmtVal(row.lower_80, 0)} .. ${fmtVal(row.upper_80, 0)}`
                             : '—'}

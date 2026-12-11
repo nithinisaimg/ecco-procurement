@@ -113,14 +113,14 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
   return (
     <div className="space-y-5">
       {/* Chart Controls & Multi-Commodity Comparison */}
-      <div className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-4">
+      <div className="crm-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-extrabold text-[#17232B] flex items-center gap-2">
+            <h3 className="text-[14px] font-semibold text-[#17232B] flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[#F47721]" />
               External Commodity Market Trends & Cross-Benchmark Comparison
             </h3>
-            <p className="text-xs text-[#71808A] mt-0.5">
+            <p className="text-[12px] text-[#71808A] mt-0.5">
               Compare up to 6 external commodities using Base-100 rebased index (% change from window start) or exact reported units.
             </p>
           </div>
@@ -128,7 +128,7 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
             <select
               value={frequency}
               onChange={(e) => setFrequency(e.target.value)}
-              className="px-3 py-1.5 rounded-[9px] border border-[#E5EAED] bg-[#F8FAFB] text-xs font-bold text-[#17232B]"
+              className="crm-input px-3 py-1.5 text-[12px] font-medium"
             >
               <option value="monthly">Monthly Series</option>
               <option value="daily">Daily Series (ANRPC)</option>
@@ -137,25 +137,25 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
             <select
               value={dateRangePreset}
               onChange={(e) => setDateRangePreset(e.target.value as any)}
-              className="px-3 py-1.5 rounded-[9px] border border-[#E5EAED] bg-[#F8FAFB] text-xs font-bold text-[#17232B]"
+              className="crm-input px-3 py-1.5 text-[12px] font-medium"
             >
               <option value="all">Full Window (2020–2026)</option>
               <option value="24m">Recent 24 Months</option>
               <option value="12m">Last 12 Months</option>
             </select>
-            <div className="inline-flex rounded-[9px] border border-[#E5EAED] p-0.5 bg-[#F4F6F7]">
+            <div className="inline-flex rounded-[8px] border border-[#E5EAED] p-0.5 bg-[#F4F6F7]">
               <button
                 onClick={() => setScaleMode('rebased')}
-                className={`px-2.5 py-1 rounded-[7px] text-xs font-bold cursor-pointer ${
-                  scaleMode === 'rebased' ? 'bg-white text-[#17232B] shadow-2xs' : 'text-[#71808A]'
+                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium cursor-pointer transition-all ${
+                  scaleMode === 'rebased' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 Index (Base=100)
               </button>
               <button
                 onClick={() => setScaleMode('actual')}
-                className={`px-2.5 py-1 rounded-[7px] text-xs font-bold cursor-pointer ${
-                  scaleMode === 'actual' ? 'bg-white text-[#17232B] shadow-2xs' : 'text-[#71808A]'
+                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium cursor-pointer transition-all ${
+                  scaleMode === 'actual' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
                 }`}
               >
                 Actual Units
@@ -165,7 +165,7 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
               href={exportUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-xs font-bold bg-[#202B32] text-white hover:bg-[#17232B]"
+              className="crm-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium"
             >
               <Download className="w-3.5 h-3.5" />
               Export CSV
@@ -183,10 +183,10 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
                 <button
                   key={s.commodity_key}
                   onClick={() => toggleSeries(s.commodity_key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
                     active
                       ? 'bg-[#202B32] text-white border-[#202B32]'
-                      : 'bg-white text-[#71808A] border-[#E5EAED] hover:border-[#F47721]'
+                      : 'bg-white text-[#71808A] border-[#E5EAED] hover:border-[#D5DDE1] hover:text-[#17232B]'
                   }`}
                 >
                   {active && (
@@ -214,14 +214,15 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
           <div className="h-80 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={priceData.timeline}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#71808A' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#71808A' }} domain={['auto', 'auto']} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#8C9BA5' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#8C9BA5' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: '10px',
                     border: '1px solid #E5EAED',
                     fontSize: '12px',
+                    boxShadow: '0 10px 25px -5px rgba(23,35,43,0.08)',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
@@ -240,7 +241,7 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
                         : `${sm.commodity_name} (${sm.unit})`
                     }
                     stroke={LINE_COLORS[idx % LINE_COLORS.length]}
-                    strokeWidth={2.2}
+                    strokeWidth={2}
                     dot={false}
                     connectNulls
                   />
@@ -252,19 +253,19 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
       </div>
 
       {/* Benchmark KPI & Volatility Summary Table */}
-      <div className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-3">
-        <h4 className="text-xs font-extrabold text-[#17232B] flex items-center gap-1.5 uppercase tracking-wider">
-          <BarChart3 className="w-4 h-4 text-[#2867E8]" />
+      <div className="crm-card p-5 space-y-3">
+        <h4 className="text-[13px] font-semibold text-[#17232B] flex items-center gap-1.5">
+          <BarChart3 className="w-4 h-4 text-[#F47721]" />
           Retrieved Commodity Market Benchmarks & Volatility Audit
         </h4>
         {summaries.length === 0 ? (
-          <p className="text-xs text-[#71808A]">
+          <p className="text-[12px] text-[#71808A]">
             No commodity benchmarks synced yet. Use the Agent Runner tab to fetch live feeds.
           </p>
         ) : (
-          <div className="overflow-x-auto border border-[#E5EAED] rounded-[12px]">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-bold text-[#71808A] uppercase">
+          <div className="overflow-x-auto border border-[#E5EAED] rounded-[10px]">
+            <table className="w-full text-[12px] text-left">
+              <thead className="bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-medium text-[#71808A]">
                 <tr>
                   <th className="px-3.5 py-2.5">Commodity Benchmark</th>
                   <th className="px-3.5 py-2.5">Source / Freq</th>
@@ -280,21 +281,21 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
               </thead>
               <tbody className="divide-y divide-[#E5EAED]">
                 {summaries.map((s) => (
-                  <tr key={`${s.commodity_key}-${s.frequency}`} className="hover:bg-[#F8FAFB]">
+                  <tr key={`${s.commodity_key}-${s.frequency}`} className="hover:bg-[#F8FAFB] transition-colors">
                     <td className="px-3.5 py-2.5">
-                      <p className="font-bold text-[#17232B]">{s.commodity_name}</p>
+                      <p className="font-medium text-[#17232B]">{s.commodity_name}</p>
                       <p className="text-[10px] font-mono text-[#71808A]">{s.series_code}</p>
                     </td>
                     <td className="px-3.5 py-2.5 font-mono text-[#71808A]">
                       {s.source_key} • {s.frequency}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono font-bold text-[#17232B]">
+                    <td className="px-3.5 py-2.5 text-right font-mono font-semibold text-[#17232B] tabular-nums">
                       {s.latest_value.toLocaleString(undefined, { maximumFractionDigits: 3 })}{' '}
                       <span className="text-[10px] font-normal text-[#71808A]">{s.unit}</span>
                     </td>
-                    <td className="px-3.5 py-2.5 font-mono text-[#71808A]">{s.latest_date}</td>
+                    <td className="px-3.5 py-2.5 font-mono text-[#71808A] tabular-nums">{s.latest_date}</td>
                     <td
-                      className={`px-3.5 py-2.5 text-right font-mono font-bold ${
+                      className={`px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums ${
                         s.mom_change_pct === null
                           ? 'text-[#71808A]'
                           : s.mom_change_pct >= 0
@@ -305,7 +306,7 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
                       {s.mom_change_pct !== null ? `${s.mom_change_pct > 0 ? '+' : ''}${s.mom_change_pct}%` : '—'}
                     </td>
                     <td
-                      className={`px-3.5 py-2.5 text-right font-mono font-bold ${
+                      className={`px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums ${
                         s.yoy_change_pct === null
                           ? 'text-[#71808A]'
                           : s.yoy_change_pct >= 0
@@ -315,20 +316,20 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
                     >
                       {s.yoy_change_pct !== null ? `${s.yoy_change_pct > 0 ? '+' : ''}${s.yoy_change_pct}%` : '—'}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono font-semibold text-[#17232B]">
+                    <td className="px-3.5 py-2.5 text-right font-mono font-medium text-[#17232B] tabular-nums">
                       {s.volatility_cv_pct}%
                     </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono text-[#71808A]">
+                    <td className="px-3.5 py-2.5 text-right font-mono text-[#71808A] tabular-nums">
                       {s.period_min.toLocaleString(undefined, { maximumFractionDigits: 2 })} –{' '}
                       {s.period_max.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono">{s.observations_count}</td>
+                    <td className="px-3.5 py-2.5 text-right font-mono tabular-nums">{s.observations_count}</td>
                     <td className="px-3.5 py-2.5">
                       <a
                         href={s.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[#2867E8] hover:underline font-semibold"
+                        className="inline-flex items-center gap-1 text-[#2867E8] hover:underline font-medium"
                       >
                         Source
                         <ExternalLink className="w-3 h-3" />

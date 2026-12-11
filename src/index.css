@@ -1,6 +1,23 @@
 @import "tailwindcss";
 
 @theme {
+  /* Figma CRM Structural Tokens with ECCO Brand Palette */
+  --color-crm-bg: #F4F6F7;
+  --color-crm-canvas: #F4F6F7;
+  --color-crm-sidebar: #202B32;
+  --color-crm-sidebar-hover: #2A3740;
+  --color-crm-surface: #FFFFFF;
+  --color-crm-surface-subtle: #F8FAFB;
+  --color-crm-border: #E5EAED;
+  --color-crm-border-strong: #D5DDE1;
+  --color-crm-ink: #17232B;
+  --color-crm-ink-secondary: #202B32;
+  --color-crm-muted: #71808A;
+  --color-crm-subtle: #8C9BA5;
+  --color-crm-accent: #F47721;
+  --color-crm-chart-muted: #DDE4E8;
+
+  /* Brand & semantic tokens restored to ECCO palette */
   --color-brand-sidebar: #202B32;
   --color-brand-sidebar-active: #2A3740;
   --color-brand-bg: #F4F6F7;
@@ -12,7 +29,7 @@
   --color-brand-blue: #2867E8;
   --color-brand-green: #16A77A;
 
-  /* Backward compatible aliases */
+  /* Backward-compatible aliases */
   --color-shakr-bg: #F4F6F7;
   --color-shakr-card: #FFFFFF;
   --color-shakr-surface2: #EDF1F3;
@@ -27,35 +44,30 @@
   --color-shakr-yellow: #D9822B;
   --color-shakr-red: #D13939;
   --color-shakr-blue: #2867E8;
-
-  --color-ecco-orange: #F47721;
-  --color-ecco-deep: #D86211;
-  --color-ecco-light: #FFF5EE;
-  --color-ecco-border: #E5EAED;
-  --color-dark-primary: #17232B;
-  --color-dark-secondary: #71808A;
-  --color-dark-muted: #8F9CA4;
-  --color-border-light: #E5EAED;
-  --color-bg-page: #F4F6F7;
-  --color-bg-secondary: #EDF1F3;
-  --color-bg-card: #FFFFFF;
 }
 
 @layer base {
   :root {
     --bg: #F4F6F7;
+    --bg-subtle: #F4F6F7;
+    --sidebar: #202B32;
     --surface: #FFFFFF;
     --surface2: #EDF1F3;
     --ink: #17232B;
     --muted: #71808A;
+    --subtle: #8C9BA5;
     --line: #E5EAED;
-    --orange: #F47721;
+    --line-strong: #D5DDE1;
+    --accent: #F47721;
     --blue: #2867E8;
     --green: #16A77A;
-    --nav: #202B32;
-    --nav-active: #2A3740;
-    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-    --radius: 12px;
+    --amber: #D9822B;
+    --violet: #7C3AED;
+    --rose: #D13939;
+    --shadow-card: 0 1px 3px 0 rgba(23, 35, 43, 0.05), 0 1px 2px 0 rgba(23, 35, 43, 0.03);
+    --shadow-popover: 0 10px 25px -5px rgba(23, 35, 43, 0.12), 0 4px 10px -4px rgba(23, 35, 43, 0.06);
+    --radius-card: 12px;
+    --radius-control: 8px;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
@@ -63,11 +75,89 @@
     font-family: var(--font-sans);
     background-color: #F4F6F7;
     color: #17232B;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
   }
 }
 
-/* Crisp enterprise scrollbars */
+@layer components {
+  .crm-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5EAED;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px 0 rgba(23, 35, 43, 0.04);
+  }
+
+  .crm-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.875rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: #F47721;
+    color: #FFFFFF;
+    border: 1px solid #F47721;
+    transition: background-color 150ms ease, border-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .crm-btn-primary:hover:not(:disabled) {
+    background-color: #D86211;
+    border-color: #D86211;
+  }
+
+  .crm-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .crm-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: #FFFFFF;
+    color: #17232B;
+    border: 1px solid #E5EAED;
+    transition: background-color 150ms ease, border-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .crm-btn-secondary:hover:not(:disabled) {
+    background-color: #F8FAFB;
+    border-color: #D5DDE1;
+  }
+
+  .crm-btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .crm-input {
+    border: 1px solid #E5EAED;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #17232B;
+    font-size: 0.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .crm-input:focus {
+    outline: none;
+    border-color: #F47721;
+    box-shadow: 0 0 0 2px rgba(244, 119, 33, 0.14);
+  }
+}
+
+/* Crisp minimal scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

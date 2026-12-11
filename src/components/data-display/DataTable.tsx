@@ -1,5 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import {
+  Search,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  X,
+} from 'lucide-react';
 import { LoadingSpinner } from '../feedback/LoadingSpinner';
 import { EmptyState } from '../feedback/EmptyState';
 import { ErrorBanner } from '../feedback/ErrorBanner';
@@ -20,6 +28,7 @@ interface DataTableProps<T> {
   isLoading?: boolean;
   error?: ApiError | string | null;
   onRetry?: () => void;
+  title?: string;
   searchPlaceholder?: string;
   searchKey?: keyof T | ((item: T) => string);
   emptyTitle?: string;
@@ -34,6 +43,7 @@ export function DataTable<T extends Record<string, unknown>>({
   isLoading = false,
   error = null,
   onRetry,
+  title,
   searchPlaceholder = 'Search records...',
   searchKey,
   emptyTitle = 'No records found',
@@ -46,7 +56,6 @@ export function DataTable<T extends Record<string, unknown>>({
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Filter
   const filteredData = useMemo(() => {
     if (!data) return [];
     if (!searchTerm.trim()) return data;
@@ -65,7 +74,6 @@ export function DataTable<T extends Record<string, unknown>>({
     });
   }, [data, searchTerm, searchKey]);
 
-  // Sort
   const sortedData = useMemo(() => {
     if (!sortKey) return filteredData;
 
@@ -89,7 +97,6 @@ export function DataTable<T extends Record<string, unknown>>({
     });
   }, [filteredData, sortKey, sortDirection]);
 
-  // Paginate
   const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -111,24 +118,27 @@ export function DataTable<T extends Record<string, unknown>>({
 
   if (error) {
     return (
-      <div className="rounded-xl bg-white border border-[#E5EAED] p-6 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+      <div className="rounded-[12px] bg-white border border-[#E5EAED] p-5 shadow-[0_1px_2px_rgba(23,35,43,0.03)]">
         <ErrorBanner error={error} onRetry={onRetry} />
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl bg-white border border-[#E5EAED] shadow-[0_1px_3px_rgba(0,0,0,0.05)] overflow-hidden">
-      {/* Table Header Controls */}
-      <div className="p-4 border-b border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setCurrentPage(1);
-          }}
-          className="flex items-center gap-2 flex-1 max-w-md"
-        >
-          <div className="relative flex-1">
+    <div className="rounded-[12px] bg-white border border-[#E5EAED] shadow-[0_1px_2px_rgba(23,35,43,0.03)] overflow-hidden">
+      {/* CRM Table Toolbar */}
+      <div className="px-4 py-3.5 border-b border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
+        <div className="flex items-center gap-3">
+          {title && (
+            <h3 className="text-sm font-semibold text-[#17232B] m-0">{title}</h3>
+          )}
+          <span className="text-[11px] font-medium text-[#71808A] bg-[#F8FAFB] border border-[#E5EAED] px-2 py-0.5 rounded-full">
+            {sortedData.length.toLocaleString()} {sortedData.length === 1 ? 'record' : 'records'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap justify-end flex-1 sm:flex-initial">
+          <div className="relative w-full sm:w-64">
             <input
               type="text"
               value={searchTerm}
@@ -137,10 +147,10 @@ export function DataTable<T extends Record<string, unknown>>({
                 setCurrentPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="w-full bg-[#F4F6F7] border border-[#E5EAED] rounded-lg pl-8 pr-7 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] focus:bg-white transition-all"
+              className="w-full bg-white border border-[#E5EAED] rounded-[8px] pl-8 pr-12 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] transition-colors"
             />
             <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            {searchTerm && (
+            {searchTerm ? (
               <button
                 type="button"
                 onClick={() => {
@@ -148,40 +158,40 @@ export function DataTable<T extends Record<string, unknown>>({
                   setCurrentPage(1);
                 }}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
-                title="Clear search text"
+                title="Clear search"
               >
                 <X className="w-3 h-3" />
               </button>
+            ) : (
+              <span className="pointer-events-none hidden sm:inline-flex items-center gap-0.5 absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#8C9BA5] bg-[#F4F6F7] border border-[#E5EAED] px-1 rounded">
+                ⌘F
+              </span>
             )}
           </div>
 
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#202B32] hover:bg-[#2C3842] rounded-lg transition-colors cursor-pointer shrink-0 shadow-xs"
-            title="Execute search"
-          >
-            <Search className="w-3 h-3" />
-            <span>Search</span>
-          </button>
-
-          {searchTerm.trim() && (
-            <span className="text-[11px] text-[#71808A] whitespace-nowrap hidden md:inline">
-              {filteredData.length} {filteredData.length === 1 ? 'match' : 'matches'}
-            </span>
+          {sortKey && (
+            <button
+              type="button"
+              onClick={() => setSortKey(null)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-[#E5EAED] bg-[#F8FAFB] hover:bg-[#F4F6F7] text-[11px] font-medium text-[#17232B] cursor-pointer"
+            >
+              <span>Reset Sort</span>
+              <X className="w-3 h-3 text-[#71808A]" />
+            </button>
           )}
-        </form>
 
-        {headerAction && <div className="flex items-center gap-2">{headerAction}</div>}
+          {headerAction && <div className="flex items-center gap-2">{headerAction}</div>}
+        </div>
       </div>
 
       {/* Table Body */}
-      <div className="overflow-x-auto min-h-[300px] relative">
+      <div className="overflow-x-auto min-h-[260px] relative">
         {isLoading ? (
-          <div className="py-20 flex justify-center items-center">
+          <div className="py-16 flex justify-center items-center">
             <LoadingSpinner message="Querying dataset records..." />
           </div>
         ) : paginatedData.length === 0 ? (
-          <div className="py-12">
+          <div className="py-10">
             <EmptyState
               title={emptyTitle}
               description={emptyDescription}
@@ -192,12 +202,12 @@ export function DataTable<T extends Record<string, unknown>>({
         ) : (
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
+              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium">
                 {columns.map((col) => (
                   <th
                     key={col.key}
                     style={{ width: col.width }}
-                    className={`p-3.5 ${
+                    className={`px-4 py-2.5 whitespace-nowrap ${
                       col.align === 'right'
                         ? 'text-right'
                         : col.align === 'center'
@@ -212,12 +222,16 @@ export function DataTable<T extends Record<string, unknown>>({
                       }`}
                     >
                       <span>{col.header}</span>
-                      {col.sortable && sortKey === col.key && (
-                        <span className="text-[#F47721]">
-                          {sortDirection === 'asc' ? (
-                            <ChevronUp className="w-3.5 h-3.5" />
+                      {col.sortable && (
+                        <span className={sortKey === col.key ? 'text-[#F47721]' : 'text-[#8C9BA5]'}>
+                          {sortKey === col.key ? (
+                            sortDirection === 'asc' ? (
+                              <ChevronUp className="w-3 h-3" />
+                            ) : (
+                              <ChevronDown className="w-3 h-3" />
+                            )
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <ArrowUpDown className="w-3 h-3 opacity-60" />
                           )}
                         </span>
                       )}
@@ -236,7 +250,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`p-3.5 text-xs ${
+                      className={`px-4 py-3 text-xs ${
                         col.align === 'right'
                           ? 'text-right'
                           : col.align === 'center'
@@ -258,18 +272,18 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {/* Pagination Footer */}
       {!isLoading && sortedData.length > 0 && (
-        <div className="p-3.5 border-t border-[#E5EAED] bg-white flex items-center justify-between text-xs text-[#71808A]">
+        <div className="px-4 py-3 border-t border-[#E5EAED] bg-white flex items-center justify-between text-xs text-[#71808A]">
           <div>
             Showing{' '}
-            <strong className="text-[#17232B] font-bold">
+            <strong className="text-[#17232B] font-semibold">
               {(currentPage - 1) * pageSize + 1}
             </strong>{' '}
             to{' '}
-            <strong className="text-[#17232B] font-bold">
+            <strong className="text-[#17232B] font-semibold">
               {Math.min(currentPage * pageSize, sortedData.length)}
             </strong>{' '}
             of{' '}
-            <strong className="text-[#17232B] font-bold">
+            <strong className="text-[#17232B] font-semibold">
               {sortedData.length.toLocaleString()}
             </strong>{' '}
             entries
@@ -279,21 +293,23 @@ export function DataTable<T extends Record<string, unknown>>({
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-md border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F4F6F7] disabled:opacity-40 transition-colors cursor-pointer"
+              className="p-1.5 rounded-[8px] border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F8FAFB] disabled:opacity-40 transition-colors cursor-pointer"
+              aria-label="Previous page"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            <span className="px-2 text-xs font-semibold text-[#17232B]">
+            <span className="px-2.5 py-1 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] text-xs font-medium text-[#17232B]">
               {currentPage} / {totalPages}
             </span>
 
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-md border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F4F6F7] disabled:opacity-40 transition-colors cursor-pointer"
+              className="p-1.5 rounded-[8px] border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F8FAFB] disabled:opacity-40 transition-colors cursor-pointer"
+              aria-label="Next page"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>

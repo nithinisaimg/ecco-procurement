@@ -24,16 +24,16 @@ interface Props {
 const stageBadgeColor = (status: string) => {
   const s = status.toLowerCase();
   if (s === 'completed' || s === 'active') {
-    return 'bg-[#ECFDF5] text-[#16A77A] border-[#16A77A]/30';
+    return 'bg-[#EBF7F2] text-[#16A77A] border-[#16A77A]/20';
   }
   if (s === 'running' || s === 'queued' || s === 'fetching' || s === 'validating' || s === 'saving') {
-    return 'bg-[#EFF6FF] text-[#2867E8] border-[#2867E8]/30';
+    return 'bg-[#EBF2FE] text-[#2867E8] border-[#2867E8]/20';
   }
   if (s === 'partial_success' || s === 'blocked' || s === 'requires_credentials') {
-    return 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/30';
+    return 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/20';
   }
   if (s === 'failed') {
-    return 'bg-[#FEF2F2] text-[#D13939] border-[#D13939]/30';
+    return 'bg-[#FDECEC] text-[#D13939] border-[#D13939]/20';
   }
   return 'bg-[#F4F6F7] text-[#71808A] border-[#E5EAED]';
 };
@@ -144,21 +144,21 @@ export const AgentRunnerPanel: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       {/* Control Card */}
-      <div className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-4">
+      <div className="crm-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-sm font-extrabold text-[#17232B] flex items-center gap-2">
+            <h3 className="text-[14px] font-semibold text-[#17232B] flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#F47721]" />
               LangGraph Commodity Intelligence Agent Runner
             </h3>
-            <p className="text-xs text-[#71808A] mt-0.5">
+            <p className="text-[12px] text-[#71808A] mt-0.5">
               Reads normalized ECCO mappings, selects official external adapters (World Bank, FRED, ANRPC), validates unit/date provenance, deduplicates into PostgreSQL, and syncs the RAG Knowledge Base.
             </p>
           </div>
           <button
             onClick={handleRunAgent}
             disabled={isSubmitting || (activeJob !== null && ['queued', 'running'].includes(activeJob.status))}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] text-xs font-extrabold text-white bg-[#F47721] hover:bg-[#db6516] disabled:opacity-50 shadow-xs transition-all cursor-pointer"
+            className="crm-btn-primary inline-flex items-center gap-2 px-4 py-2 text-[12px] font-medium disabled:opacity-50 transition-all cursor-pointer"
           >
             {isSubmitting || (activeJob && ['queued', 'running'].includes(activeJob.status)) ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -170,15 +170,15 @@ export const AgentRunnerPanel: React.FC<Props> = ({
         </div>
 
         {/* Configuration Row */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-[#E5EAED]">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-3 border-t border-[#E5EAED]">
           <div>
-            <label className="block text-[11px] font-bold text-[#71808A] uppercase mb-1">
+            <label className="block text-[11px] font-medium text-[#71808A] mb-1">
               Execution Scope
             </label>
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs font-semibold text-[#17232B]"
+              className="crm-input w-full px-3 py-1.5 text-[12px] font-medium"
             >
               <option value="all_supported">All Automated Feeds (13 Benchmarks)</option>
               <option value="selected">Selected Commodity Benchmarks</option>
@@ -186,13 +186,13 @@ export const AgentRunnerPanel: React.FC<Props> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-[#71808A] uppercase mb-1">
+            <label className="block text-[11px] font-medium text-[#71808A] mb-1">
               Frequency Mode
             </label>
             <select
               value={frequency}
               onChange={(e) => setFrequency(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs font-semibold text-[#17232B]"
+              className="crm-input w-full px-3 py-1.5 text-[12px] font-medium"
             >
               <option value="monthly">Monthly (World Bank, FRED, ANRPC Avg)</option>
               <option value="daily">Daily (ANRPC Native; Monthly kept for WB/FRED)</option>
@@ -200,33 +200,33 @@ export const AgentRunnerPanel: React.FC<Props> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-[#71808A] uppercase mb-1">
+            <label className="block text-[11px] font-medium text-[#71808A] mb-1">
               Date From
             </label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs font-mono text-[#17232B]"
+              className="crm-input w-full px-3 py-1.5 text-[12px] font-mono"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-[#71808A] uppercase mb-1">
+            <label className="block text-[11px] font-medium text-[#71808A] mb-1">
               Date To (Optional)
             </label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs font-mono text-[#17232B]"
+              className="crm-input w-full px-3 py-1.5 text-[12px] font-mono"
             />
           </div>
         </div>
 
         {/* Multi-Select Benchmark Pills when scope === 'selected' */}
         {scope === 'selected' && (
-          <div className="p-3.5 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
-            <p className="text-[11px] font-bold text-[#71808A] uppercase">
+          <div className="p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+            <p className="text-[11px] font-medium text-[#71808A]">
               Choose Benchmarks to Retrieve ({selectedKeys.length} selected)
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -236,12 +236,12 @@ export const AgentRunnerPanel: React.FC<Props> = ({
                   <button
                     key={item.commodity_key}
                     onClick={() => toggleCommodity(item.commodity_key)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#202B32] text-white border-[#202B32]'
                         : item.is_automated
-                        ? 'bg-white text-[#17232B] border-[#E5EAED] hover:border-[#F47721]'
-                        : 'bg-[#FEF3EC] text-[#71808A] border-[#F47721]/30'
+                        ? 'bg-white text-[#17232B] border-[#E5EAED] hover:border-[#D5DDE1]'
+                        : 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/20'
                     }`}
                   >
                     {item.commodity_name}
@@ -254,11 +254,11 @@ export const AgentRunnerPanel: React.FC<Props> = ({
         )}
 
         <p className="text-[11px] text-[#71808A]">
-          <strong>Strict Data Integrity:</strong> Monthly official feeds (World Bank Pink Sheet, FRED) never interpolate synthetic daily numbers when Daily/Weekly mode is chosen. Restricted domains (SunSirs anti-bot/noindex, ICIS/IHS subscription feeds) report explicit blocker metadata without fabricated values.
+          <strong className="text-[#17232B]">Strict Data Integrity:</strong> Monthly official feeds (World Bank Pink Sheet, FRED) never interpolate synthetic daily numbers when Daily/Weekly mode is chosen. Restricted domains (SunSirs anti-bot/noindex, ICIS/IHS subscription feeds) report explicit blocker metadata without fabricated values.
         </p>
 
         {runError && (
-          <div className="p-3 rounded-[10px] bg-[#FEF2F2] border border-[#D13939]/30 text-xs text-[#D13939] flex items-center gap-2">
+          <div className="p-3 rounded-[10px] bg-[#FDECEC]/60 border border-[#F9C9C9] text-[12px] text-[#D13939] flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{runError}</span>
           </div>
@@ -267,25 +267,25 @@ export const AgentRunnerPanel: React.FC<Props> = ({
 
       {/* Live / Selected Job Monitor */}
       {activeJob && (
-        <div className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-4">
+        <div className="crm-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-[#17232B]">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[12px] font-mono font-semibold text-[#17232B]">
                   Job {activeJob.job_id.slice(0, 8)}
                 </span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stageBadgeColor(
+                  className={`px-2 py-0.5 rounded-[6px] text-[11px] font-medium border ${stageBadgeColor(
                     activeJob.status
                   )}`}
                 >
                   {activeJob.status} • {activeJob.current_stage}
                 </span>
-                <span className="text-xs text-[#71808A]">
+                <span className="text-[12px] text-[#71808A] tabular-nums">
                   {activeJob.frequency.toUpperCase()} | {activeJob.completed_items}/{activeJob.total_items} items
                 </span>
               </div>
-              <p className="text-xs text-[#71808A] mt-1">
+              <p className="text-[12px] text-[#71808A] mt-1 tabular-nums">
                 Fetched: <strong className="text-[#17232B]">{activeJob.records_fetched}</strong> • Inserted:{' '}
                 <strong className="text-[#16A77A]">{activeJob.records_inserted}</strong> • Updated:{' '}
                 <strong className="text-[#2867E8]">{activeJob.records_updated}</strong> • Skipped Duplicates:{' '}
@@ -294,14 +294,14 @@ export const AgentRunnerPanel: React.FC<Props> = ({
             </div>
             <button
               onClick={() => setShowTrace((v) => !v)}
-              className="text-xs font-bold text-[#2867E8] hover:underline cursor-pointer"
+              className="text-[12px] font-medium text-[#2867E8] hover:underline cursor-pointer"
             >
               {showTrace ? 'Hide LangGraph Execution Trace' : 'Show LangGraph Trace'}
             </button>
           </div>
 
           {/* Progress bar */}
-          <div className="w-full h-2 rounded-full bg-[#F4F6F7] overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[#E5EAED] overflow-hidden">
             <div
               className={`h-full transition-all duration-300 ${
                 activeJob.status === 'failed'
@@ -316,9 +316,9 @@ export const AgentRunnerPanel: React.FC<Props> = ({
 
           {/* Per-Commodity Status Grid */}
           {activeJob.items.length > 0 && (
-            <div className="overflow-x-auto border border-[#E5EAED] rounded-[12px]">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-bold text-[#71808A] uppercase">
+            <div className="overflow-x-auto border border-[#E5EAED] rounded-[10px]">
+              <table className="w-full text-[12px] text-left">
+                <thead className="bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-medium text-[#71808A]">
                   <tr>
                     <th className="px-3.5 py-2.5">Commodity</th>
                     <th className="px-3.5 py-2.5">Source</th>
@@ -331,14 +331,14 @@ export const AgentRunnerPanel: React.FC<Props> = ({
                 </thead>
                 <tbody className="divide-y divide-[#E5EAED]">
                   {activeJob.items.map((it) => (
-                    <tr key={it.item_id} className="hover:bg-[#F8FAFB]">
-                      <td className="px-3.5 py-2 font-semibold text-[#17232B]">
+                    <tr key={it.item_id} className="hover:bg-[#F8FAFB] transition-colors">
+                      <td className="px-3.5 py-2 font-medium text-[#17232B]">
                         {it.commodity_name}
                       </td>
                       <td className="px-3.5 py-2 font-mono text-[#71808A]">{it.source_key}</td>
                       <td className="px-3.5 py-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${stageBadgeColor(
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-medium border ${stageBadgeColor(
                             it.status
                           )}`}
                         >
@@ -354,11 +354,11 @@ export const AgentRunnerPanel: React.FC<Props> = ({
                           {it.stage}
                         </span>
                       </td>
-                      <td className="px-3.5 py-2 text-right font-mono">{it.records_fetched}</td>
-                      <td className="px-3.5 py-2 text-right font-mono font-bold text-[#16A77A]">
+                      <td className="px-3.5 py-2 text-right font-mono tabular-nums">{it.records_fetched}</td>
+                      <td className="px-3.5 py-2 text-right font-mono font-semibold text-[#16A77A] tabular-nums">
                         {it.records_inserted}
                       </td>
-                      <td className="px-3.5 py-2 text-right font-mono text-[#71808A]">
+                      <td className="px-3.5 py-2 text-right font-mono text-[#71808A] tabular-nums">
                         {it.records_skipped}
                       </td>
                       <td className="px-3.5 py-2 text-[#71808A] max-w-sm">
@@ -376,10 +376,10 @@ export const AgentRunnerPanel: React.FC<Props> = ({
 
           {/* LangGraph Step Logs */}
           {showTrace && activeJob.agent_trace?.length > 0 && (
-            <div className="bg-[#17232B] text-[#E5EAED] rounded-[12px] p-3.5 max-h-52 overflow-y-auto space-y-1 text-[11px] font-mono">
+            <div className="bg-[#17232B] text-[#E5EAED] rounded-[10px] p-3.5 max-h-52 overflow-y-auto space-y-1 text-[11px] font-mono">
               {activeJob.agent_trace.map((ev, i) => (
                 <div key={i} className="flex gap-2">
-                  <span className="text-[#71808A] shrink-0">{ev.timestamp.slice(11, 19)}</span>
+                  <span className="text-[#8C9BA5] shrink-0">{ev.timestamp.slice(11, 19)}</span>
                   <span className="text-[#F47721] shrink-0">[{ev.node}]</span>
                   <span>{ev.message}</span>
                 </div>
@@ -391,8 +391,8 @@ export const AgentRunnerPanel: React.FC<Props> = ({
 
       {/* Historical Job Runs */}
       {jobs.length > 0 && (
-        <div className="p-5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-3">
-          <h4 className="text-xs font-extrabold text-[#17232B] uppercase tracking-wider">
+        <div className="crm-card p-5 space-y-3">
+          <h4 className="text-[13px] font-semibold text-[#17232B]">
             Recent Agent Retrieval Runs ({jobs.length})
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -402,23 +402,23 @@ export const AgentRunnerPanel: React.FC<Props> = ({
                 onClick={() => setActiveJob(j)}
                 className={`text-left p-3 rounded-[10px] border transition-all cursor-pointer ${
                   activeJob?.job_id === j.job_id
-                    ? 'border-[#F47721] bg-[#FEF3EC]/40'
+                    ? 'border-[#F47721] bg-[#FFF5EE]/40 shadow-xs'
                     : 'border-[#E5EAED] bg-[#F8FAFB] hover:bg-white'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-bold text-[#17232B]">
+                  <span className="font-mono text-[11px] font-semibold text-[#17232B]">
                     {j.job_id.slice(0, 8)} • {j.frequency}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${stageBadgeColor(
+                    className={`px-2 py-0.5 rounded-[5px] text-[10px] font-medium border ${stageBadgeColor(
                       j.status
                     )}`}
                   >
                     {j.status}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#71808A] mt-1">
+                <p className="text-[11px] text-[#71808A] mt-1 tabular-nums">
                   {j.completed_items}/{j.total_items} items • +{j.records_inserted} new / {j.records_skipped} dupes
                 </p>
               </button>

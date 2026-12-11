@@ -35,12 +35,12 @@ const sourceBadgeClass = (sourceKey: string) => {
     case 'world_bank':
     case 'fred':
     case 'anrpc':
-      return 'bg-[#ECFDF5] text-[#16A77A] border-[#16A77A]/30';
+      return 'bg-[#EBF7F2] text-[#16A77A] border-[#16A77A]/20';
     case 'sunsirs':
     case 'icis_ihs':
-      return 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/30';
+      return 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/20';
     case 'discontinued':
-      return 'bg-[#FEF2F2] text-[#D13939] border-[#D13939]/30';
+      return 'bg-[#FDECEC] text-[#D13939] border-[#D13939]/20';
     default:
       return 'bg-[#F4F6F7] text-[#71808A] border-[#E5EAED]';
   }
@@ -163,12 +163,12 @@ export const CommodityIntelligenceView: React.FC = () => {
   return (
     <div className="space-y-5 w-full min-w-0">
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 min-w-0">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 min-w-0">
         <MetricCard
           title="Mapped Raw Materials"
           value={(kpis?.total_materials ?? 2557).toLocaleString()}
           subtitle={`${audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} source records linked`}
-          icon={<Layers className="w-4 h-4 text-[#F47721]" />}
+          icon={<Layers className="w-3.5 h-3.5 text-[#F47721]" />}
           badge={`${kpis?.automated_materials ?? 59} Live API`}
           isLoading={isLoadingOverview}
         />
@@ -176,7 +176,7 @@ export const CommodityIntelligenceView: React.FC = () => {
           title="Top 100 Mapped Spend"
           value={formatCurrency(kpis?.top100_spend ?? 0)}
           subtitle={`Out of ${formatCurrency(kpis?.total_spend ?? 0)} total spend`}
-          icon={<ShieldCheck className="w-4 h-4 text-[#16A77A]" />}
+          icon={<ShieldCheck className="w-3.5 h-3.5 text-[#16A77A]" />}
           badge={`${kpis && kpis.total_spend > 0 ? Math.round((kpis.top100_spend / kpis.total_spend) * 100) : 58}% Share`}
           isLoading={isLoadingOverview}
         />
@@ -184,7 +184,7 @@ export const CommodityIntelligenceView: React.FC = () => {
           title="Market Observations"
           value={(kpis?.total_price_observations ?? 0).toLocaleString()}
           subtitle={`${kpis?.tracked_series_count ?? 0} series (${kpis?.price_min_date ?? '—'} .. ${kpis?.price_max_date ?? '—'})`}
-          icon={<TrendingUp className="w-4 h-4 text-[#2867E8]" />}
+          icon={<TrendingUp className="w-3.5 h-3.5 text-[#2867E8]" />}
           badge="WB • FRED • ANRPC"
           isLoading={isLoadingOverview}
         />
@@ -192,43 +192,43 @@ export const CommodityIntelligenceView: React.FC = () => {
           title="Significant Price Swings"
           value={commodityAlerts.filter((a) => a.alert_level !== 'Stable').length.toString()}
           subtitle="Tracked YoY moves across active indices"
-          icon={<Globe className="w-4 h-4 text-[#F47721]" />}
+          icon={<Globe className="w-3.5 h-3.5 text-[#F47721]" />}
           badge="Market Signals"
           isLoading={isLoadingOverview}
         />
       </div>
 
       {overviewError && (
-        <div className="p-4 rounded-[12px] bg-[#FEF2F2] border border-[#D13939]/30 text-xs text-[#D13939]">
+        <div className="p-4 rounded-[12px] bg-[#FDECEC]/60 border border-[#F9C9C9] text-[12px] text-[#D13939]">
           {overviewError}
         </div>
       )}
 
       {/* Significant Commodity Price Changes & Procurement Impact */}
       {commodityAlerts.length > 0 && (
-        <div className="p-4 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-2.5">
+        <div className="crm-card p-5 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-sm font-extrabold text-[#17232B] m-0">
+            <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
               Notable Commodity Price Changes & Procurement Context
             </h3>
             <button
               type="button"
               onClick={() => setShowFeedPanel((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-bold bg-[#F4F6F7] hover:bg-[#E5EAED] text-[#17232B] border border-[#E5EAED] cursor-pointer"
+              className="crm-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#F47721]" />
+              <RefreshCw className="w-3.5 h-3.5 text-[#71808A]" />
               {showFeedPanel ? 'Hide Live Feed Runner' : 'Refresh Live Market Feeds'}
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-[12px]">
             {commodityAlerts.map((c) => (
               <div key={c.commodity_key} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-bold text-[#17232B] truncate">{c.commodity_name}</div>
-                  <div className="text-[10px] text-[#71808A] truncate">{c.source_type} • Index: {c.latest_value}</div>
+                  <div className="font-medium text-[#17232B] truncate">{c.commodity_name}</div>
+                  <div className="text-[11px] text-[#71808A] truncate">{c.source_type} • Index: {c.latest_value}</div>
                 </div>
                 <span
-                  className={`font-mono font-extrabold text-xs shrink-0 ${
+                  className={`font-mono font-semibold text-[12px] shrink-0 tabular-nums ${
                     c.yoy_change_pct >= 0 ? 'text-[#F47721]' : 'text-[#16A77A]'
                   }`}
                 >
@@ -257,7 +257,7 @@ export const CommodityIntelligenceView: React.FC = () => {
       <div className="space-y-4">
           {/* Source Coverage Strip */}
           {sources.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 min-w-0">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 min-w-0">
               {sources
                 .filter((s) => s.source_key !== 'discontinued')
                 .map((src) => (
@@ -269,18 +269,18 @@ export const CommodityIntelligenceView: React.FC = () => {
                         prev === src.source_key ? 'all' : src.source_key
                       );
                     }}
-                    className={`min-w-0 text-left p-2.5 rounded-[12px] border transition-all cursor-pointer ${
+                    className={`min-w-0 text-left p-3 rounded-[12px] border transition-all cursor-pointer ${
                       sourceFilter === src.source_key
-                        ? 'border-[#F47721] bg-[#FEF3EC]/40'
-                        : 'border-[#E5EAED] bg-white hover:border-[#71808A]/40'
+                        ? 'border-[#F47721] bg-[#FFF5EE]/60 shadow-xs'
+                        : 'border-[#E5EAED] bg-white hover:border-[#D5DDE1]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 min-w-0">
-                      <span className="text-[11px] font-extrabold text-[#17232B] truncate">
+                      <span className="text-[11px] font-semibold text-[#17232B] truncate">
                         {src.source_key}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold border truncate max-w-[78px] shrink-0 ${sourceBadgeClass(
+                        className={`px-1.5 py-0.5 rounded-[5px] text-[9px] font-medium border truncate max-w-[78px] shrink-0 ${sourceBadgeClass(
                           src.source_key
                         )}`}
                         title={src.last_status}
@@ -288,11 +288,11 @@ export const CommodityIntelligenceView: React.FC = () => {
                         {src.last_status === 'requires_credentials' ? 'creds req.' : src.last_status}
                       </span>
                     </div>
-                    <p className="text-sm font-extrabold text-[#17232B] mt-1">
+                    <p className="text-[14px] font-semibold text-[#17232B] mt-1.5 tabular-nums">
                       {src.mapped_material_count.toLocaleString()}{' '}
                       <span className="text-[10px] font-normal text-[#71808A]">SKUs</span>
                     </p>
-                    <p className="text-[10px] font-mono text-[#71808A] truncate">
+                    <p className="text-[11px] font-mono text-[#71808A] truncate tabular-nums">
                       {formatCurrency(src.total_mapped_spend, true)}
                     </p>
                   </button>
@@ -301,10 +301,10 @@ export const CommodityIntelligenceView: React.FC = () => {
           )}
 
           {/* Filter Bar */}
-          <div className="p-3.5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-2.5">
+          <div className="crm-card p-3.5 space-y-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <div className="relative min-w-0">
-                <Search className="w-3.5 h-3.5 text-[#71808A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
@@ -313,7 +313,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                     setSearch(e.target.value);
                   }}
                   placeholder="Search Material ID, description, supplier..."
-                  className="w-full min-w-0 pl-8 pr-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B] focus:outline-none focus:border-[#F47721]"
+                  className="crm-input w-full min-w-0 pl-8 pr-3 py-1.5 text-[12px]"
                 />
               </div>
 
@@ -323,7 +323,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setCommodityFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Mapped Commodities</option>
                 {overview?.filters.commodities.map((c) => (
@@ -339,7 +339,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setGroupFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Material Groups</option>
                 {overview?.filters.material_groups.map((mg) => (
@@ -355,7 +355,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setManagerFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Category Managers</option>
                 {overview?.filters.category_managers.map((cm) => (
@@ -371,7 +371,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setSupplierFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Suppliers</option>
                 {overview?.filters.suppliers.map((sup) => (
@@ -381,9 +381,9 @@ export const CommodityIntelligenceView: React.FC = () => {
                 ))}
               </select>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px]">
                 <div className="flex items-center gap-2.5">
-                  <label className="inline-flex items-center gap-1.5 font-semibold text-[#17232B] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 font-medium text-[#17232B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={top100Only}
@@ -391,7 +391,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                         setPage(0);
                         setTop100Only(e.target.checked);
                       }}
-                      className="rounded border-[#E5EAED] accent-[#F47721]"
+                      className="rounded border-[#D5DDE1] accent-[#F47721]"
                     />
                     Top 100 Only
                   </label>
@@ -401,21 +401,21 @@ export const CommodityIntelligenceView: React.FC = () => {
                         setPage(0);
                         setSourceFilter('all');
                       }}
-                      className="px-2 py-0.5 rounded-full bg-[#FEF3EC] text-[#F47721] font-bold text-[11px] cursor-pointer"
+                      className="px-2 py-0.5 rounded-full bg-[#FEF3EC] text-[#F47721] font-medium text-[11px] cursor-pointer"
                     >
-                      {sourceFilter} x
+                      {sourceFilter} ×
                     </button>
                   )}
                 </div>
-                <span className="text-[#71808A] font-medium">
-                  <strong>{mappings.length}</strong> / {totalMappings.toLocaleString()}
+                <span className="text-[#71808A] font-medium tabular-nums">
+                  <strong className="text-[#17232B]">{mappings.length}</strong> / {totalMappings.toLocaleString()}
                 </span>
               </div>
             </div>
           </div>
 
           {/* Mapping Data Table Fitted to Screen with Vertical Scroll Controls */}
-          <div className="rounded-[14px] bg-white border border-[#E5EAED] shadow-xs overflow-hidden w-full min-w-0">
+          <div className="crm-card overflow-hidden w-full min-w-0">
             {isLoadingMappings ? (
               <div className="p-10">
                 <LoadingSpinner message="Loading normalized commodity mappings..." />
@@ -429,8 +429,8 @@ export const CommodityIntelligenceView: React.FC = () => {
               </div>
             ) : (
               <div className="w-full overflow-x-auto overflow-y-auto max-h-[520px]">
-                <table className="w-full text-xs text-left">
-                  <thead className="sticky top-0 z-10 bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-bold text-[#71808A] uppercase">
+                <table className="w-full text-[12px] text-left">
+                  <thead className="sticky top-0 z-10 bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-medium text-[#71808A]">
                     <tr>
                       <th className="px-2 py-2.5 w-7"></th>
                       <th className="px-2.5 py-2.5 whitespace-nowrap">Material</th>
@@ -453,7 +453,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                                 onClick={() =>
                                   setExpandedRowKey(isExpanded ? null : row.material_key)
                                 }
-                                className="p-1 rounded hover:bg-[#E5EAED]/50 text-[#71808A] cursor-pointer"
+                                className="p-1 rounded-[6px] hover:bg-[#F4F6F7] text-[#71808A] cursor-pointer"
                                 title="Expand row details"
                               >
                                 {isExpanded ? (
@@ -465,7 +465,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                             </td>
                             <td className="px-2.5 py-2 whitespace-nowrap">
                               <span
-                                className={`font-mono font-bold block ${
+                                className={`font-mono font-semibold block ${
                                   row.has_missing_material_id
                                     ? 'text-[#D13939]'
                                     : 'text-[#F47721]'
@@ -478,10 +478,10 @@ export const CommodityIntelligenceView: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-2.5 py-2 max-w-[165px]">
-                              <p className="font-semibold text-[#17232B] truncate" title={row.material_description || ''}>
+                              <p className="font-medium text-[#17232B] truncate" title={row.material_description || ''}>
                                 {row.material_description || 'No description'}
                               </p>
-                              <p className="text-[10px] text-[#71808A] truncate">
+                              <p className="text-[11px] text-[#71808A] truncate">
                                 {row.material_content || row.commodities_composition || '—'}
                               </p>
                             </td>
@@ -494,10 +494,10 @@ export const CommodityIntelligenceView: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-2.5 py-2 max-w-[160px]">
-                              <p className="font-semibold text-[#17232B] truncate" title={row.normalized_commodity_name || row.index_reference || ''}>
+                              <p className="font-medium text-[#17232B] truncate" title={row.normalized_commodity_name || row.index_reference || ''}>
                                 {row.normalized_commodity_name || row.index_reference || 'Unmapped'}
                               </p>
-                              <p className="text-[10px] text-[#71808A] truncate">
+                              <p className="text-[11px] text-[#71808A] truncate">
                                 {row.category_manager ? `Mgr: ${row.category_manager}` : '—'}
                               </p>
                             </td>
@@ -507,19 +507,19 @@ export const CommodityIntelligenceView: React.FC = () => {
                               </p>
                             </td>
                             <td className="px-2.5 py-2 text-right whitespace-nowrap">
-                              <span className="font-mono font-bold text-[#17232B] block">
+                              <span className="font-mono font-semibold text-[#17232B] block tabular-nums">
                                 {row.spend_amount !== null
                                   ? formatCurrency(row.spend_amount, false)
                                   : '—'}
                               </span>
-                              <span className="text-[10px] font-mono text-[#71808A]">
+                              <span className="text-[10px] font-mono text-[#71808A] tabular-nums">
                                 {row.spend_pct !== null ? `${row.spend_pct.toFixed(2)}% share` : '—'}
                               </span>
                             </td>
                             <td className="px-2.5 py-2 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5 justify-end">
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${sourceBadgeClass(
+                                  className={`px-2 py-0.5 rounded-[6px] text-[10px] font-medium border ${sourceBadgeClass(
                                     row.source_key
                                   )}`}
                                 >
@@ -527,9 +527,9 @@ export const CommodityIntelligenceView: React.FC = () => {
                                 </span>
                                 <button
                                   onClick={() => setDetailMaterialKey(row.material_key)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-bold text-[#2867E8] bg-[#EFF6FF] hover:bg-[#EFF6FF]/70 border border-[#2867E8]/20 cursor-pointer"
+                                  className="crm-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium cursor-pointer"
                                 >
-                                  <Eye className="w-3 h-3" />
+                                  <Eye className="w-3 h-3 text-[#71808A]" />
                                   Detail
                                 </button>
                               </div>
@@ -540,7 +540,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                               <td colSpan={8} className="px-6 py-3 border-t border-[#E5EAED]">
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[11px]">
                                   <div>
-                                    <span className="font-bold text-[#71808A] uppercase block">
+                                    <span className="font-semibold text-[#71808A] uppercase block">
                                       Commodities Composition
                                     </span>
                                     <span className="text-[#17232B]">
@@ -548,7 +548,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="font-bold text-[#71808A] uppercase block">
+                                    <span className="font-semibold text-[#71808A] uppercase block">
                                       Website / Index Reference
                                     </span>
                                     <span className="text-[#17232B] flex items-center gap-1">
@@ -567,7 +567,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="font-bold text-[#71808A] uppercase block">
+                                    <span className="font-semibold text-[#71808A] uppercase block">
                                       Comments & Data Quality Flags
                                     </span>
                                     <span className="text-[#17232B]">
@@ -588,22 +588,22 @@ export const CommodityIntelligenceView: React.FC = () => {
             )}
 
             {/* Pagination Footer */}
-            <div className="px-4 py-3 border-t border-[#E5EAED] bg-[#F8FAFB] flex items-center justify-between text-xs">
+            <div className="px-4 py-3 border-t border-[#E5EAED] bg-[#F8FAFB] flex items-center justify-between text-[12px]">
               <span className="text-[#71808A]">
-                Page <strong>{page + 1}</strong> of <strong>{totalPages}</strong>
+                Page <strong className="text-[#17232B]">{page + 1}</strong> of <strong className="text-[#17232B]">{totalPages}</strong>
               </span>
               <div className="flex gap-2">
                 <button
                   disabled={page === 0}
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="px-3 py-1 rounded-[8px] border border-[#E5EAED] bg-white font-semibold disabled:opacity-40 cursor-pointer"
+                  className="crm-btn-secondary px-3 py-1 text-[12px] font-medium disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
                 <button
                   disabled={page + 1 >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  className="px-3 py-1 rounded-[8px] border border-[#E5EAED] bg-white font-semibold disabled:opacity-40 cursor-pointer"
+                  className="crm-btn-secondary px-3 py-1 text-[12px] font-medium disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>
