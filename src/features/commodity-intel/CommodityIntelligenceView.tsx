@@ -1,15 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  BookOpen,
   Globe,
-  Layers,
   Search,
-  TrendingUp,
   ChevronDown,
   ChevronRight,
   Eye,
   ExternalLink,
-  ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 import {
   commodityIntelService,
@@ -18,36 +15,71 @@ import {
   type CommoditySeriesCatalogItem,
   type CommoditySourceRecord,
 } from '../../services/commodity-intel-service';
-import { MetricCard } from '../../components/data-display/MetricCard';
+import {
+  recommendationService,
+  type ProcurementInsightsResponse,
+} from '../../services/recommendation-service';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { useCurrency } from '../../context/CurrencyContext';
 import { MappingDetailModal } from './MappingDetailModal';
 import { AgentRunnerPanel } from './AgentRunnerPanel';
 import { MarketPriceDashboard } from './MarketPriceDashboard';
-import { CommodityRagAssistant } from './CommodityRagAssistant';
-
-type ActiveSection = 'mapping' | 'agent' | 'prices' | 'rag';
 
 const sourceBadgeClass = (sourceKey: string) => {
   switch (sourceKey) {
     case 'world_bank':
     case 'fred':
     case 'anrpc':
-      return 'bg-[#ECFDF5] text-[#16A77A] border-[#16A77A]/30';
+      return 'bg-[#EBF7F2] text-[#117A5A] border-[#CDEEDF]';
     case 'sunsirs':
     case 'icis_ihs':
-      return 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/30';
+      return 'bg-[#FEF3EC] text-[#B84F0B] border-[#FCDDC8]';
     case 'discontinued':
-      return 'bg-[#FEF2F2] text-[#D13939] border-[#D13939]/30';
+      return 'bg-[#FDECEC] text-[#B32828] border-[#F9C9C9]';
     default:
-      return 'bg-[#F4F6F7] text-[#71808A] border-[#E5EAED]';
+      return 'bg-[#F4F6F7] text-[#55646E] border-[#E2E7EB]';
   }
+};
+
+const ingestionMethodLabel = (method?: string): string => {
+  switch (method) {
+    case 'official_api':
+      return 'Live API Data';
+    case 'direct_web':
+      return 'Public Web Table (Direct HTTPS)';
+    case 'licensed_csv_export':
+      return 'Licensed CSV Import';
+    case 'public_live_feed':
+      return 'Public Live Feed';
+    case 'alternative_benchmark_proxy':
+      return 'Alternative Benchmark (Non-SunSirs Proxy)';
+    case 'requires_credentials':
+      return 'Credentials Required';
+    case 'blocked':
+      return 'Blocked / Anti-Bot Gate';
+    default:
+      return 'None Configured';
+  }
+};
+
+const formatSyncTimestamp = (iso?: string | null): string => {
+  if (!iso) return 'Never';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return iso.slice(0, 19).replace('T', ' ');
+  return dt.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 };
 
 export const CommodityIntelligenceView: React.FC = () => {
   const { formatCurrency } = useCurrency();
-  const [activeSection, setActiveSection] = useState<ActiveSection>('mapping');
+  const [showFeedPanel, setShowFeedPanel] = useState(false);
+  const [commodityAlerts, setCommodityAlerts] = useState<ProcurementInsightsResponse['commodity_fluctuations']>([]);
   const [overview, setOverview] = useState<CommodityOverviewResponse | null>(null);
   const [sources, setSources] = useState<CommoditySourceRecord[]>([]);
   const [seriesCatalog, setSeriesCatalog] = useState<CommoditySeriesCatalogItem[]>([]);
@@ -79,13 +111,15 @@ export const CommodityIntelligenceView: React.FC = () => {
     setIsLoadingOverview(true);
     setOverviewError(null);
     try {
-      const [ov, src] = await Promise.all([
+      const [ov, src, ins] = await Promise.all([
         commodityIntelService.getOverview(),
         commodityIntelService.getSources(),
+        recommendationService.getInsights().catch(() => null),
       ]);
       setOverview(ov);
       setSources(src.sources || []);
       setSeriesCatalog(src.series_catalog || []);
+      if (ins?.commodity_fluctuations) setCommodityAlerts(ins.commodity_fluctuations.slice(0, 6));
     } catch (err: any) {
       setOverviewError(err?.message || 'Unable to load Commodity Intelligence overview.');
     } finally {
@@ -149,7 +183,7 @@ export const CommodityIntelligenceView: React.FC = () => {
   const handleTriggerFetchFromDetail = (commodityKey: string) => {
     setDetailMaterialKey(null);
     setPresetAgentCommodity(commodityKey);
-    setActiveSection('agent');
+    setShowFeedPanel(true);
   };
 
   const kpis = overview?.kpis;
@@ -157,141 +191,244 @@ export const CommodityIntelligenceView: React.FC = () => {
   const totalPages = Math.max(1, Math.ceil(totalMappings / pageSize));
 
   return (
-    <div className="space-y-4 w-full min-w-0">
-      {/* Header KPI Cards matching ECCO design system */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 min-w-0">
-        <MetricCard
-          title="Mapped Raw Materials"
-          value={(kpis?.total_materials ?? 2557).toLocaleString()}
-          subtitle={`${audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} verbatim CSV rows preserved`}
-          icon={<Layers className="w-4 h-4 text-[#F47721]" />}
-          badge={`${kpis?.automated_materials ?? 59} Live API`}
-          isLoading={isLoadingOverview}
-        />
-        <MetricCard
-          title="Top 100 Mapped Spend"
-          value={formatCurrency(kpis?.top100_spend ?? 0)}
-          subtitle={`Out of ${formatCurrency(kpis?.total_spend ?? 0)} total 2020 spend`}
-          icon={<ShieldCheck className="w-4 h-4 text-[#16A77A]" />}
-          badge={`${kpis && kpis.total_spend > 0 ? Math.round((kpis.top100_spend / kpis.total_spend) * 100) : 58}% Share`}
-          isLoading={isLoadingOverview}
-        />
-        <MetricCard
-          title="External Market Observations"
-          value={(kpis?.total_price_observations ?? 0).toLocaleString()}
-          subtitle={`${kpis?.tracked_series_count ?? 0} series (${kpis?.price_min_date ?? '—'} .. ${kpis?.price_max_date ?? '—'})`}
-          icon={<TrendingUp className="w-4 h-4 text-[#2867E8]" />}
-          badge="WB • FRED • ANRPC"
-          isLoading={isLoadingOverview}
-        />
-        <MetricCard
-          title="Commodity RAG Knowledge Base"
-          value={(kpis?.kb_documents_count ?? 0).toLocaleString()}
-          subtitle="Hybrid vector + PostgreSQL FTS documents"
-          icon={<BookOpen className="w-4 h-4 text-[#F47721]" />}
-          badge="Hybrid Index"
-          isLoading={isLoadingOverview}
-        />
+    <div className="space-y-5 w-full min-w-0">
+      {/* Unified 4-Column Commodity Coverage Strip */}
+      <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] min-w-0">
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Mapped Raw Materials</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#F4F6F7] text-[#55646E] border border-[#E2E7EB]">
+              {kpis?.automated_materials ?? 59} Live API
+            </span>
+          </div>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : (kpis?.total_materials ?? 2557).toLocaleString()}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            {audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} source records linked
+          </span>
+        </div>
+
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Top 100 Mapped Spend</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#EBF7F2] text-[#117A5A]">
+              {kpis && kpis.total_spend > 0 ? Math.round((kpis.top100_spend / kpis.total_spend) * 100) : 58}% Share
+            </span>
+          </div>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : formatCurrency(kpis?.top100_spend ?? 0)}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            Out of {formatCurrency(kpis?.total_spend ?? 0)} total spend
+          </span>
+        </div>
+
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Market Observations</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#EBF2FE] text-[#1D54C4]">
+              WB • FRED • ANRPC
+            </span>
+          </div>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : (kpis?.total_price_observations ?? 0).toLocaleString()}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            {kpis?.tracked_series_count ?? 0} series ({kpis?.price_min_date ?? '—'} .. {kpis?.price_max_date ?? '—'})
+          </span>
+        </div>
+
+        <div className="p-4">
+          <span className="text-xs font-medium text-[#55646E] block">Significant Price Swings</span>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#F47721] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : commodityAlerts.filter((a) => a.alert_level !== 'Stable').length}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            Tracked YoY moves across active indices
+          </span>
+        </div>
       </div>
 
       {overviewError && (
-        <div className="p-4 rounded-[12px] bg-[#FEF2F2] border border-[#D13939]/30 text-xs text-[#D13939]">
+        <div className="p-4 rounded-[8px] bg-[#FDECEC] border border-[#F9C9C9] text-xs text-[#B32828]">
           {overviewError}
         </div>
       )}
 
-      {/* Segmented Section Tabs */}
-      <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-[14px] border border-[#E5EAED] shadow-2xs">
-        {(
-          [
-            {
-              id: 'mapping',
-              label: 'Commodity Mapping & Detail',
-            },
-            {
-              id: 'agent',
-              label: 'Agent Data Retrieval',
-            },
-            {
-              id: 'prices',
-              label: 'Price Analytics & Comparison',
-            },
-            {
-              id: 'rag',
-              label: 'Commodity RAG Assistant',
-            },
-          ] as const
-        ).map((tab) => {
-          const active = activeSection === tab.id;
-          return (
+      {/* Significant Commodity Price Changes */}
+      {commodityAlerts.length > 0 && (
+        <div className="crm-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#E2E7EB] flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-[15px] font-semibold text-[#17232B] m-0">
+              Notable Commodity Price Moves
+            </h3>
             <button
-              key={tab.id}
-              onClick={() => setActiveSection(tab.id)}
-              className={`px-4 py-2 rounded-[10px] text-xs font-extrabold transition-all cursor-pointer ${
-                active
-                  ? 'bg-[#202B32] text-white shadow-xs'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
-              }`}
+              type="button"
+              onClick={() => setShowFeedPanel((prev) => !prev)}
+              className="crm-btn-secondary"
             >
-              {tab.label}
+              <RefreshCw className="w-3.5 h-3.5 text-[#55646E]" />
+              {showFeedPanel ? 'Hide Live Feed Runner' : 'Refresh Market Feeds'}
             </button>
-          );
-        })}
-      </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-x divide-[#E2E7EB] text-xs">
+            {commodityAlerts.map((c) => (
+              <div key={c.commodity_key} className="p-3.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-medium text-[#17232B] truncate">{c.commodity_name}</div>
+                  <div className="text-[11px] text-[#55646E] truncate">{c.source_type} • Index: {c.latest_value}</div>
+                </div>
+                <span
+                  className={`font-mono font-semibold text-xs shrink-0 tabular-nums ${
+                    c.yoy_change_pct >= 0 ? 'text-[#B84F0B]' : 'text-[#117A5A]'
+                  }`}
+                >
+                  {c.yoy_change_pct >= 0 ? '+' : ''}
+                  {c.yoy_change_pct}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* SECTION A: Commodity Mapping Explorer + Source Coverage */}
-      {activeSection === 'mapping' && (
-        <div className="space-y-4">
-          {/* Source Coverage Strip */}
-          {sources.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 min-w-0">
-              {sources
-                .filter((s) => s.source_key !== 'discontinued')
-                .map((src) => (
-                  <button
-                    key={src.source_key}
-                    onClick={() => {
-                      setPage(0);
-                      setSourceFilter((prev) =>
-                        prev === src.source_key ? 'all' : src.source_key
-                      );
-                    }}
-                    className={`min-w-0 text-left p-2.5 rounded-[12px] border transition-all cursor-pointer ${
-                      sourceFilter === src.source_key
-                        ? 'border-[#F47721] bg-[#FEF3EC]/40'
-                        : 'border-[#E5EAED] bg-white hover:border-[#71808A]/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 min-w-0">
-                      <span className="text-[11px] font-extrabold text-[#17232B] truncate">
-                        {src.source_key}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold border truncate max-w-[78px] shrink-0 ${sourceBadgeClass(
-                          src.source_key
-                        )}`}
-                        title={src.last_status}
-                      >
-                        {src.last_status === 'requires_credentials' ? 'creds req.' : src.last_status}
-                      </span>
+      {/* Collapsible Live Market Feed Updater */}
+      {showFeedPanel && (
+        <AgentRunnerPanel
+          seriesCatalog={seriesCatalog}
+          onJobCompleted={handleJobCompleted}
+          presetCommodityKey={presetAgentCommodity}
+        />
+      )}
+
+      {/* Historical Price Movement & Commodity Selector */}
+      <MarketPriceDashboard refreshToken={refreshToken} />
+
+      {/* Consolidated Material-to-Commodity & Supplier Mapping Table */}
+      <div className="space-y-4">
+          {/* Source Coverage Strip + Monitored Telemetry */}
+          {sources.length > 0 && (() => {
+            const visibleSources = sources.filter((s) => s.source_key !== 'discontinued');
+            const inspectedSource =
+              visibleSources.find((s) => s.source_key === sourceFilter) ||
+              visibleSources.find((s) => s.source_key === 'sunsirs') ||
+              visibleSources[0];
+
+            return (
+              <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] overflow-hidden min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] min-w-0">
+                  {visibleSources.map((src) => (
+                    <button
+                      key={src.source_key}
+                      onClick={() => {
+                        setPage(0);
+                        setSourceFilter((prev) =>
+                          prev === src.source_key ? 'all' : src.source_key
+                        );
+                      }}
+                      className={`min-w-0 text-left p-3 transition-colors cursor-pointer ${
+                        sourceFilter === src.source_key
+                          ? 'bg-[#FFF5EE]'
+                          : 'bg-white hover:bg-[#F8FAFB]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 min-w-0">
+                        <span className="text-[11px] font-semibold text-[#17232B] truncate">
+                          {src.source_key === 'sunsirs' ? 'SunSirs' : src.source_key}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-[4px] text-[9px] font-medium border truncate max-w-[88px] shrink-0 ${sourceBadgeClass(
+                            src.source_key
+                          )}`}
+                          title={src.status_classification || src.last_status}
+                        >
+                          {src.status_classification ||
+                            (src.last_status === 'requires_credentials' ? 'creds req.' : src.last_status)}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-[#17232B] mt-1 tabular-nums">
+                        {src.mapped_material_count.toLocaleString()}{' '}
+                        <span className="text-[10px] font-normal text-[#55646E]">SKUs</span>
+                      </p>
+                      <p className="text-[11px] font-mono text-[#55646E] truncate tabular-nums">
+                        {formatCurrency(src.total_mapped_spend, true)}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                {inspectedSource && (
+                  <div className="border-t border-[#E2E7EB] bg-[#F8FAFB] px-4 py-2.5 text-[11px] text-[#55646E] space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="font-semibold text-[#17232B]">
+                          {inspectedSource.source_key === 'sunsirs'
+                            ? 'SunSirs'
+                            : inspectedSource.source_name}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium border ${sourceBadgeClass(
+                            inspectedSource.source_key
+                          )}`}
+                        >
+                          {inspectedSource.status_classification || inspectedSource.last_status}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-[4px] bg-white border border-[#E2E7EB] text-[#17232B] text-[10px] font-medium">
+                          Method: {ingestionMethodLabel(inspectedSource.current_ingestion_method)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10px] tabular-nums">
+                        <span>
+                          Records:{' '}
+                          <strong className="text-[#17232B]">
+                            {(inspectedSource.records_imported ?? 0).toLocaleString()}
+                          </strong>
+                        </span>
+                        <span>
+                          Last success:{' '}
+                          <strong className="text-[#17232B]">
+                            {formatSyncTimestamp(inspectedSource.last_successful_sync_at)}
+                          </strong>
+                        </span>
+                        <span>
+                          Last attempt:{' '}
+                          <strong className="text-[#17232B]">
+                            {formatSyncTimestamp(
+                              inspectedSource.last_attempted_sync_at || inspectedSource.last_checked_at
+                            )}
+                          </strong>
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-sm font-extrabold text-[#17232B] mt-1">
-                      {src.mapped_material_count.toLocaleString()}{' '}
-                      <span className="text-[10px] font-normal text-[#71808A]">SKUs</span>
-                    </p>
-                    <p className="text-[10px] font-mono text-[#71808A] truncate">
-                      {formatCurrency(src.total_mapped_spend, true)}
-                    </p>
-                  </button>
-                ))}
-            </div>
-          )}
+                    {inspectedSource.last_error && (
+                      <p className="text-[11px] text-[#B32828] m-0 break-words">
+                        <strong className="font-semibold">Latest Error:</strong>{' '}
+                        {inspectedSource.last_error}
+                      </p>
+                    )}
+                    {inspectedSource.source_key === 'sunsirs' &&
+                      (inspectedSource.alternative_benchmarks?.length ?? 0) > 0 &&
+                      (inspectedSource.records_imported ?? 0) === 0 && (
+                        <p className="text-[10px] text-[#55646E] m-0">
+                          <strong>Alternative Benchmarks Available (Separate Non-SunSirs Proxies):</strong>{' '}
+                          <span className="font-mono">
+                            {inspectedSource.alternative_benchmarks!.join(', ')}
+                          </span>{' '}
+                          (from World Bank Pink Sheet — never labeled as SunSirs spot prices).
+                        </p>
+                      )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Filter Bar */}
-          <div className="p-3.5 rounded-[14px] bg-white border border-[#E5EAED] shadow-xs space-y-2.5">
+          <div className="crm-card p-3.5 space-y-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <div className="relative min-w-0">
-                <Search className="w-3.5 h-3.5 text-[#71808A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
@@ -300,7 +437,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                     setSearch(e.target.value);
                   }}
                   placeholder="Search Material ID, description, supplier..."
-                  className="w-full min-w-0 pl-8 pr-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B] focus:outline-none focus:border-[#F47721]"
+                  className="crm-input w-full min-w-0 pl-8 pr-3 py-1.5 text-[12px]"
                 />
               </div>
 
@@ -310,7 +447,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setCommodityFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Mapped Commodities</option>
                 {overview?.filters.commodities.map((c) => (
@@ -326,7 +463,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setGroupFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Material Groups</option>
                 {overview?.filters.material_groups.map((mg) => (
@@ -342,7 +479,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setManagerFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Category Managers</option>
                 {overview?.filters.category_managers.map((cm) => (
@@ -358,7 +495,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                   setPage(0);
                   setSupplierFilter(e.target.value);
                 }}
-                className="w-full min-w-0 px-3 py-2 rounded-[10px] border border-[#E5EAED] bg-[#F8FAFB] text-xs text-[#17232B]"
+                className="crm-input w-full min-w-0 px-3 py-1.5 text-[12px]"
               >
                 <option value="all">All Suppliers</option>
                 {overview?.filters.suppliers.map((sup) => (
@@ -368,9 +505,9 @@ export const CommodityIntelligenceView: React.FC = () => {
                 ))}
               </select>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px]">
                 <div className="flex items-center gap-2.5">
-                  <label className="inline-flex items-center gap-1.5 font-semibold text-[#17232B] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 font-medium text-[#17232B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={top100Only}
@@ -378,7 +515,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                         setPage(0);
                         setTop100Only(e.target.checked);
                       }}
-                      className="rounded border-[#E5EAED] accent-[#F47721]"
+                      className="rounded border-[#D5DDE1] accent-[#F47721]"
                     />
                     Top 100 Only
                   </label>
@@ -388,21 +525,21 @@ export const CommodityIntelligenceView: React.FC = () => {
                         setPage(0);
                         setSourceFilter('all');
                       }}
-                      className="px-2 py-0.5 rounded-full bg-[#FEF3EC] text-[#F47721] font-bold text-[11px] cursor-pointer"
+                      className="px-2 py-0.5 rounded-[4px] bg-[#FEF3EC] text-[#B84F0B] font-medium text-[11px] cursor-pointer"
                     >
-                      {sourceFilter} x
+                      {sourceFilter} ×
                     </button>
                   )}
                 </div>
-                <span className="text-[#71808A] font-medium">
-                  <strong>{mappings.length}</strong> / {totalMappings.toLocaleString()}
+                <span className="text-[#71808A] font-medium tabular-nums">
+                  <strong className="text-[#17232B]">{mappings.length}</strong> / {totalMappings.toLocaleString()}
                 </span>
               </div>
             </div>
           </div>
 
           {/* Mapping Data Table Fitted to Screen with Vertical Scroll Controls */}
-          <div className="rounded-[14px] bg-white border border-[#E5EAED] shadow-xs overflow-hidden w-full min-w-0">
+          <div className="crm-card overflow-hidden w-full min-w-0">
             {isLoadingMappings ? (
               <div className="p-10">
                 <LoadingSpinner message="Loading normalized commodity mappings..." />
@@ -416,8 +553,8 @@ export const CommodityIntelligenceView: React.FC = () => {
               </div>
             ) : (
               <div className="w-full overflow-x-auto overflow-y-auto max-h-[520px]">
-                <table className="w-full text-xs text-left">
-                  <thead className="sticky top-0 z-10 bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-bold text-[#71808A] uppercase">
+                <table className="w-full text-[12px] text-left">
+                  <thead className="sticky top-0 z-10 bg-[#F8FAFB] border-b border-[#E5EAED] text-[11px] font-medium text-[#71808A]">
                     <tr>
                       <th className="px-2 py-2.5 w-7"></th>
                       <th className="px-2.5 py-2.5 whitespace-nowrap">Material</th>
@@ -440,7 +577,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                                 onClick={() =>
                                   setExpandedRowKey(isExpanded ? null : row.material_key)
                                 }
-                                className="p-1 rounded hover:bg-[#E5EAED]/50 text-[#71808A] cursor-pointer"
+                                className="p-1 rounded-[6px] hover:bg-[#F4F6F7] text-[#71808A] cursor-pointer"
                                 title="Expand row details"
                               >
                                 {isExpanded ? (
@@ -452,7 +589,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                             </td>
                             <td className="px-2.5 py-2 whitespace-nowrap">
                               <span
-                                className={`font-mono font-bold block ${
+                                className={`font-mono font-semibold block ${
                                   row.has_missing_material_id
                                     ? 'text-[#D13939]'
                                     : 'text-[#F47721]'
@@ -465,10 +602,10 @@ export const CommodityIntelligenceView: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-2.5 py-2 max-w-[165px]">
-                              <p className="font-semibold text-[#17232B] truncate" title={row.material_description || ''}>
+                              <p className="font-medium text-[#17232B] truncate" title={row.material_description || ''}>
                                 {row.material_description || 'No description'}
                               </p>
-                              <p className="text-[10px] text-[#71808A] truncate">
+                              <p className="text-[11px] text-[#71808A] truncate">
                                 {row.material_content || row.commodities_composition || '—'}
                               </p>
                             </td>
@@ -481,10 +618,10 @@ export const CommodityIntelligenceView: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-2.5 py-2 max-w-[160px]">
-                              <p className="font-semibold text-[#17232B] truncate" title={row.normalized_commodity_name || row.index_reference || ''}>
+                              <p className="font-medium text-[#17232B] truncate" title={row.normalized_commodity_name || row.index_reference || ''}>
                                 {row.normalized_commodity_name || row.index_reference || 'Unmapped'}
                               </p>
-                              <p className="text-[10px] text-[#71808A] truncate">
+                              <p className="text-[11px] text-[#71808A] truncate">
                                 {row.category_manager ? `Mgr: ${row.category_manager}` : '—'}
                               </p>
                             </td>
@@ -494,19 +631,19 @@ export const CommodityIntelligenceView: React.FC = () => {
                               </p>
                             </td>
                             <td className="px-2.5 py-2 text-right whitespace-nowrap">
-                              <span className="font-mono font-bold text-[#17232B] block">
+                              <span className="font-mono font-semibold text-[#17232B] block tabular-nums">
                                 {row.spend_amount !== null
                                   ? formatCurrency(row.spend_amount, false)
                                   : '—'}
                               </span>
-                              <span className="text-[10px] font-mono text-[#71808A]">
+                              <span className="text-[10px] font-mono text-[#71808A] tabular-nums">
                                 {row.spend_pct !== null ? `${row.spend_pct.toFixed(2)}% share` : '—'}
                               </span>
                             </td>
                             <td className="px-2.5 py-2 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5 justify-end">
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${sourceBadgeClass(
+                                  className={`px-2 py-0.5 rounded-[6px] text-[10px] font-medium border ${sourceBadgeClass(
                                     row.source_key
                                   )}`}
                                 >
@@ -514,9 +651,9 @@ export const CommodityIntelligenceView: React.FC = () => {
                                 </span>
                                 <button
                                   onClick={() => setDetailMaterialKey(row.material_key)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-bold text-[#2867E8] bg-[#EFF6FF] hover:bg-[#EFF6FF]/70 border border-[#2867E8]/20 cursor-pointer"
+                                  className="crm-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium cursor-pointer"
                                 >
-                                  <Eye className="w-3 h-3" />
+                                  <Eye className="w-3 h-3 text-[#71808A]" />
                                   Detail
                                 </button>
                               </div>
@@ -527,7 +664,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                               <td colSpan={8} className="px-6 py-3 border-t border-[#E5EAED]">
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[11px]">
                                   <div>
-                                    <span className="font-bold text-[#71808A] uppercase block">
+                                    <span className="font-semibold text-[#71808A] uppercase block">
                                       Commodities Composition
                                     </span>
                                     <span className="text-[#17232B]">
@@ -535,7 +672,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="font-bold text-[#71808A] uppercase block">
+                                    <span className="font-semibold text-[#71808A] uppercase block">
                                       Website / Index Reference
                                     </span>
                                     <span className="text-[#17232B] flex items-center gap-1">
@@ -554,7 +691,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="font-bold text-[#71808A] uppercase block">
+                                    <span className="font-semibold text-[#71808A] uppercase block">
                                       Comments & Data Quality Flags
                                     </span>
                                     <span className="text-[#17232B]">
@@ -575,22 +712,22 @@ export const CommodityIntelligenceView: React.FC = () => {
             )}
 
             {/* Pagination Footer */}
-            <div className="px-4 py-3 border-t border-[#E5EAED] bg-[#F8FAFB] flex items-center justify-between text-xs">
+            <div className="px-4 py-3 border-t border-[#E5EAED] bg-[#F8FAFB] flex items-center justify-between text-[12px]">
               <span className="text-[#71808A]">
-                Page <strong>{page + 1}</strong> of <strong>{totalPages}</strong>
+                Page <strong className="text-[#17232B]">{page + 1}</strong> of <strong className="text-[#17232B]">{totalPages}</strong>
               </span>
               <div className="flex gap-2">
                 <button
                   disabled={page === 0}
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="px-3 py-1 rounded-[8px] border border-[#E5EAED] bg-white font-semibold disabled:opacity-40 cursor-pointer"
+                  className="crm-btn-secondary px-3 py-1 text-[12px] font-medium disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
                 <button
                   disabled={page + 1 >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  className="px-3 py-1 rounded-[8px] border border-[#E5EAED] bg-white font-semibold disabled:opacity-40 cursor-pointer"
+                  className="crm-btn-secondary px-3 py-1 text-[12px] font-medium disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>
@@ -598,24 +735,6 @@ export const CommodityIntelligenceView: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {/* SECTION B: Interactive Agent Retrieval Panel */}
-      {activeSection === 'agent' && (
-        <AgentRunnerPanel
-          seriesCatalog={seriesCatalog}
-          onJobCompleted={handleJobCompleted}
-          presetCommodityKey={presetAgentCommodity}
-        />
-      )}
-
-      {/* SECTION C: Commodity Price Analytics & Comparison Dashboard */}
-      {activeSection === 'prices' && (
-        <MarketPriceDashboard refreshToken={refreshToken} />
-      )}
-
-      {/* SECTION D: Dedicated Commodity RAG Intelligence Assistant */}
-      {activeSection === 'rag' && <CommodityRagAssistant />}
 
       {/* Detail Modal */}
       <MappingDetailModal

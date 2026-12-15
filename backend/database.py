@@ -78,18 +78,33 @@ if not DATABASE_URL:
 # DATABASE ENGINE AND SESSION
 # ==========================================
 
+from core.config import get_settings as _get_ecco_settings
+
+_ecco_cfg = _get_ecco_settings()
+
 connect_args = (
     {"check_same_thread": False}
     if str(DATABASE_URL).startswith("sqlite")
-    else {}
+    else {"options": f"-c statement_timeout={_ecco_cfg.db_statement_timeout_ms}"}
 )
+
+_engine_kwargs = {
+    "connect_args": connect_args,
+    "pool_pre_ping": True,
+}
+if not str(DATABASE_URL).startswith("sqlite"):
+    _engine_kwargs.update(
+        {
+            "pool_size": _ecco_cfg.db_pool_size,
+            "max_overflow": _ecco_cfg.db_max_overflow,
+            "pool_timeout": _ecco_cfg.db_pool_timeout,
+            "pool_recycle": _ecco_cfg.db_pool_recycle,
+        }
+    )
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args=connect_args,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
+    **_engine_kwargs,
 )
 
 SessionLocal = sessionmaker(

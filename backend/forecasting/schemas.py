@@ -55,6 +55,8 @@ experiment_runs = Table(
     Column("promotion_reason", Text, nullable=True),
     Column("train_window", Text, nullable=False),
     Column("eval_window", Text, nullable=False),
+    Column("dataset_version", Text, nullable=True),
+    Column("features_used", JSONVariant, nullable=True),
     Column("created_at", DateTime, nullable=False, default=utc_now),
 )
 
@@ -105,7 +107,7 @@ retraining_jobs = Table(
     "retraining_jobs",
     mlops_metadata,
     Column("job_id", Text, primary_key=True),
-    Column("trigger_type", Text, nullable=False),  # manual | scheduled_check
+    Column("trigger_type", Text, nullable=False),  # manual | scheduled_check | drift_triggered
     Column("task_name", Text, nullable=False),
     Column("status", Text, nullable=False, index=True),  # queued | running | completed | failed
     Column("candidate_count", Integer, nullable=False, default=0),
@@ -115,6 +117,37 @@ retraining_jobs = Table(
     Column("created_at", DateTime, nullable=False, default=utc_now),
     Column("finished_at", DateTime, nullable=True),
 )
+
+
+retrain_schedules = Table(
+    "retrain_schedules",
+    mlops_metadata,
+    Column("schedule_id", Text, primary_key=True),
+    Column("task_name", Text, nullable=False, index=True),
+    Column("entity_key", Text, nullable=False, default="portfolio"),
+    Column("interval_minutes", Integer, nullable=False, default=1440),
+    Column("enabled", Boolean, nullable=False, default=False),
+    Column("last_run_at", DateTime, nullable=True),
+    Column("next_run_at", DateTime, nullable=True),
+    Column("last_status", Text, nullable=True),
+    Column("last_message", Text, nullable=True),
+    Column("created_at", DateTime, nullable=False, default=utc_now),
+    Column("updated_at", DateTime, nullable=False, default=utc_now),
+)
+
+evaluation_cache = Table(
+    "evaluation_cache",
+    mlops_metadata,
+    Column("cache_key", Text, primary_key=True),
+    Column("task_name", Text, nullable=False, index=True),
+    Column("entity_key", Text, nullable=False, index=True),
+    Column("payload", JSONVariant, nullable=False),
+    Column("updated_at", DateTime, nullable=False, default=utc_now),
+)
+
+Index("ix_mlops_reg_task_entity_stage", model_registry.c.task_name, model_registry.c.entity_key, model_registry.c.stage)
+Index("ix_mlops_drift_task_checked", drift_reports.c.task_name, drift_reports.c.checked_at)
+Index("ix_mlops_jobs_task_status", retraining_jobs.c.task_name, retraining_jobs.c.status)
 
 
 def ensure_mlops_schema() -> None:

@@ -24,6 +24,7 @@ from sqlalchemy import (
     JSON,
     MetaData,
     Numeric,
+    String,
     Table,
     Text,
     UniqueConstraint,
@@ -286,6 +287,33 @@ kb_documents = Table(
 )
 
 
+kb_index_meta = Table(
+    "kb_index_meta",
+    commodity_intel_metadata,
+    Column("meta_id", String(32), primary_key=True),
+    Column("index_version", String(64), nullable=False),
+    Column("vector_dim", Integer, nullable=False),
+    Column("doc_count", Integer, nullable=False),
+    Column("source_signature", String(128), nullable=False),
+    Column("updated_at", DateTime, nullable=False, default=datetime.utcnow),
+)
+
+
+rag_query_logs = Table(
+    "rag_query_logs",
+    commodity_intel_metadata,
+    Column("log_id", BigInteger, primary_key=True, autoincrement=True),
+    Column("question", Text, nullable=False),
+    Column("intent", Text, nullable=False, index=True),
+    Column("confidence_score", Float, nullable=False, default=0.0),
+    Column("confidence_label", Text, nullable=False),
+    Column("top_retrieval_score", Float, nullable=False, default=0.0),
+    Column("answered", Boolean, nullable=False, default=True, index=True),
+    Column("failed_reason", Text, nullable=True),
+    Column("created_at", DateTime, nullable=False, default=datetime.utcnow),
+)
+
+
 # Canonical catalog linking source_registry entries & tracked commodity series
 DEFAULT_SOURCE_CATALOG: List[Dict[str, object]] = [
     {
@@ -340,18 +368,19 @@ DEFAULT_SOURCE_CATALOG: List[Dict[str, object]] = [
     {
         "source_key": "sunsirs",
         "source_name": "SunSirs China Commodity Data Group",
-        "adapter_type": "sunsirs_antibot_or_export",
-        "base_url": "http://www.sunsirs.com/uk/sdetail-month--.html",
-        "access_mode": "restricted_antibot_or_local_export",
+        "adapter_type": "sunsirs_api_or_csv_export",
+        "base_url": "https://www.sunsirs.com/uk/sdetail-month--.html",
+        "access_mode": "official_api_or_licensed_csv_export",
         "is_automated": False,
         "supported_frequencies": ["daily", "monthly"],
         "default_frequency": "monthly",
-        "requires_env_key": "SUNSIRS_EXPORT_DIR (optional local CSV export directory)",
+        "requires_env_key": "SUNSIRS_API_URL + SUNSIRS_API_KEY, or SUNSIRS_EXPORT_DIR",
         "last_status": "blocked",
         "notes": (
-            "Target domain sets `<meta name='robots' content='noindex,noarchive'>` and gates HTTP clients behind "
-            "a JavaScript anti-bot cookie challenge (`HW_CHECK`). Automated scraping is prohibited; configure "
-            "`SUNSIRS_EXPORT_DIR` with licensed CSV exports or use public benchmark proxies honestly."
+            "HTTPS endpoint enforces `<meta name='robots' content='noindex,noarchive'>` and JavaScript cookie challenge "
+            "`HW_CHECK` with 0 static table rows; commercial API requires corporate subscription (`support@sunsirs.com`). "
+            "Configure `SUNSIRS_API_URL`/`SUNSIRS_API_KEY` or `SUNSIRS_EXPORT_DIR` CSV exports (`date,value,unit,currency`), "
+            "or compare against transparent World Bank alternative benchmarks."
         ),
     },
     {

@@ -46,9 +46,9 @@ export interface HistoricalSKU {
 
 export const skuService = {
   getSKUs: async (signal?: AbortSignal): Promise<HistoricalSKU[]> => {
-    const [catalogRows, overview] = await Promise.all([
+    const [catalogRows, metricsRes] = await Promise.all([
       apiClient.get<BackendSkuRecord[]>('/api/v1/skus', { signal }),
-      procurementService.getOverview(signal),
+      procurementService.getSkuForecastMetrics(signal),
     ]);
 
     const skuMap = new Map<string, HistoricalSKU>();
@@ -79,7 +79,7 @@ export const skuService = {
       });
     }
 
-    for (const metric of overview.sku_forecast_metrics) {
+    for (const metric of metricsRes.sku_forecast_metrics) {
       const sku = skuMap.get(String(metric.sku_id));
       if (!sku) continue;
 

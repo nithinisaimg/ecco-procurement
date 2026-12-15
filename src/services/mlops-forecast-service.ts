@@ -81,6 +81,7 @@ export interface ModelExplanation {
   method: string;
   base_value?: number;
   message?: string;
+  plain_english_reasons?: string[];
   global_importance: ShapGlobalImportance[];
   local_explanations: Array<{
     month: string;
@@ -95,6 +96,77 @@ export interface ModelExplanation {
   }>;
 }
 
+export interface PreprocessingInspectResponse {
+  task_name: string;
+  entity_key: string;
+  summary: {
+    total_source_records: number;
+    monthly_observations: number;
+    duplicate_records: number;
+    missing_calendar_months: number;
+    missing_months_sample: string[];
+    zero_activity_months: number;
+    null_target_rows: number;
+    negative_values: number;
+    detected_outliers: number;
+    chronological_consistent: boolean;
+    dtype_valid: boolean;
+    data_readiness_score: number;
+    data_readiness_status: string;
+  };
+  recommended_actions: Array<{
+    action_id: string;
+    severity: string;
+    title: string;
+    detail: string;
+    applied_by_default: string;
+  }>;
+  outlier_items: Array<{ month: string; value: number; modified_z: number; direction: string }>;
+}
+
+export interface PreprocessingPreviewResponse {
+  task_name: string;
+  entity_key: string;
+  options: { clip_outliers: boolean; outlier_z_threshold: number; missing_strategy: string };
+  stats: {
+    points: number;
+    filled_zero_points: number;
+    clipped_outlier_points: number;
+    outlier_upper_cap: number | null;
+    raw_mean: number;
+    cleaned_mean: number;
+    raw_std: number;
+    cleaned_std: number;
+  };
+  comparison: Array<{ month: string; raw_value: number; cleaned_value: number; modified: boolean }>;
+}
+
+export interface OptionalModelStatus {
+  model_key: string;
+  label: string;
+  family: string;
+  dependency_ready: boolean;
+  data_ready: boolean;
+  enabled: boolean;
+  hardware: string;
+  min_months_required: number;
+  status_label: string;
+  reason: string;
+}
+
+export interface RetrainScheduleRow {
+  schedule_id: string;
+  task_name: string;
+  entity_key: string;
+  interval_minutes: number;
+  enabled: boolean;
+  last_run_at: string | null;
+  next_run_at: string | null;
+  last_status: string | null;
+  last_message: string | null;
+  scheduler_daemon_active?: boolean;
+}
+
 export interface CandidateEvaluationRow {
   model: string;
   label: string;
@@ -106,8 +178,10 @@ export interface CandidateEvaluationRow {
     horizon_step: number;
     month: string;
     actual: number;
-    forecast: number;
+    predicted?: number;
+    forecast?: number;
     abs_error: number;
+    signed_error?: number;
     pct_error: number | null;
   }>;
   explainability: ModelExplanation;
@@ -333,9 +407,17 @@ export const mlopsForecastService = {
     );
   },
 
-  evaluate(taskName: string, entityKey: string, refresh = false, signal?: AbortSignal) {
+  evaluate(
+    taskName: string,
+    entityKey: string,
+    refresh = false,
+    signal?: AbortSignal,
+    models?: string[],
+    includeWalkForward = true
+  ) {
+    const modelsParam = models && models.length > 0 ? `&models=${encodeURIComponent(models.join(','))}` : '';
     return apiClient.get<EvaluateTaskResponse>(
-      `${BASE}/evaluate?task_name=${encodeURIComponent(taskName)}&entity_key=${encodeURIComponent(entityKey)}&refresh=${refresh}`,
+      `${BASE}/evaluate?task_name=${encodeURIComponent(taskName)}&entity_key=${encodeURIComponent(entityKey)}&refresh=${refresh}&include_walk_forward=${includeWalkForward}${modelsParam}`,
       { signal, timeoutMs: 90000 }
     );
   },
@@ -396,5 +478,114 @@ export const mlopsForecastService = {
       signal,
       timeoutMs: 15000,
     });
+  },
+
+  inspectPreprocessing(taskName: string, entityKey: string, signal?: AbortSignal) {
+    return apiClient.get<PreprocessingInspectResponse>(
+      `${BASE}/preprocessing/inspect?task_name=${encodeURIComponent(taskName)}&entity_key=${encodeURIComponent(entityKey)}`,
+      { signal, timeoutMs: 25000 }
+    );
+  },
+
+  previewPreprocessing(body: {
+    task_name: string;
+    entity_key: string;
+    clip_outliers: boolean;
+    outlier_z_threshold?: number;
+    missing_strategy: 'keep_zero' | 'forward_fill' | 'rolling_median_3';
+  }) {
+    return apiClient.post<PreprocessingPreviewResponse>(`${BASE}/preprocessing/preview`, body, {
+      timeoutMs: 25000,
+    });
+  },
+
+  getOptionalModels(historyMonths = 81, signal?: AbortSignal) {
+    return apiClient.get<{ optional_models: OptionalModelStatus[] }>(
+      `${BASE}/optional-models?history_months=${historyMonths}`,
+      { signal, timeoutMs: 15000 }
+    );
+  },
+
+  runOptionalModel(body: { task_name: string; entity_key: string; model_key: string; horizon?: number }) {
+    return apiClient.post<{ model: string; point_forecast: number[]; epochs: number; sequence_window: number }>(
+      `${BASE}/optional-models/run`,
+      body,
+      { timeoutMs: 60000 }
+    );
+  },
+
+  previewModel(body: { task_name: string; entity_key: string; model_name: string; horizon?: number }) {
+    return apiClient.post<{
+      preview_only: boolean;
+      validated: boolean;
+      alters_champion: boolean;
+      warning: string;
+      task_name: string;
+      entity_key: string;
+      model: string;
+      label: string;
+      model_family: string;
+      interval_method: string;
+      train_period: string;
+      preview_period: string;
+      elapsed_seconds: number;
+      metrics: ForecastMetricsDetail;
+      horizon_metrics: Array<{ horizon_step: number; month: string; actual: number; predicted?: number; forecast?: number; abs_error: number; signed_error?: number; pct_error: number | null }>;
+      explainability: ModelExplanation;
+      hyperparameters: Record<string, unknown>;
+      points: Array<{
+        month: string;
+        actual: number;
+        predicted: number;
+        lower_80: number;
+        upper_80: number;
+        lower_95: number;
+        upper_95: number;
+      }>;
+    }>(`${BASE}/preview`, body, { timeoutMs: 30000 });
+  },
+
+  promoteRun(runId: string, allowOverride = false) {
+    return apiClient.post<{ promoted: boolean; task_name: string; entity_key: string; model_name: string; version: number; notes: string }>(
+      `${BASE}/mlops/promote`,
+      { run_id: runId, allow_override: allowOverride },
+      { timeoutMs: 20000 }
+    );
+  },
+
+  rollbackChampion(taskName: string, entityKey: string, targetRegistryId?: number) {
+    return apiClient.post<{ rolled_back: boolean; task_name: string; entity_key: string; active_model: string; version: number; notes: string }>(
+      `${BASE}/mlops/rollback`,
+      { task_name: taskName, entity_key: entityKey, target_registry_id: targetRegistryId },
+      { timeoutMs: 20000 }
+    );
+  },
+
+  getSchedules(taskName?: string, entityKey?: string, signal?: AbortSignal) {
+    const q = new URLSearchParams();
+    if (taskName) q.set('task_name', taskName);
+    if (entityKey) q.set('entity_key', entityKey);
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    return apiClient.get<{ schedules: RetrainScheduleRow[] }>(`${BASE}/mlops/schedules${qs}`, {
+      signal,
+      timeoutMs: 15000,
+    });
+  },
+
+  configureSchedule(body: { task_name: string; entity_key: string; interval_minutes: number; enabled: boolean }) {
+    return apiClient.post<{ schedule: RetrainScheduleRow }>(`${BASE}/mlops/schedules`, body, {
+      timeoutMs: 15000,
+    });
+  },
+
+  getExportUrl(params: { taskName: string; entityKey: string; model?: string; horizonMonths?: number; format: 'csv' | 'xlsx' }) {
+    const q = new URLSearchParams({
+      task_name: params.taskName,
+      entity_key: params.entityKey,
+      format: params.format,
+      horizon_months: String(params.horizonMonths ?? 12),
+    });
+    if (params.model) q.set('model', params.model);
+    return `${apiClient.getBaseUrl()}${BASE}/export?${q.toString()}`;
   },
 };

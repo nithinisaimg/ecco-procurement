@@ -1,97 +1,75 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ArrowRight,
-  Layers,
-  Database,
-  ShieldCheck,
-  Building2,
-  FileCheck,
-  Search,
-  X,
+  ArrowUpRight,
+  ArrowDownRight,
+  TrendingUp,
+  AlertTriangle,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ResponsiveContainer,
-  ComposedChart,
-  Area,
-  Line,
+  BarChart,
   Bar,
+  Cell,
+  PieChart,
+  Pie,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
 } from 'recharts';
 
-import { procurementService, type ProcurementOverview } from '../../services/procurement-service';
-import { healthService } from '../../services/health-service';
+import {
+  procurementService,
+  type ProcurementOverviewSummary,
+} from '../../services/procurement-service';
+import {
+  recommendationService,
+  type ProcurementInsightsResponse,
+} from '../../services/recommendation-service';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { ErrorBanner } from '../../components/feedback/ErrorBanner';
-import { MetricCard } from '../../components/data-display/MetricCard';
+import { StatusBadge } from '../../components/data-display/StatusBadge';
 import { useCurrency } from '../../context/CurrencyContext';
-import type { HealthStatus, ApiError } from '../../types/api';
+import type { ApiError } from '../../types/api';
 
 const numeric = (value: unknown): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const formatUnits = (value: number): string => {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return value.toLocaleString();
-};
+const formatModelName = (slug: string) =>
+  slug
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 
-interface TrendDataPoint {
-  label: string;
-  spend: number;
-  quantity: number;
-  fulfillment?: number;
-  records?: number;
-}
-
-interface TopCatalogMaterial {
-  materialId: string;
-  skuCode: string;
-  description: string;
-  baseUom: string;
-  totalSpend: number;
-  minUnitPrice: number;
-  maxUnitPrice: number;
-  transactions: number;
-}
+const DONUT_MONO_COLORS = ['#202B32', '#F47721', '#2867E8', '#16A77A', '#71808A'];
 
 export const DashboardView: React.FC = () => {
-  const navigate = useNavigate();
   const { formatCurrency, config } = useCurrency();
-  const [overview, setOverview] = useState<ProcurementOverview | null>(null);
-  const [health, setHealth] = useState<HealthStatus | null>(null);
+  const navigate = useNavigate();
+
+  const [overview, setOverview] = useState<ProcurementOverviewSummary | null>(null);
+  const [insights, setInsights] = useState<ProcurementInsightsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [trendTimeframe, setTrendTimeframe] = useState<'18m' | '60m' | 'annual'>('18m');
-  const [trendMetric, setTrendMetric] = useState<'dual' | 'spend' | 'quantity'>('spend');
-  const [materialSearch, setMaterialSearch] = useState('');
 
-  const fetchDashboardData = useCallback(async (signal?: AbortSignal) => {
+  const fetchOverviewData = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);
     try {
-      const [overviewResult, healthResult] = await Promise.allSettled([
-        procurementService.getOverview(signal),
-        healthService.checkHealth(signal),
+      const [ov, ins] = await Promise.all([
+        procurementService.getOverviewSummary(signal),
+        recommendationService.getInsights(signal).catch(() => null),
       ]);
-
-      if (overviewResult.status === 'fulfilled') {
-        setOverview(overviewResult.value);
-        setError(null);
-      } else {
-        const err = overviewResult.reason as ApiError;
-        if (err?.kind !== 'aborted') {
-          setError(err);
-        }
-      }
-
-      if (healthResult.status === 'fulfilled') {
-        setHealth(healthResult.value);
+      setOverview(ov);
+      if (ins) setInsights(ins);
+      setError(null);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      if (apiErr?.kind !== 'aborted') {
+        setError(apiErr);
       }
     } finally {
       setIsLoading(false);
@@ -100,710 +78,508 @@ export const DashboardView: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchDashboardData(controller.signal);
+    void fetchOverviewData(controller.signal);
 
-    const handleExternalRefresh = () => void fetchDashboardData();
+    const handleExternalRefresh = () => void fetchOverviewData();
     window.addEventListener('ecco:refresh-data', handleExternalRefresh);
-
     return () => {
       controller.abort();
       window.removeEventListener('ecco:refresh-data', handleExternalRefresh);
     };
-  }, [fetchDashboardData]);
+  }, [fetchOverviewData]);
 
-  // 1. Total Converted Spend (from PostgreSQL synthetic overview KPIs or annual summary sum)
-  const totalConvertedSpend = useMemo(() => {
-    if (overview?.kpis?.total_converted_spend_eur !== undefined) {
-      return numeric(overview.kpis.total_converted_spend_eur);
-    }
-    return (overview?.annual_summary ?? []).reduce((acc, r) => acc + numeric(r.total_purchase_spend_eur), 0);
-  }, [overview]);
-
-  // 2. Eligible Spend (Clean, DQ-validated procurement spend)
-  const eligibleSpend = useMemo(() => {
-    if (overview?.kpis?.eligible_spend_eur !== undefined) {
-      return numeric(overview.kpis.eligible_spend_eur);
-    }
-    return totalConvertedSpend;
-  }, [overview, totalConvertedSpend]);
-
-  const compliancePct = overview?.kpis?.compliance_pct ?? 0;
-  const fulfillmentPct = overview?.kpis?.fulfillment_pct ?? 0;
-  const yoyChangePct = overview?.kpis?.yoy_spend_change_pct ?? 0;
-
-  // 3. Pending Local Spend (Spend on records with PO-vs-GR fulfillment discrepancies)
-  const pendingLocalSpend = useMemo(() => {
-    if (overview?.kpis?.pending_local_spend_eur !== undefined) {
-      return numeric(overview.kpis.pending_local_spend_eur);
-    }
-    return (overview?.gap_risk ?? []).reduce((acc, r) => acc + numeric(r.purchase_spend_eur), 0);
-  }, [overview]);
-
-  const pendingSkuCount = overview?.kpis?.pending_sku_count ?? 0;
-
-  // 4. Source Preserved Rows (Exact row count from synthetic.fact_procurement_monthly)
-  const sourcePreservedRows = overview?.kpis?.source_preserved_rows ?? 0;
-
-  // Monthly Trajectory Data
-  const activeTrendData: TrendDataPoint[] = useMemo(() => {
-    if (trendTimeframe === 'annual') {
-      return [...(overview?.annual_summary ?? [])]
-        .sort((a, b) => numeric(a.year) - numeric(b.year))
-        .map((item) => ({
-          label: String(item.year),
-          spend: numeric(item.total_purchase_spend_eur),
-          quantity: numeric(item.total_purchases),
-          fulfillment: numeric(item.purchase_to_demand_ratio_pct),
-        }));
-    }
-    const allMonthly = [...(overview?.monthly_spend ?? [])].sort((a, b) => a.month.localeCompare(b.month));
-    const sliceCount = trendTimeframe === '18m' ? -18 : -60;
-    return allMonthly.slice(sliceCount).map((item) => ({
-      label: item.month.substring(0, 7),
-      spend: numeric(item.total_spend),
-      quantity: numeric(item.total_quantity),
-      records: numeric(item.purchase_records),
-    }));
-  }, [overview, trendTimeframe]);
-
-  // Material Group Spend Distribution (from PostgreSQL)
-  const materialGroups = useMemo(() => overview?.material_groups ?? [], [overview]);
-
-  // Top 5 Catalog Materials by Total Spend (from PostgreSQL)
-  const topCatalogMaterials: TopCatalogMaterial[] = useMemo(
-    () => overview?.top_materials ?? [],
-    [overview]
-  );
-
-  const bestForecastModel = useMemo(() => {
+  const bestModel = useMemo(() => {
     const sorted = [...(overview?.forecast_metrics ?? [])].sort(
       (a, b) => numeric(a.WAPE_pct) - numeric(b.WAPE_pct)
     );
     return sorted[0] ?? null;
   }, [overview]);
 
-  const filteredCatalogMaterials = useMemo(() => {
-    if (!materialSearch.trim()) return topCatalogMaterials;
-    const term = materialSearch.toLowerCase();
-    return topCatalogMaterials.filter(
-      (m) =>
-        m.materialId.toLowerCase().includes(term) ||
-        m.skuCode.toLowerCase().includes(term) ||
-        m.description.toLowerCase().includes(term) ||
-        m.baseUom.toLowerCase().includes(term)
+  const trendData = useMemo<
+    Array<{ label: string; spend: number; volume: number }>
+  >(() => {
+    if (trendTimeframe === 'annual') {
+      return [...(overview?.annual_summary ?? [])]
+        .sort((a, b) => numeric(a.year) - numeric(b.year))
+        .map((r) => ({
+          label: String(r.year),
+          spend: numeric(r.total_purchase_spend_eur),
+          volume: numeric(r.total_purchases),
+        }));
+    }
+    const monthly = [...(overview?.monthly_spend ?? [])].sort((a, b) =>
+      a.month.localeCompare(b.month)
     );
-  }, [topCatalogMaterials, materialSearch]);
+    const sliceCount = trendTimeframe === '18m' ? -18 : -60;
+    return monthly.slice(sliceCount).map((m) => ({
+      label: m.month.slice(0, 7),
+      spend: numeric(m.total_spend),
+      volume: numeric(m.total_quantity),
+    }));
+  }, [overview, trendTimeframe]);
 
-  const topSuppliers = useMemo(() => {
-    return [...(overview?.top_suppliers ?? [])]
-      .sort((a, b) => numeric(b.total_spend) - numeric(a.total_spend))
-      .slice(0, 5);
-  }, [overview]);
+  const windowSpendTotal = useMemo(
+    () => trendData.reduce((acc, row) => acc + row.spend, 0),
+    [trendData]
+  );
 
   if (isLoading && !overview) {
-    return <LoadingSpinner message="Assembling executive procurement command center overview..." />;
+    return <LoadingSpinner message="Loading procurement overview and backend insights..." />;
   }
 
+  const totalSkus = overview?.meta?.sku_count ?? null;
+  const totalSuppliers = overview?.meta?.vendor_count ?? null;
+  const totalRecords = overview?.kpis?.source_preserved_rows ?? null;
+  const demandTrendPct = overview?.kpis?.yoy_spend_change_pct ?? null;
+  const forecastLabel = bestModel ? formatModelName(bestModel.model) : null;
+  const forecastWape = bestModel ? numeric(bestModel.WAPE_pct) : null;
+  const stockoutRiskCount =
+    insights?.stockout_risks?.length ?? overview?.kpis?.pending_sku_count ?? null;
+  const topCommoditySwing = insights?.commodity_fluctuations?.[0] ?? null;
+
+  // Compact top findings styled with Figma pastel pill vocabulary
+  const keyFindings: Array<{
+    tag: string;
+    title: string;
+    detail: string;
+    tone: 'amber' | 'blue' | 'violet' | 'rose' | 'emerald';
+    to: string;
+  }> = [];
+  if (insights) {
+    if (insights.increasing_demand[0]) {
+      const topInc = insights.increasing_demand[0];
+      keyFindings.push({
+        tag: `Demand +${topInc.change_pct}%`,
+        title: topInc.description,
+        detail: `${topInc.evidence}. Review safety-stock coverage.`,
+        tone: 'amber',
+        to: '/insights',
+      });
+    }
+    if (insights.stockout_risks[0]) {
+      const topRisk = insights.stockout_risks[0];
+      keyFindings.push({
+        tag: `${topRisk.risk_level} Stockout Risk`,
+        title: topRisk.description,
+        detail: `${topRisk.evidence} (${insights.stockout_risks.length} flagged SKUs).`,
+        tone: 'rose',
+        to: '/insights',
+      });
+    }
+    if (insights.supplier_concerns[0]) {
+      const topSup = insights.supplier_concerns[0];
+      keyFindings.push({
+        tag: `OTIF ${topSup.avg_otif_pct}%`,
+        title: topSup.vendor_name,
+        detail: `Average lead time ${topSup.avg_lead_days} days across vendor lines.`,
+        tone: topSup.severity === 'Critical' ? 'rose' : 'violet',
+        to: '/suppliers',
+      });
+    }
+    if (topCommoditySwing) {
+      keyFindings.push({
+        tag: `${topCommoditySwing.yoy_change_pct >= 0 ? '+' : ''}${topCommoditySwing.yoy_change_pct}% YoY`,
+        title: topCommoditySwing.commodity_name,
+        detail: `${topCommoditySwing.source_type} • ${topCommoditySwing.alert_level} move.`,
+        tone: 'blue',
+        to: '/commodity-intelligence',
+      });
+    }
+  }
+
+  const pillClassMap: Record<'amber' | 'blue' | 'violet' | 'rose' | 'emerald', string> = {
+    amber: 'bg-[#FEF3EC] text-[#B84F0B]',
+    blue: 'bg-[#EBF2FE] text-[#1D54C4]',
+    violet: 'bg-[#FEF3EC] text-[#B84F0B]',
+    rose: 'bg-[#FDECEC] text-[#B32828]',
+    emerald: 'bg-[#EBF7F2] text-[#117A5A]',
+  };
+
+  const materialGroupSlices = (overview?.material_groups ?? []).slice(0, 5);
+  const topMaterials = (overview?.top_materials ?? []).slice(0, 5);
+
   return (
-    <div className="space-y-4">
-      {error && <ErrorBanner error={error} onRetry={() => void fetchDashboardData()} />}
+    <div className="space-y-6">
+      {error && <ErrorBanner error={error} onRetry={() => void fetchOverviewData()} />}
 
-      {/* Page Heading & Provenance Indicator */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#F47721] mb-0.5">
-            ECCO PROCUREMENT INTELLIGENCE
-          </div>
-          <h2 className="text-xl md:text-2xl font-extrabold text-[#17232B] font-sans tracking-tight m-0">
-            Executive Procurement Overview
-          </h2>
-          <p className="text-xs text-[#71808A] mt-0.5 max-w-3xl">
-            Enterprise multi-tier raw material forecasting, spend trajectory, and supplier demand alignment analytics.
-          </p>
-        </div>
+      {/* Row 1: Unified Procurement Summary Strip */}
+      <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] overflow-hidden">
+        {totalSkus !== null && (
+          <button
+            type="button"
+            onClick={() => navigate('/skus')}
+            className="text-left p-4 sm:px-5 hover:bg-[#F8FAFB] transition-colors cursor-pointer"
+          >
+            <span className="text-xs font-medium text-[#55646E] block">Total SKUs</span>
+            <strong className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] text-[#17232B] tabular-nums block mt-1">
+              {totalSkus.toLocaleString()} Materials
+            </strong>
+            <span className="text-[11px] text-[#6E7E88] block mt-1">Footwear components & raw hides</span>
+          </button>
+        )}
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E5EAED] text-xs shadow-sm" title={overview?.meta?.disclaimer}>
-            <Database className="w-3.5 h-3.5 text-[#F47721]" />
-            <span className="text-[11px] font-semibold text-[#17232B]">
-              PostgreSQL + Synthetic 81-Month Dataset ({overview?.historical_period ?? '2020-01 to 2026-09'})
+        {totalSuppliers !== null && (
+          <button
+            type="button"
+            onClick={() => navigate('/suppliers')}
+            className="text-left p-4 sm:px-5 hover:bg-[#F8FAFB] transition-colors cursor-pointer"
+          >
+            <span className="text-xs font-medium text-[#55646E] block">Active Suppliers</span>
+            <strong className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] text-[#17232B] tabular-nums block mt-1">
+              {totalSuppliers.toLocaleString()} Vendors
+            </strong>
+            <span className="text-[11px] text-[#6E7E88] block mt-1">Contracted tanneries & partners</span>
+          </button>
+        )}
+
+        {totalRecords !== null && (
+          <button
+            type="button"
+            onClick={() => navigate('/purchases')}
+            className="text-left p-4 sm:px-5 hover:bg-[#F8FAFB] transition-colors cursor-pointer"
+          >
+            <span className="text-xs font-medium text-[#55646E] block">Purchase Records</span>
+            <strong className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] text-[#17232B] tabular-nums block mt-1">
+              {totalRecords.toLocaleString()} Rows
+            </strong>
+            <span className="text-[11px] text-[#6E7E88] block mt-1">Historical PO & receipt ledger</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => navigate('/forecasts')}
+          className="text-left p-4 sm:px-5 hover:bg-[#F8FAFB] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Selected Demand Model</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#EBF7F2] text-[#117A5A] tabular-nums">
+              {forecastWape !== null ? `${forecastWape.toFixed(1)}% WAPE` : 'Validated'}
             </span>
           </div>
-        </div>
+          <strong className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] text-[#F47721] block mt-1 truncate">
+            {forecastLabel || 'Evaluating...'}
+          </strong>
+          <span className="text-[11px] text-[#6E7E88] block mt-1">Out-of-sample holdout champion</span>
+        </button>
       </div>
 
-      {/* 4 Primary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <MetricCard
-          title={`Total Converted Spend (${config.code})`}
-          value={formatCurrency(totalConvertedSpend)}
-          subtitle={`Cumulative spend across ${overview?.kpis?.plant_count ?? 6} global plants`}
-          icon={<Building2 className="w-4 h-4 text-[#F47721]" />}
-          trend={{ value: yoyChangePct, label: 'YoY' }}
-          isLoading={isLoading}
-        />
-        <MetricCard
-          title="Eligible Spend"
-          value={formatCurrency(eligibleSpend)}
-          subtitle={`${compliancePct.toFixed(1)}% DQ-verified spend • ${fulfillmentPct.toFixed(1)}% GR/PO`}
-          icon={<ShieldCheck className="w-4 h-4 text-[#16A77A]" />}
-          trend={{ value: compliancePct, label: 'valid' }}
-          isLoading={isLoading}
-        />
-        <MetricCard
-          title="Pending Local Spend"
-          value={formatCurrency(pendingLocalSpend)}
-          subtitle="PO-to-GR fulfillment variance review exposure"
-          icon={<Layers className="w-4 h-4 text-[#2867E8]" />}
-          badge={`${pendingSkuCount} SKUs`}
-          isLoading={isLoading}
-        />
-        <MetricCard
-          title="Source Preserved Rows"
-          value={sourcePreservedRows.toLocaleString()}
-          subtitle="Monthly procurement fact rows (synthetic demo)"
-          icon={<FileCheck className="w-4 h-4 text-[#F47721]" />}
-          badge={`${overview?.kpis?.total_months ?? 81} Months`}
-          isLoading={isLoading}
-        />
-      </div>
-
-      {/* Analytics Section: Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Monthly Converted Spend Trajectory (7 cols) */}
-        <div className="lg:col-span-7 rounded-xl bg-white border border-[#E5EAED] p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E5EAED] gap-3">
-            <div>
-              <h3 className="text-base font-bold text-[#17232B] m-0">
-                Monthly Converted Spend Trajectory
-              </h3>
-              <p className="text-xs text-[#71808A] mt-0.5">
-                {trendTimeframe === 'annual'
-                  ? `7-year historical procurement spend (${config.symbol}) and GR/PO fulfillment percentage`
-                  : `Time-series monthly procurement spend in ${config.code} and order volume evolution`}
-              </p>
-            </div>
-
-            {/* Timeframe Controls */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-lg border border-[#E5EAED]">
-                <button
-                  onClick={() => setTrendTimeframe('18m')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    trendTimeframe === '18m'
-                      ? 'bg-white text-[#17232B] shadow-xs'
-                      : 'text-[#71808A] hover:text-[#17232B]'
-                  }`}
-                >
-                  18M
-                </button>
-                <button
-                  onClick={() => setTrendTimeframe('60m')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    trendTimeframe === '60m'
-                      ? 'bg-white text-[#17232B] shadow-xs'
-                      : 'text-[#71808A] hover:text-[#17232B]'
-                  }`}
-                >
-                  60M
-                </button>
-                <button
-                  onClick={() => setTrendTimeframe('annual')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    trendTimeframe === 'annual'
-                      ? 'bg-[#F47721] text-white shadow-xs'
-                      : 'text-[#71808A] hover:text-[#17232B]'
-                  }`}
-                >
-                  5-Yr Annual
-                </button>
+      {/* Row 2: Primary Spend Trend (Left/Primary) + Attention & Risk Signals (Right/Secondary) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Primary Spend Trend Surface */}
+        <div className="lg:col-span-8 rounded-[8px] bg-white border border-[#E2E7EB] p-5 shadow-[0_1px_2px_rgba(23,35,43,0.04)] flex flex-col gap-3">
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
+                  Procurement Spend Trend ({config.code})
+                </h2>
+                <div className="flex items-center gap-2.5 mt-2 flex-wrap">
+                  <strong className="text-[26px] font-semibold tracking-[-0.02em] text-[#17232B] tabular-nums">
+                    {formatCurrency(windowSpendTotal)}
+                  </strong>
+                  {demandTrendPct !== null && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-medium tabular-nums ${
+                        demandTrendPct >= 0
+                          ? 'bg-[#EBF7F2] text-[#117A5A]'
+                          : 'bg-[#FDECEC] text-[#B32828]'
+                      }`}
+                    >
+                      {demandTrendPct >= 0 ? (
+                        <ArrowUpRight className="w-3 h-3" />
+                      ) : (
+                        <ArrowDownRight className="w-3 h-3" />
+                      )}
+                      {demandTrendPct >= 0 ? '+' : ''}
+                      {demandTrendPct.toFixed(1)}% YoY
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#55646E] m-0 mt-1">
+                  Window Total • {overview?.historical_period ?? '2020-01 to 2026-09'}
+                </p>
               </div>
 
-              {trendTimeframe !== 'annual' && (
-                <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-lg border border-[#E5EAED]">
-                  <button
-                    onClick={() => setTrendMetric('spend')}
-                    className={`px-2 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                      trendMetric === 'spend'
-                        ? 'bg-white text-[#2867E8] shadow-xs'
-                        : 'text-[#71808A]'
-                    }`}
-                  >
-                    Spend
-                  </button>
-                  <button
-                    onClick={() => setTrendMetric('dual')}
-                    className={`px-2 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                      trendMetric === 'dual'
-                        ? 'bg-white text-[#17232B] shadow-xs'
-                        : 'text-[#71808A]'
-                    }`}
-                  >
-                    Dual
-                  </button>
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <div className="inline-flex items-center rounded-[6px] border border-[#E2E7EB] bg-[#F4F6F7] p-0.5">
+                  {(['18m', '60m', 'annual'] as const).map((tf) => (
+                    <button
+                      key={tf}
+                      type="button"
+                      onClick={() => setTrendTimeframe(tf)}
+                      className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-colors ${
+                        trendTimeframe === tf
+                          ? 'bg-[#202B32] text-white font-semibold'
+                          : 'text-[#55646E] font-medium hover:text-[#17232B]'
+                      }`}
+                    >
+                      {tf === 'annual' ? 'Annual' : tf.toUpperCase()}
+                    </button>
+                  ))}
                 </div>
-              )}
+                <Link
+                  to="/purchases"
+                  className="crm-btn-secondary"
+                >
+                  <span>Ledger</span>
+                  <ArrowRight className="w-3 h-3 text-[#55646E]" />
+                </Link>
+              </div>
             </div>
           </div>
 
-          <div className="h-[310px] w-full pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-              {trendTimeframe === 'annual' ? (
-                <ComposedChart
-                  data={activeTrendData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                  <XAxis dataKey="label" stroke="#71808A" fontSize={11} tickLine={false} />
-                  <YAxis
-                    yAxisId="left"
-                    stroke="#71808A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(val) => formatCurrency(val)}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    stroke="#16A77A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    domain={[70, 105]}
-                    tickFormatter={(val) => `${val.toFixed(1)}%`}
-                  />
-                  <Tooltip
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
-                        return (
-                          <div className="bg-white border border-[#E5EAED] rounded-lg p-3 shadow-lg text-xs space-y-1">
-                            <p className="font-bold text-[#17232B]">Year {label}</p>
-                            <p className="text-[#2867E8] font-semibold">
-                              Spend: {formatCurrency(payload[0].value as number)}
-                            </p>
-                            {payload[1] && (
-                              <p className="text-[#16A77A] font-semibold">
-                                Demand Fulfillment: {Number(payload[1].value).toFixed(2)}%
-                              </p>
-                            )}
+          <div className="flex-1 min-h-[290px] w-full pt-1">
+            <ResponsiveContainer width="100%" height="100%" minHeight={290}>
+              <BarChart data={trendData} margin={{ top: 6, right: 12, left: 4, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  stroke="#6E7E88"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2E7EB' }}
+                />
+                <YAxis
+                  stroke="#6E7E88"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => formatCurrency(v)}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(244, 119, 33, 0.05)' }}
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      const d = payload[0].payload as { spend: number; volume: number };
+                      return (
+                        <div className="bg-white border border-[#CBD4DA] rounded-[6px] px-3 py-2 shadow-[0_8px_20px_-4px_rgba(23,35,43,0.14)] text-xs space-y-1">
+                          <div className="font-semibold text-[#17232B]">{label}</div>
+                          <div className="text-[#17232B] tabular-nums">
+                            Spend: <strong className="font-semibold">{formatCurrency(d.spend)}</strong>
                           </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                  <Bar
-                    yAxisId="left"
-                    dataKey="spend"
-                    name={`Annual Spend (${config.code})`}
-                    fill="#2867E8"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={55}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="fulfillment"
-                    name="Fulfillment Ratio (%)"
-                    stroke="#16A77A"
-                    strokeWidth={3}
-                    dot={{ r: 4, fill: '#16A77A' }}
-                  />
-                </ComposedChart>
-              ) : (
-                <ComposedChart
-                  data={activeTrendData}
-                  margin={{ top: 10, right: 15, left: 10, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient id="spendBlueGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2867E8" stopOpacity={0.22} />
-                      <stop offset="95%" stopColor="#2867E8" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                  <XAxis dataKey="label" stroke="#71808A" fontSize={11} tickLine={false} />
-                  <YAxis
-                    yAxisId="left"
-                    stroke="#71808A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(val) => formatCurrency(val)}
-                  />
-                  {trendMetric === 'dual' && (
-                    <YAxis
-                      yAxisId="right"
-                      orientation="right"
-                      stroke="#F47721"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(val) => formatUnits(val)}
-                    />
-                  )}
-                  <Tooltip
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
-                        return (
-                          <div className="bg-white border border-[#E5EAED] rounded-lg p-3 shadow-lg text-xs space-y-1">
-                            <p className="font-bold text-[#17232B]">{label}</p>
-                            {payload.map((item) => (
-                              <p key={item.name} style={{ color: item.color }} className="font-semibold">
-                                {item.name}: {item.dataKey === 'spend' ? formatCurrency(item.value as number) : `${formatUnits(item.value as number)} units`}
-                              </p>
-                            ))}
+                          <div className="text-[11px] text-[#55646E] tabular-nums">
+                            Volume: {d.volume.toLocaleString()} units
                           </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                  <Area
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="spend"
-                    name="Monthly Converted Spend"
-                    stroke="#2867E8"
-                    strokeWidth={2.5}
-                    fill="url(#spendBlueGradient)"
-                  />
-                  {trendMetric === 'dual' && (
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="quantity"
-                      name="Purchased Volume"
-                      stroke="#F47721"
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  )}
-                </ComposedChart>
-              )}
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Bar
+                  dataKey="spend"
+                  name="Spend"
+                  fill="#DDE4E8"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={36}
+                  activeBar={{ fill: '#F47721' }}
+                />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Right: Spend by Material Group (5 cols) */}
-        <div className="lg:col-span-5 rounded-xl bg-white border border-[#E5EAED] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED] mb-3">
-            <div>
-              <h3 className="text-base font-bold text-[#17232B] m-0">
-                Spend by Material Group
-              </h3>
-              <p className="text-xs text-[#71808A] mt-0.5">
-                Direct material spend distribution by commodity class
-              </p>
+        {/* Right Insights & Risk Feed */}
+        <div className="lg:col-span-4 rounded-[8px] bg-white border border-[#E2E7EB] p-5 shadow-[0_1px_2px_rgba(23,35,43,0.04)] flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E7EB]">
+              <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
+                Key Insights & Risks
+              </h2>
+              <Link
+                to="/insights"
+                className="text-xs font-medium text-[#F47721] hover:text-[#D86211] inline-flex items-center gap-1"
+              >
+                <span>View all</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
             </div>
+
+            {keyFindings.length === 0 ? (
+              <p className="text-xs text-[#55646E] m-0 leading-relaxed">
+                No immediate procurement anomalies flagged for the active dataset ({overview?.historical_period ?? '2020-01 to 2026-09'}).
+              </p>
+            ) : (
+              <div className="divide-y divide-[#E2E7EB]">
+                {keyFindings.map((item, idx) => (
+                  <Link
+                    key={idx}
+                    to={item.to}
+                    className="block py-3 first:pt-0 last:pb-0 group"
+                  >
+                    <span
+                      className={`inline-block px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold mb-1.5 ${pillClassMap[item.tone]}`}
+                    >
+                      {item.tag}
+                    </span>
+                    <div className="text-[13px] font-semibold text-[#17232B] group-hover:text-[#F47721] transition-colors truncate">
+                      {item.title}
+                    </div>
+                    <p className="text-xs text-[#55646E] m-0 mt-0.5 leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-[#E2E7EB] flex items-center justify-between text-[11px] text-[#55646E]">
+            <span>
+              {stockoutRiskCount !== null ? `${stockoutRiskCount} SKU alerts monitored` : 'Live analytics'}
+            </span>
             <Link
-              to="/commodities"
-              className="text-xs font-semibold text-[#F47721] hover:underline flex items-center gap-0.5"
+              to="/forecasts"
+              className="font-medium text-[#2867E8] hover:underline inline-flex items-center gap-1"
             >
-              <span>Exposure</span>
+              Open Forecasting
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-
-          <div className="space-y-3.5 pt-1">
-            {materialGroups.map((group, index) => (
-              <div key={group.name} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#F4F6F7] text-[10px] font-bold text-[#71808A] flex items-center justify-center">
-                      #{index + 1}
-                    </span>
-                    <span className="font-semibold text-[#17232B] truncate max-w-[210px]">
-                      {group.name}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-bold text-[#17232B] font-mono">
-                      {formatCurrency(group.spend)}
-                    </span>
-                    <span className="text-[11px] text-[#71808A] ml-1.5 font-medium">
-                      ({group.percentage}%)
-                    </span>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div className="h-2 w-full bg-[#F4F6F7] rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${group.percentage * 2.2}%`,
-                      backgroundColor: group.color,
-                    }}
-                  />
-                </div>
-
-                <div className="flex justify-between text-[10px] text-[#71808A]">
-                  <span>Catalog count: {group.count}</span>
-                  <span className="font-medium text-[#16A77A]">Active Sourcing</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-3.5 mt-3.5 border-t border-[#E5EAED] flex items-center justify-between text-[11px] text-[#71808A]">
-            <span>{(overview?.meta?.sku_count ?? 1200).toLocaleString()} Active Catalog Materials</span>
-            <span className="font-semibold text-[#17232B]">{overview?.meta?.commodity_count ?? 13} Monitored Commodities</span>
-          </div>
         </div>
       </div>
 
-      {/* Full-Width Card: Top 5 Catalog Materials by Total Spend */}
-      <div className="rounded-xl bg-white border border-[#E5EAED] shadow-[0_1px_3px_rgba(0,0,0,0.05)] overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-[#E5EAED] flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-[#17232B] m-0">
-              Top 5 Catalog Materials by Total Spend
-            </h3>
-            <p className="text-xs text-[#71808A] mt-0.5">
-              Highest volume production SKUs ranked by cumulative purchase spend across authoritative ledger
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-              <input
-                type="text"
-                value={materialSearch}
-                onChange={(e) => setMaterialSearch(e.target.value)}
-                placeholder="Search catalog materials..."
-                className="w-48 sm:w-56 bg-[#F4F6F7] border border-[#E5EAED] rounded-lg pl-7 pr-6 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] focus:bg-white"
-              />
-              <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-              {materialSearch && (
-                <button
-                  type="button"
-                  onClick={() => setMaterialSearch('')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
+      {/* Row 3: Top Materials Table + Category Breakdown */}
+      {(topMaterials.length > 0 || materialGroupSlices.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {topMaterials.length > 0 && (
+            <div className="lg:col-span-8 rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] overflow-hidden flex flex-col">
+              <div className="px-5 py-3.5 border-b border-[#E2E7EB] flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
+                  Top Footwear Materials by Spend
+                </h2>
+                <Link
+                  to="/skus"
+                  className="crm-btn-secondary"
                 >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
+                  <span>Explore Catalog</span>
+                  <ArrowRight className="w-3 h-3 text-[#55646E]" />
+                </Link>
+              </div>
+              <div className="overflow-x-auto flex-1">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F8FAFB] border-b border-[#E2E7EB] text-[#55646E] text-[11px] font-semibold">
+                      <th className="px-4 py-2.5">Material</th>
+                      <th className="px-4 py-2.5">Group</th>
+                      <th className="px-4 py-2.5 text-right">PO Lines</th>
+                      <th className="px-4 py-2.5 text-right">Total Spend</th>
+                      <th className="px-4 py-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E7EB]">
+                    {topMaterials.map((mat) => (
+                      <tr key={mat.materialId} className="hover:bg-[#F8FAFB] transition-colors">
+                        <td className="px-4 py-2.5">
+                          <div className="font-semibold text-[#17232B] truncate max-w-[240px]">
+                            {mat.description}
+                          </div>
+                          <div className="text-[11px] font-mono text-[#55646E]">
+                            {mat.skuCode}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EBF2FE] text-[#1D54C4] text-[11px] font-medium">
+                            {mat.materialGroup}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#55646E] tabular-nums">
+                          {mat.transactions.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold text-[#117A5A] tabular-nums">
+                          {formatCurrency(mat.totalSpend)}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <StatusBadge status="Active" size="sm" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <button
-              type="button"
-              className="px-2.5 py-1.5 bg-[#202B32] hover:bg-[#2C3842] text-white text-xs font-semibold rounded-lg flex items-center gap-1 shadow-xs cursor-pointer"
-              title="Filter catalog materials"
-            >
-              <Search className="w-3 h-3" />
-              <span>Search</span>
-            </button>
-            <Link
-              to="/skus"
-              className="text-xs font-semibold text-[#F47721] hover:underline flex items-center gap-1 shrink-0 ml-1"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
+          )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] uppercase text-[10px] font-bold tracking-wider">
-                <th className="p-3.5">Material ID</th>
-                <th className="p-3.5">Description</th>
-                <th className="p-3.5 text-center">Base UOM</th>
-                <th className="p-3.5 text-right">Total Spend</th>
-                <th className="p-3.5 text-right">Min Unit Price</th>
-                <th className="p-3.5 text-right">Max Unit Price</th>
-                <th className="p-3.5 text-center">Transactions</th>
-                <th className="p-3.5 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
-              {filteredCatalogMaterials.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="p-8 text-center text-xs text-[#71808A]">
-                    No catalog materials found matching "{materialSearch}".
-                  </td>
-                </tr>
-              ) : (
-                filteredCatalogMaterials.map((mat) => (
-                <tr key={mat.materialId} className="hover:bg-[#F8FAFB] transition-colors">
-                  <td className="p-3.5">
-                    <span className="font-mono font-bold text-[#2867E8]">
-                      {mat.materialId}
-                    </span>
-                    <span className="block text-[10px] text-[#71808A] font-mono mt-0.5">
-                      {mat.skuCode}
-                    </span>
-                  </td>
-                  <td className="p-3.5">
-                    <span className="font-semibold text-[#17232B] block">
-                      {mat.description}
-                    </span>
-                    <span className="text-[11px] text-[#71808A]">
-                      High volume direct footwear production
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-center">
-                    <span className="px-2 py-0.5 rounded bg-[#F4F6F7] text-[10px] font-semibold text-[#71808A] border border-[#E5EAED]">
-                      {mat.baseUom}
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-right font-mono font-bold text-[#17232B]">
-                    {formatCurrency(mat.totalSpend)}
-                  </td>
-                  <td className="p-3.5 text-right font-mono text-[#71808A]">
-                    {formatCurrency(mat.minUnitPrice, false)}
-                  </td>
-                  <td className="p-3.5 text-right font-mono text-[#71808A]">
-                    {formatCurrency(mat.maxUnitPrice, false)}
-                  </td>
-                  <td className="p-3.5 text-center font-mono text-xs text-[#71808A]">
-                    {mat.transactions} PO lines
-                  </td>
-                  <td className="p-3.5 text-center">
-                    <button
-                      onClick={() => navigate('/forecasts')}
-                      className="px-2.5 py-1 text-xs font-semibold text-[#2867E8] bg-[#EDF4FF] hover:bg-[#DCE9FC] border border-[#CDE0FC] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
-                      title="Inspect time-series forecast models for this material"
+          {materialGroupSlices.length > 0 && (
+            <div className="lg:col-span-4 rounded-[8px] bg-white border border-[#E2E7EB] p-5 shadow-[0_1px_2px_rgba(23,35,43,0.04)] flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E7EB]">
+                <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
+                  Material Categories
+                </h2>
+                <TrendingUp className="w-4 h-4 text-[#F47721]" />
+              </div>
+
+              <div className="h-[190px] w-full relative my-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={materialGroupSlices}
+                      dataKey="spend"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={56}
+                      outerRadius={80}
+                      paddingAngle={2}
+                      stroke="none"
                     >
-                      <span>View Forecast</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </td>
-                </tr>
-              )))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                      {materialGroupSlices.map((_, idx) => (
+                        <Cell
+                          key={`cat-slice-${idx}`}
+                          fill={DONUT_MONO_COLORS[idx % DONUT_MONO_COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(val: unknown, name: unknown) => [
+                        formatCurrency(Number(val)),
+                        String(name),
+                      ]}
+                      contentStyle={{
+                        borderRadius: '6px',
+                        border: '1px solid #CBD4DA',
+                        fontSize: '12px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-lg font-semibold text-[#17232B] leading-tight tabular-nums">
+                    {totalSkus !== null ? totalSkus.toLocaleString() : materialGroupSlices.length}
+                  </span>
+                  <span className="text-[11px] font-medium text-[#55646E]">Materials</span>
+                </div>
+              </div>
 
-      {/* Top Suppliers by Spend Allocation & Operational Signals */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl bg-white border border-[#E5EAED] p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED] mb-3.5">
-            <div>
-              <h3 className="text-base font-bold text-[#17232B] m-0">
-                Top Sourcing Partners by Spend Share
-              </h3>
-              <p className="text-xs text-[#71808A] mt-0.5">
-                Primary suppliers ranked by contracted volume across authoritative ledger
-              </p>
-            </div>
-            <Link
-              to="/suppliers"
-              className="text-xs font-semibold text-[#F47721] hover:underline flex items-center gap-1 shrink-0"
-            >
-              <span>View Directory</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="space-y-3.5">
-            {topSuppliers.map((supplier, idx) => {
-              const maxSpend = numeric(topSuppliers[0]?.total_spend || 1);
-              const spend = numeric(supplier.total_spend);
-              const pct = maxSpend > 0 ? (spend / maxSpend) * 100 : 0;
-
-              return (
-                <div key={supplier.supplier_id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-[#F4F6F7] text-[10px] font-bold text-[#71808A] flex items-center justify-center">
-                        #{idx + 1}
-                      </span>
-                      <span className="font-semibold text-[#17232B] truncate max-w-[240px]">
-                        {supplier.supplier_name}
-                      </span>
+              <div className="space-y-1.5 pt-2.5 border-t border-[#E2E7EB]">
+                {materialGroupSlices.map((g, idx) => (
+                  <div key={g.name} className="flex items-center justify-between text-xs gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-[2px] shrink-0"
+                        style={{ backgroundColor: DONUT_MONO_COLORS[idx % DONUT_MONO_COLORS.length] }}
+                      />
+                      <span className="text-[#17232B] font-medium truncate">{g.name}</span>
                     </div>
-                    <span className="font-mono font-bold text-[#17232B]">
-                      {formatCurrency(spend)}
+                    <span className="font-mono text-[11px] text-[#55646E] tabular-nums shrink-0">
+                      {g.percentage.toFixed(1)}%
                     </span>
                   </div>
-                  <div className="h-1.5 w-full bg-[#F4F6F7] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#2867E8] rounded-full transition-all duration-500"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-[10px] text-[#71808A]">
-                    <span>{supplier.purchase_records} historical purchase orders</span>
-                    <span>{formatUnits(numeric(supplier.total_quantity))} units delivered</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Real Analytical Insights & Action Items */}
-        <div className="rounded-xl bg-white border border-[#E5EAED] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.05)] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED] mb-3.5">
-              <div>
-                <h3 className="text-base font-bold text-[#17232B] m-0">
-                  Procurement Exception & Governance Signals
-                </h3>
-                <p className="text-xs text-[#71808A] mt-0.5">
-                  Algorithmic alerts synthesized from actual transaction variance
-                </p>
-              </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDF]">
-                Verified
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <div className="p-3 rounded-lg bg-[#F8FAFB] border border-[#E5EAED]">
-                <b className="text-xs font-bold text-[#17232B] block">
-                  Material Gap Priority Queue ({pendingSkuCount} SKUs Flagged)
-                </b>
-                <p className="text-[11px] text-[#71808A] mt-1 leading-relaxed">
-                  {overview?.dq_summary?.total_register_issues?.toLocaleString() ?? '0'} injected DQ conditions audited across 81 months; GR vs PO variances surfaced without silent suppression.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-lg bg-[#F8FAFB] border border-[#E5EAED]">
-                <b className="text-xs font-bold text-[#17232B] block">
-                  {bestForecastModel ? `${bestForecastModel.model.replaceAll('_', ' ').toUpperCase()} Holdout Lead (${numeric(bestForecastModel.WAPE_pct).toFixed(2)}% WAPE)` : 'Out-of-Sample Forecast Evaluation'}
-                </b>
-                <p className="text-[11px] text-[#71808A] mt-1 leading-relaxed">
-                  {bestForecastModel
-                    ? `Strictly causal holdout (${overview?.forecast_window?.holdout_period ?? '2025-10 to 2026-09'}) achieves ${Math.round(numeric(bestForecastModel.MAE)).toLocaleString()} units MAE across ${overview?.forecast_window?.evaluated_skus ?? 0} evaluated SKUs.`
-                    : 'Zero-leakage backtesting evaluated on historical procurement series.'}
-                </p>
-              </div>
-
-              <div className="p-3 rounded-lg bg-[#F8FAFB] border border-[#E5EAED]">
-                <b className="text-xs font-bold text-[#17232B] block">
-                  Commodity Volatility Alert ({overview?.top_commodity_volatility?.commodity_name ?? 'Benchmark Index'})
-                </b>
-                <p className="text-[11px] text-[#71808A] mt-1 leading-relaxed">
-                  {overview?.top_commodity_volatility
-                    ? `${overview.top_commodity_volatility.commodity_name} (${overview.top_commodity_volatility.index_unit}) exhibits ${overview.top_commodity_volatility.cv_pct}% price coefficient of variation across the 81-month synthetic series.`
-                    : 'Commodity index volatility tracked across 13 synthetic benchmark series.'}
-                </p>
+                ))}
               </div>
             </div>
-          </div>
-
-          <div className="pt-3.5 mt-3.5 border-t border-[#E5EAED] flex items-center justify-between text-xs">
-            <span className="text-[#71808A] text-[11px] flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${health?.database.connected ? 'bg-[#16A77A]' : 'bg-[#F47721]'}`} />
-              PostgreSQL {health?.database.connected ? 'Connected' : 'Active'} ({health?.database.dialect ?? 'postgresql'})
-            </span>
-            <Link
-              to="/recommendations"
-              className="font-semibold text-[#F47721] hover:underline flex items-center gap-1"
-            >
-              <span>Model Backtesting</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* Quiet Alert Strip if no insights loaded */}
+      {!insights && !error && (
+        <div className="rounded-[8px] border border-[#E2E7EB] bg-[#F8FAFB] px-4 py-3 text-xs text-[#55646E] flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0" />
+          <span>Backend overview metrics loaded; procurement risk feed is currently empty.</span>
+        </div>
+      )}
     </div>
   );
 };
-

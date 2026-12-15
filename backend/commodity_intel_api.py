@@ -22,6 +22,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, asc, desc, func, or_, select, text
 
+from core.jobs import JOB_MANAGER as CORE_JOB_MANAGER
+from core.security import sanitize_csv_cell
+
 from commodity_agent import DuplicateJobConflictError, JOB_MANAGER
 from commodity_intel_models import (
     COMMODITY_INTEL_SCHEMA,
@@ -39,7 +42,8 @@ from commodity_mapping_importer import (
     import_commodity_mapping_csv,
 )
 from commodity_rag import evaluate_rag_system, query_commodity_rag, rebuild_knowledge_base
-from commodity_sources import list_all_commodity_specs
+from commodity_sources import SunsirsAdapter, list_all_commodity_specs
+from commodity_sources.sunsirs import ALTERNATIVE_PUBLIC_BENCHMARKS
 from database import engine
 
 router = APIRouter(
@@ -72,6 +76,171 @@ class RagQueryRequest(BaseModel):
 
 class ImportReloadRequest(BaseModel):
     force: bool = Field(default=True)
+
+
+def _derive_status_classification(
+    source_key: str,
+    last_status: str,
+    last_message: Optional[str],
+    records_imported: int,
+    ingestion_method: str,
+) -> str:
+    msg = (last_message or "").upper()
+    for code in (
+        "SSL_CERTIFICATE_ERROR",
+        "CONNECTION_TIMEOUT",
+        "HTTP_ERROR",
+        "ANTIBOT_CHALLENGE",
+        "DATA_NOT_FOUND",
+        "API_ACCESS_REQUIRED",
+        "CSV_FALLBACK_ACTIVE",
+        "INGESTION_SUCCESS",
+        "INGESTION_FAILED",
+        "CONNECTED",
+    ):
+        if f"[{code}]" in msg or code in msg:
+            return code
+    if last_status == "active" or records_imported > 0:
+        return "CSV_FALLBACK_ACTIVE" if ingestion_method == "licensed_csv_export" else "INGESTION_SUCCESS"
+    if last_status == "requires_credentials":
+        return "API_ACCESS_REQUIRED"
+    if last_status == "blocked":
+        if source_key == "sunsirs" and ("HW_CHECK" in msg or "NOINDEX" in msg):
+            return "ANTIBOT_CHALLENGE"
+        return "ANTIBOT_CHALLENGE" if source_key == "sunsirs" else "BLOCKED"
+    if last_status == "failed":
+        return "INGESTION_FAILED"
+    if last_status == "ready":
+        return "READY"
+    return (last_status or "UNKNOWN").upper()
+
+
+def _enrich_sources_with_telemetry(
+    conn: Any, raw_sources: List[Any]
+) -> List[Dict[str, Any]]:
+    """Attach live DB observation counts, sync timestamps, ingestion method, and error telemetry."""
+    if not raw_sources:
+        return []
+
+    price_agg_rows = conn.execute(
+        select(
+            commodity_prices.c.source_key,
+            func.count(commodity_prices.c.price_id).label("records_imported"),
+            func.max(commodity_prices.c.retrieval_timestamp).label("last_success_ts"),
+            func.max(commodity_prices.c.source_url).label("sample_source_url"),
+        ).group_by(commodity_prices.c.source_key)
+    ).mappings().all()
+    price_by_src = {r["source_key"]: r for r in price_agg_rows}
+
+    item_rows = conn.execute(
+        select(
+            retrieval_job_items.c.source_key,
+            retrieval_job_items.c.status,
+            retrieval_job_items.c.error_detail,
+            retrieval_job_items.c.updated_at,
+        ).order_by(retrieval_job_items.c.updated_at.desc())
+    ).mappings().all()
+
+    latest_attempt_by_src: Dict[str, Any] = {}
+    latest_success_item_by_src: Dict[str, Any] = {}
+    latest_error_item_by_src: Dict[str, Any] = {}
+    for it in item_rows:
+        sk = it["source_key"]
+        if sk not in latest_attempt_by_src:
+            latest_attempt_by_src[sk] = it
+        if it["status"] == "completed" and sk not in latest_success_item_by_src:
+            latest_success_item_by_src[sk] = it
+        if it["status"] in {"blocked", "failed", "requires_credentials"} and sk not in latest_error_item_by_src:
+            latest_error_item_by_src[sk] = it
+
+    stored_keys = {
+        r[0]
+        for r in conn.execute(
+            select(func.distinct(commodity_prices.c.commodity_key))
+        ).fetchall()
+    }
+    sunsirs_cfg = SunsirsAdapter.inspect_configuration()
+    wb_alt_keys = sorted(
+        {k for keys in ALTERNATIVE_PUBLIC_BENCHMARKS.values() for k in keys if k in stored_keys}
+    )
+
+    enriched: List[Dict[str, Any]] = []
+    for raw in raw_sources:
+        s = {k: v for k, v in raw.items()}
+        sk = s["source_key"]
+        pinfo = price_by_src.get(sk)
+        records_imported = int(pinfo["records_imported"]) if pinfo else 0
+        last_success_dt = (pinfo["last_success_ts"] if pinfo else None) or (
+            latest_success_item_by_src[sk]["updated_at"]
+            if sk in latest_success_item_by_src
+            else None
+        )
+        attempt_it = latest_attempt_by_src.get(sk)
+        last_attempt_dt = s.get("last_checked_at") or (attempt_it["updated_at"] if attempt_it else None)
+        if attempt_it and s.get("last_checked_at") and attempt_it["updated_at"] > s["last_checked_at"]:
+            last_attempt_dt = attempt_it["updated_at"]
+
+        last_status = str(s.get("last_status") or "ready")
+        is_automated = bool(s.get("is_automated"))
+        if sk == "sunsirs" and sunsirs_cfg["is_automated"]:
+            is_automated = True
+
+        sample_url = str(pinfo["sample_source_url"] or "") if pinfo else ""
+        if sk in {"world_bank", "fred", "anrpc"}:
+            method = "public_live_feed"
+        elif sk == "sunsirs":
+            if sunsirs_cfg["official_api_configured"]:
+                method = "official_api"
+            elif sunsirs_cfg["export_dir_exists"] and sunsirs_cfg["export_csv_count"] > 0:
+                method = "licensed_csv_export"
+            elif records_imported > 0 and sample_url and "sunsirs.com" in sample_url.lower():
+                method = "direct_web"
+            elif records_imported > 0 and sample_url and not sample_url.startswith("http"):
+                method = "licensed_csv_export"
+            elif records_imported > 0:
+                method = "official_api"
+            elif wb_alt_keys:
+                method = "alternative_benchmark_proxy"
+            else:
+                method = "blocked"
+        elif sk == "icis_ihs":
+            method = "official_api" if last_status == "active" else "requires_credentials"
+        else:
+            method = "none"
+
+        last_error: Optional[str] = None
+        if last_status in {"blocked", "failed", "requires_credentials"}:
+            last_error = (
+                (latest_error_item_by_src[sk]["error_detail"] if sk in latest_error_item_by_src else None)
+                or s.get("last_message")
+            )
+
+        classification = _derive_status_classification(
+            sk, last_status, last_error or s.get("last_message"), records_imported, method
+        )
+
+        enriched.append(
+            {
+                **s,
+                "is_automated": is_automated,
+                "total_mapped_spend": float(s.get("total_mapped_spend") or 0),
+                "last_checked_at": (
+                    s["last_checked_at"].isoformat() if s.get("last_checked_at") else None
+                ),
+                "records_imported": records_imported,
+                "last_successful_sync_at": (
+                    last_success_dt.isoformat() if last_success_dt else None
+                ),
+                "last_attempted_sync_at": (
+                    last_attempt_dt.isoformat() if last_attempt_dt else None
+                ),
+                "current_ingestion_method": method,
+                "status_classification": classification,
+                "last_error": last_error,
+                "alternative_benchmarks": wb_alt_keys if sk == "sunsirs" else [],
+            }
+        )
+    return enriched
 
 
 def _ensure_ready() -> None:
@@ -139,20 +308,14 @@ def get_commodity_intel_overview() -> Dict[str, Any]:
             select(func.count()).select_from(kb_documents)
         ).scalar_one()
 
-        sources = [
-            {
-                **{k: v for k, v in s.items()},
-                "total_mapped_spend": float(s["total_mapped_spend"] or 0),
-                "last_checked_at": (
-                    s["last_checked_at"].isoformat() if s["last_checked_at"] else None
-                ),
-            }
-            for s in conn.execute(
+        sources = _enrich_sources_with_telemetry(
+            conn,
+            conn.execute(
                 select(source_registry).order_by(source_registry.c.mapped_material_count.desc())
             )
             .mappings()
-            .all()
-        ]
+            .all(),
+        )
 
         # Filter dropdown values
         commodities = [
@@ -401,7 +564,7 @@ def get_commodity_mapping_detail(material_key: str) -> Dict[str, Any]:
             .mappings()
             .first()
         )
-        src = (
+        src_row = (
             conn.execute(
                 select(source_registry).where(
                     source_registry.c.source_key == norm["source_key"]
@@ -410,6 +573,8 @@ def get_commodity_mapping_detail(material_key: str) -> Dict[str, Any]:
             .mappings()
             .first()
         )
+        enriched_src_list = _enrich_sources_with_telemetry(conn, [src_row]) if src_row else []
+        src = enriched_src_list[0] if enriched_src_list else None
 
         series_key = norm["commodity_series_key"]
         price_history: List[Dict[str, Any]] = []
@@ -477,17 +642,7 @@ def get_commodity_mapping_detail(material_key: str) -> Dict[str, Any]:
             if raw
             else None
         ),
-        "source": (
-            {
-                **{k: v for k, v in src.items()},
-                "total_mapped_spend": float(src["total_mapped_spend"] or 0),
-                "last_checked_at": (
-                    src["last_checked_at"].isoformat() if src["last_checked_at"] else None
-                ),
-            }
-            if src
-            else None
-        ),
+        "source": src,
         "latest_retrieval": last_job_item,
         "price_history": price_history,
     }
@@ -498,20 +653,14 @@ def list_commodity_sources() -> Dict[str, Any]:
     _ensure_ready()
     specs = list_all_commodity_specs()
     with engine.connect() as conn:
-        sources = [
-            {
-                **{k: v for k, v in s.items()},
-                "total_mapped_spend": float(s["total_mapped_spend"] or 0),
-                "last_checked_at": (
-                    s["last_checked_at"].isoformat() if s["last_checked_at"] else None
-                ),
-            }
-            for s in conn.execute(
+        sources = _enrich_sources_with_telemetry(
+            conn,
+            conn.execute(
                 select(source_registry).order_by(source_registry.c.mapped_material_count.desc())
             )
             .mappings()
-            .all()
-        ]
+            .all(),
+        )
         price_counts = conn.execute(
             select(
                 commodity_prices.c.commodity_key,
@@ -559,7 +708,8 @@ def list_commodity_sources() -> Dict[str, Any]:
                 "supported_frequencies": sp.supported_frequencies,
                 "default_unit": sp.default_unit,
                 "currency": sp.currency,
-                "is_automated": sp.source_key in {"world_bank", "fred", "anrpc"},
+                "is_automated": sp.source_key in {"world_bank", "fred", "anrpc"}
+                or (sp.source_key == "sunsirs" and SunsirsAdapter.is_configured()),
                 "mapped_material_count": cnt,
                 "mapped_spend": spend,
                 "notes": sp.notes,
@@ -574,7 +724,9 @@ def list_commodity_sources() -> Dict[str, Any]:
 
 
 @router.post("/import/reload")
-def reload_mapping_csv(req: ImportReloadRequest) -> Dict[str, Any]:
+def reload_mapping_csv(
+    req: ImportReloadRequest,
+) -> Dict[str, Any]:
     res = import_commodity_mapping_csv(force=req.force)
     kb = rebuild_knowledge_base()
     return {"import_result": res, "kb_result": kb}
@@ -861,19 +1013,19 @@ def export_commodity_prices_csv(
     for row in data["observations"]:
         writer.writerow(
             [
-                row["source_key"],
-                row["commodity_key"],
-                row["commodity_name"],
-                row["series_code"],
-                row["frequency"],
-                row["observation_date"],
-                row["period_label"],
+                sanitize_csv_cell(row["source_key"]),
+                sanitize_csv_cell(row["commodity_key"]),
+                sanitize_csv_cell(row["commodity_name"]),
+                sanitize_csv_cell(row["series_code"]),
+                sanitize_csv_cell(row["frequency"]),
+                sanitize_csv_cell(row["observation_date"]),
+                sanitize_csv_cell(row["period_label"]),
                 row["original_value"],
-                row["original_unit"],
+                sanitize_csv_cell(row["original_unit"]),
                 row["normalized_value"],
-                row["normalized_unit"],
+                sanitize_csv_cell(row["normalized_unit"]),
                 row["rebased_index_100"],
-                row["source_url"],
+                sanitize_csv_cell(row["source_url"]),
             ]
         )
     buf.seek(0)
@@ -887,7 +1039,9 @@ def export_commodity_prices_csv(
 
 
 @router.post("/agent/run", status_code=202)
-def run_commodity_agent(req: AgentRunRequest) -> Dict[str, Any]:
+def run_commodity_agent(
+    req: AgentRunRequest,
+) -> Dict[str, Any]:
     _ensure_ready()
     try:
         job = JOB_MANAGER.start_job(
@@ -980,8 +1134,17 @@ def evaluate_commodity_rag_endpoint() -> Dict[str, Any]:
 
 
 @router.post("/rag/rebuild")
-def rebuild_commodity_kb_endpoint() -> Dict[str, Any]:
+def rebuild_commodity_kb_endpoint(
+    run_async: bool = Query(default=False),
+) -> Dict[str, Any]:
     _ensure_ready()
+    if run_async:
+        return CORE_JOB_MANAGER.submit(
+            job_type="rag_rebuild",
+            params={"trigger": "api"},
+            fn=rebuild_knowledge_base,
+            requested_by="workspace",
+        )
     return rebuild_knowledge_base()
 
 

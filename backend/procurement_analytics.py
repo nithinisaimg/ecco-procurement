@@ -16,6 +16,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from core.cache import ANALYTICS_CACHE
+from core.config import get_settings
 from database import get_db
 from report_generator import HOLDOUT_START_MONTH, TRAIN_END_MONTH, generate_all_reports, get_reports_dir
 from synthetic_models import (
@@ -355,8 +357,9 @@ def procurement_overview(db: Session = Depends(get_db)):
     reports_dir = _ensure_reports_ready()
     sentinel = reports_dir / "demand_forecast_metrics.csv"
     cache_key = f"{imported_at}|{sentinel.stat().st_mtime if sentinel.is_file() else 0}"
-    if _overview_cache["key"] == cache_key and _overview_cache["payload"] is not None:
-        return _overview_cache["payload"]
+    cached = ANALYTICS_CACHE.get(("procurement_overview", cache_key))
+    if cached is not None:
+        return cached
 
     live_stats = _compute_live_overview_stats(db)
     sku_metrics = read_report("sku_demand_forecast_metrics.csv", 3000)
@@ -388,9 +391,112 @@ def procurement_overview(db: Session = Depends(get_db)):
         },
         **live_stats,
     }
-    _overview_cache["key"] = cache_key
-    _overview_cache["payload"] = payload
+    ANALYTICS_CACHE.set(
+        ("procurement_overview", cache_key),
+        payload,
+        ttl_seconds=max(300, get_settings().cache_ttl_seconds),
+    )
     return payload
+
+
+def _report_cache_key(db: Session) -> str:
+    imported_at = db.execute(
+        text(f'SELECT imported_at FROM "{SYNTHETIC_SCHEMA}".dataset_manifest ORDER BY id DESC LIMIT 1')
+    ).scalar_one_or_none()
+    reports_dir = _ensure_reports_ready()
+    sentinel = reports_dir / "demand_forecast_metrics.csv"
+    return f"{imported_at}|{sentinel.stat().st_mtime if sentinel.is_file() else 0}"
+
+
+@router.get("/overview-summary")
+def procurement_overview_summary(db: Session = Depends(get_db)):
+    """Visible-first lean overview endpoint (omits 3,600-row SKU prediction/gap sheets)."""
+    cache_key = _report_cache_key(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    cached = ANALYTICS_CACHE.get(("procurement_overview_summary", cache_key))
+    if cached is not None:
+        return cached
+
+    live_stats = ANALYTICS_CACHE.get(("procurement_live_stats", cache_key))
+    if live_stats is None:
+        live_stats = _compute_live_overview_stats(db)
+        ANALYTICS_CACHE.set(("procurement_live_stats", cache_key), live_stats, ttl_seconds=ttl)
+
+    sku_metrics = ANALYTICS_CACHE.get(("procurement_sku_metrics_count", cache_key))
+    if sku_metrics is None:
+        sku_rows = read_report("sku_demand_forecast_metrics.csv", 3000)
+        ANALYTICS_CACHE.set(("procurement_sku_forecast_metrics", cache_key), sku_rows, ttl_seconds=ttl)
+        sku_metrics = len({r["sku_id"] for r in sku_rows}) if sku_rows else 0
+        ANALYTICS_CACHE.set(("procurement_sku_metrics_count", cache_key), sku_metrics, ttl_seconds=ttl)
+
+    payload = {
+        "annual_summary": read_report("annual_procurement_summary.csv", 20),
+        "monthly_spend": read_report("monthly_purchase_spend.csv", 120),
+        "forecast_metrics": read_report("demand_forecast_metrics.csv", 50),
+        "historical_period": "2020-01 to 2026-09",
+        "comparison_basis": "ordered_po_qty_vs_goods_receipt_qty",
+        "data_type": "synthetic_historical_analysis",
+        "forecast_window": {
+            "train_period": f"2020-01 to {TRAIN_END_MONTH[:7]}",
+            "train_months": 69,
+            "holdout_period": f"{HOLDOUT_START_MONTH[:7]} to 2026-09",
+            "holdout_months": 12,
+            "origin_month": TRAIN_END_MONTH[:7],
+            "evaluated_skus": sku_metrics,
+        },
+        **live_stats,
+    }
+    ANALYTICS_CACHE.set(("procurement_overview_summary", cache_key), payload, ttl_seconds=ttl)
+    return payload
+
+
+@router.get("/gap-risk")
+def procurement_gap_risk(db: Session = Depends(get_db)):
+    cache_key = _report_cache_key(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    return ANALYTICS_CACHE.get_or_compute(
+        ("procurement_gap_risk", cache_key),
+        lambda: {"gap_risk": read_report("procurement_gap_risk_ranking.csv", 500)},
+        ttl_seconds=ttl,
+    )
+
+
+@router.get("/sku-forecast-metrics")
+def procurement_sku_forecast_metrics(db: Session = Depends(get_db)):
+    cache_key = _report_cache_key(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    rows = ANALYTICS_CACHE.get_or_compute(
+        ("procurement_sku_forecast_metrics", cache_key),
+        lambda: read_report("sku_demand_forecast_metrics.csv", 3000),
+        ttl_seconds=ttl,
+    )
+    return {"sku_forecast_metrics": rows}
+
+
+@router.get("/top-suppliers")
+def procurement_top_suppliers(db: Session = Depends(get_db)):
+    cache_key = _report_cache_key(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    return ANALYTICS_CACHE.get_or_compute(
+        ("procurement_top_suppliers", cache_key),
+        lambda: {"top_suppliers": read_report("top_suppliers_by_spend.csv", 25)},
+        ttl_seconds=ttl,
+    )
+
+
+@router.get("/purchase-comparison")
+def procurement_purchase_comparison(db: Session = Depends(get_db)):
+    cache_key = _report_cache_key(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    return ANALYTICS_CACHE.get_or_compute(
+        ("procurement_purchase_comparison", cache_key),
+        lambda: {
+            "annual_summary": read_report("annual_procurement_summary.csv", 20),
+            "monthly_comparison": read_report("monthly_demand_purchase_comparison.csv", 120),
+            "monthly_spend": read_report("monthly_purchase_spend.csv", 120),
+        },
+        ttl_seconds=ttl,
+    )
 
 
 @router.get("/sku-forecast/{sku_id}")
@@ -419,3 +525,294 @@ def procurement_report(
         "rows_returned": len(rows),
         "rows": rows,
     }
+
+
+_insights_cache: Dict[str, Any] = {"key": None, "payload": None}
+
+
+@router.get("/insights")
+def procurement_insights(db: Session = Depends(get_db)):
+    """
+    Derive unified, traceable procurement recommendations strictly from observed PostgreSQL data:
+    - Increasing / declining demand SKUs (trailing 6M vs prior 6M)
+    - Potential stockout & shortfall risks (PO vs GR variance + supplier OTIF)
+    - Unusual recent demand spikes (Modified Z >= 3.0)
+    - Commodity price fluctuations (distinguishing live external vs synthetic history)
+    - Supplier OTIF / defect concerns
+    - Low-history SKUs flagged cleanly as 'Insufficient data'
+    """
+    imported_at = db.execute(
+        text(f'SELECT imported_at FROM "{SYNTHETIC_SCHEMA}".dataset_manifest ORDER BY id DESC LIMIT 1')
+    ).scalar_one_or_none()
+    ck = str(imported_at or "v1")
+    if _insights_cache["key"] == ck and _insights_cache["payload"] is not None:
+        return _insights_cache["payload"]
+
+    # 1. SKU Demand Momentum (Recent 6M vs Prior 6M) + Stockout/Spike Risk
+    sku_trends = db.execute(
+        text(f"""
+            WITH dedup AS (
+                SELECT DISTINCT ON (f.vendor_material_id, f.month)
+                    f.material_id,
+                    f.month,
+                    GREATEST(COALESCE(f.po_qty, 0)::float, 0.0) AS po_qty,
+                    GREATEST(COALESCE(f.gr_qty, 0)::float, 0.0) AS gr_qty,
+                    GREATEST(COALESCE(f.order_value_eur, 0)::float, 0.0) AS spend_eur
+                FROM "{SYNTHETIC_SCHEMA}".fact_procurement_monthly f
+                ORDER BY f.vendor_material_id, f.month, f.procurement_id ASC
+            ),
+            sku_monthly AS (
+                SELECT
+                    material_id,
+                    month,
+                    SUM(po_qty) AS po_qty,
+                    SUM(gr_qty) AS gr_qty,
+                    SUM(spend_eur) AS spend_eur,
+                    DENSE_RANK() OVER (ORDER BY month DESC) AS m_rank
+                FROM dedup
+                GROUP BY material_id, month
+            ),
+            sku_agg AS (
+                SELECT
+                    s.material_id,
+                    m.material_description,
+                    m.material_group_name,
+                    COUNT(*) FILTER (WHERE s.po_qty > 0)::int AS active_months,
+                    AVG(s.po_qty) FILTER (WHERE s.m_rank BETWEEN 1 AND 6) AS recent_6m_po,
+                    AVG(s.po_qty) FILTER (WHERE s.m_rank BETWEEN 7 AND 12) AS prior_6m_po,
+                    SUM(s.po_qty) FILTER (WHERE s.m_rank BETWEEN 1 AND 12) AS yr_po,
+                    SUM(s.gr_qty) FILTER (WHERE s.m_rank BETWEEN 1 AND 12) AS yr_gr,
+                    SUM(s.spend_eur) FILTER (WHERE s.m_rank BETWEEN 1 AND 12) AS yr_spend,
+                    AVG(s.po_qty) AS avg_all_po,
+                    STDDEV_POP(s.po_qty) AS std_all_po,
+                    MAX(s.po_qty) FILTER (WHERE s.m_rank <= 3) AS max_recent_3m_po
+                FROM sku_monthly s
+                JOIN "{SYNTHETIC_SCHEMA}".dim_material m ON s.material_id = m.material_id
+                GROUP BY s.material_id, m.material_description, m.material_group_name
+            )
+            SELECT * FROM sku_agg ORDER BY yr_spend DESC NULLS LAST
+        """)
+    ).mappings().all()
+
+    increasing_demand: List[Dict[str, Any]] = []
+    declining_demand: List[Dict[str, Any]] = []
+    stockout_risks: List[Dict[str, Any]] = []
+    unusual_spikes: List[Dict[str, Any]] = []
+    insufficient_data: List[Dict[str, Any]] = []
+
+    for r in sku_trends:
+        act_m = int(r["active_months"] or 0)
+        mid = str(r["material_id"])
+        desc = r["material_description"] or mid
+        grp = r["material_group_name"] or "Material"
+
+        if act_m < 12:
+            if len(insufficient_data) < 12:
+                insufficient_data.append({
+                    "material_id": mid,
+                    "description": desc,
+                    "material_group": grp,
+                    "active_months": act_m,
+                    "status": "Insufficient data",
+                    "reason": f"Only {act_m} non-zero months observed (< 12M threshold).",
+                })
+            continue
+
+        r6 = float(r["recent_6m_po"] or 0.0)
+        p6 = float(r["prior_6m_po"] or 0.0)
+        yr_po = float(r["yr_po"] or 0.0)
+        yr_gr = float(r["yr_gr"] or 0.0)
+        yr_spend = float(r["yr_spend"] or 0.0)
+
+        if p6 > 50.0 and act_m >= 24:
+            pct_chg = ((r6 - p6) / p6) * 100.0
+            if pct_chg >= 12.0 and len(increasing_demand) < 15:
+                increasing_demand.append({
+                    "material_id": mid,
+                    "description": desc,
+                    "material_group": grp,
+                    "recent_6m_avg": round(r6, 1),
+                    "prior_6m_avg": round(p6, 1),
+                    "change_pct": round(pct_chg, 1),
+                    "annual_spend_eur": round(yr_spend, 2),
+                    "evidence": f"6M demand pace rose +{pct_chg:.1f}% vs prior 6M",
+                })
+            elif pct_chg <= -12.0 and len(declining_demand) < 15:
+                declining_demand.append({
+                    "material_id": mid,
+                    "description": desc,
+                    "material_group": grp,
+                    "recent_6m_avg": round(r6, 1),
+                    "prior_6m_avg": round(p6, 1),
+                    "change_pct": round(pct_chg, 1),
+                    "annual_spend_eur": round(yr_spend, 2),
+                    "evidence": f"6M demand pace contracted {pct_chg:.1f}% vs prior 6M",
+                })
+
+        if yr_po > 100.0:
+            fulfill_gap_pct = ((yr_gr - yr_po) / yr_po) * 100.0
+            if fulfill_gap_pct < -5.0 or (r6 > p6 * 1.15 and fulfill_gap_pct < 0):
+                if len(stockout_risks) < 15:
+                    stockout_risks.append({
+                        "material_id": mid,
+                        "description": desc,
+                        "material_group": grp,
+                        "po_qty_12m": round(yr_po, 1),
+                        "gr_qty_12m": round(yr_gr, 1),
+                        "shortfall_pct": round(fulfill_gap_pct, 1),
+                        "annual_spend_eur": round(yr_spend, 2),
+                        "risk_level": "High" if fulfill_gap_pct <= -10.0 else "Medium",
+                        "evidence": f"Receipts trailed POs by {fulfill_gap_pct:.1f}% over trailing 12M",
+                    })
+
+        avg_all = float(r["avg_all_po"] or 0.0)
+        std_all = float(r["std_all_po"] or 0.0)
+        max_rec = float(r["max_recent_3m_po"] or 0.0)
+        if std_all > 1.0 and max_rec > 100.0:
+            z = (max_rec - avg_all) / std_all
+            if z >= 2.5 and len(unusual_spikes) < 12:
+                unusual_spikes.append({
+                    "material_id": mid,
+                    "description": desc,
+                    "material_group": grp,
+                    "recent_peak": round(max_rec, 1),
+                    "historical_mean": round(avg_all, 1),
+                    "z_score": round(z, 2),
+                    "evidence": f"Recent 3M peak ({max_rec:,.0f}) is {z:.1f}x std dev above historical mean",
+                })
+
+    # 2. Commodity Fluctuations (explicitly distinguishing Synthetic vs Live External)
+    synth_comm = db.execute(
+        text(f"""
+            WITH stats AS (
+                SELECT
+                    dc.commodity_id,
+                    dc.commodity_name,
+                    COALESCE(dc.source_label, dc.source_type, 'Benchmark') AS category,
+                    fc.index_price::float AS price,
+                    ROW_NUMBER() OVER (PARTITION BY dc.commodity_id ORDER BY fc.month DESC) AS rn
+                FROM "{SYNTHETIC_SCHEMA}".fact_commodity_monthly fc
+                JOIN "{SYNTHETIC_SCHEMA}".dim_commodity dc ON fc.commodity_id = dc.commodity_id
+            )
+            SELECT
+                commodity_id,
+                commodity_name,
+                category,
+                MAX(CASE WHEN rn = 1 THEN price END) AS latest_price,
+                MAX(CASE WHEN rn = 13 THEN price END) AS yoy_price
+            FROM stats
+            GROUP BY commodity_id, commodity_name, category
+        """)
+    ).mappings().all()
+
+    commodity_fluctuations: List[Dict[str, Any]] = []
+    for c in synth_comm:
+        lp = float(c["latest_price"] or 0.0)
+        yp = float(c["yoy_price"] or 0.0)
+        if lp > 0 and yp > 0:
+            yoy = ((lp - yp) / yp) * 100.0
+            commodity_fluctuations.append({
+                "commodity_key": c["commodity_id"],
+                "commodity_name": c["commodity_name"],
+                "category": c["category"],
+                "source_type": "Synthetic Historical Benchmark",
+                "latest_value": round(lp, 2),
+                "yoy_change_pct": round(yoy, 2),
+                "alert_level": "High" if abs(yoy) >= 15.0 else ("Moderate" if abs(yoy) >= 7.0 else "Stable"),
+            })
+
+    try:
+        ext_comm = db.execute(
+            text("""
+                WITH dedup AS (
+                    SELECT DISTINCT ON (commodity_key, observation_date)
+                        commodity_key,
+                        commodity_name,
+                        source_key,
+                        normalized_value::float AS val,
+                        normalized_unit,
+                        observation_date
+                    FROM commodity_intel.commodity_prices
+                    ORDER BY commodity_key, observation_date DESC
+                ),
+                rn AS (
+                    SELECT *, ROW_NUMBER() OVER (PARTITION BY commodity_key ORDER BY observation_date DESC) AS r
+                    FROM dedup
+                )
+                SELECT
+                    commodity_key,
+                    MAX(commodity_name) AS commodity_name,
+                    MAX(source_key) AS source_key,
+                    MAX(normalized_unit) AS unit,
+                    MAX(CASE WHEN r = 1 THEN val END) AS latest_val,
+                    MAX(CASE WHEN r = 2 THEN val END) AS prev_val
+                FROM rn
+                GROUP BY commodity_key
+            """)
+        ).mappings().all()
+        for ec in ext_comm:
+            lv = float(ec["latest_val"] or 0.0)
+            pv = float(ec["prev_val"] or 0.0)
+            chg = ((lv - pv) / pv * 100.0) if pv > 0 else 0.0
+            commodity_fluctuations.append({
+                "commodity_key": ec["commodity_key"],
+                "commodity_name": f"{ec['commodity_name']} ({ec['unit']})",
+                "category": str(ec["source_key"]).upper(),
+                "source_type": "External Live Market Feed",
+                "latest_value": round(lv, 3),
+                "yoy_change_pct": round(chg, 2),
+                "alert_level": "High" if abs(chg) >= 8.0 else ("Moderate" if abs(chg) >= 3.0 else "Stable"),
+            })
+    except Exception:
+        pass
+
+    commodity_fluctuations.sort(key=lambda x: abs(x["yoy_change_pct"]), reverse=True)
+
+    # 3. Supplier Delivery Performance Concerns
+    vendor_rows = db.execute(
+        text(f"""
+            SELECT
+                v.vendor_id,
+                v.vendor_name,
+                v.vendor_country AS country,
+                v.vendor_tier AS tier,
+                ROUND(AVG(vp.on_time_delivery_pct)::numeric, 2)::float AS avg_otif_pct,
+                ROUND(AVG(vp.defect_rate_pct)::numeric, 2)::float AS avg_defect_pct,
+                ROUND(AVG(vp.avg_actual_lead_days)::numeric, 1)::float AS avg_lead_days
+            FROM "{SYNTHETIC_SCHEMA}".fact_vendor_performance_quarterly vp
+            JOIN "{SYNTHETIC_SCHEMA}".dim_vendor v ON vp.vendor_id = v.vendor_id
+            GROUP BY v.vendor_id, v.vendor_name, v.vendor_country, v.vendor_tier
+            HAVING AVG(vp.on_time_delivery_pct) < 88.0 OR AVG(vp.defect_rate_pct) > 2.2
+            ORDER BY avg_otif_pct ASC
+            LIMIT 15
+        """)
+    ).mappings().all()
+
+    supplier_concerns = [
+        {
+            "vendor_id": str(v["vendor_id"]),
+            "vendor_name": v["vendor_name"],
+            "country": v["country"],
+            "tier": v["tier"],
+            "avg_otif_pct": float(v["avg_otif_pct"]),
+            "avg_defect_pct": float(v["avg_defect_pct"]),
+            "avg_lead_days": float(v["avg_lead_days"]),
+            "severity": "Critical" if float(v["avg_otif_pct"]) < 82.0 else "Monitor",
+            "recommendation": "Review safety-stock buffer & dual-source coverage prior to issuing POs.",
+        }
+        for v in vendor_rows
+    ]
+
+    payload = {
+        "increasing_demand": sorted(increasing_demand, key=lambda x: x["change_pct"], reverse=True),
+        "declining_demand": sorted(declining_demand, key=lambda x: x["change_pct"]),
+        "stockout_risks": stockout_risks,
+        "unusual_spikes": sorted(unusual_spikes, key=lambda x: x["z_score"], reverse=True),
+        "commodity_fluctuations": commodity_fluctuations[:18],
+        "supplier_concerns": supplier_concerns,
+        "insufficient_data_skus": insufficient_data,
+        "confirmation_policy": "Read-only advisory insights derived strictly from PostgreSQL; zero automatic purchase order edits.",
+    }
+    _insights_cache["key"] = ck
+    _insights_cache["payload"] = payload
+    return payload

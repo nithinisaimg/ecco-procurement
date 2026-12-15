@@ -168,10 +168,53 @@ export interface ProcurementOverview {
   };
 }
 
+export type ProcurementOverviewSummary = Omit<
+  ProcurementOverview,
+  'sku_forecast_metrics' | 'sku_forecast_predictions' | 'gap_risk' | 'priority_monthly_summary' | 'supplier_performance' | 'monthly_demand' | 'monthly_comparison' | 'top_suppliers'
+>;
+
+export interface PurchaseComparisonResponse {
+  annual_summary: AnnualProcurementSummary[];
+  monthly_comparison?: MonthlyDemandComparison[];
+  monthly_spend: MonthlyPurchaseSpend[];
+}
+
 export const procurementService = {
   getOverview: (signal?: AbortSignal): Promise<ProcurementOverview> =>
     apiClient.get<ProcurementOverview>(
       '/api/v1/procurement/overview',
+      { signal, timeoutMs: 15000 }
+    ),
+
+  getOverviewSummary: (signal?: AbortSignal): Promise<ProcurementOverviewSummary> =>
+    apiClient.get<ProcurementOverviewSummary>(
+      '/api/v1/procurement/overview-summary',
+      { signal, timeoutMs: 15000 }
+    ),
+
+  getGapRisk: (signal?: AbortSignal): Promise<{ gap_risk: ProcurementGapRisk[] }> =>
+    apiClient.get<{ gap_risk: ProcurementGapRisk[] }>(
+      '/api/v1/procurement/gap-risk',
+      { signal, timeoutMs: 15000 }
+    ),
+
+  getSkuForecastMetrics: (
+    signal?: AbortSignal
+  ): Promise<{ sku_forecast_metrics: Array<Record<string, string>> }> =>
+    apiClient.get<{ sku_forecast_metrics: Array<Record<string, string>> }>(
+      '/api/v1/procurement/sku-forecast-metrics',
+      { signal, timeoutMs: 15000 }
+    ),
+
+  getTopSuppliers: (signal?: AbortSignal): Promise<{ top_suppliers: TopSupplier[] }> =>
+    apiClient.get<{ top_suppliers: TopSupplier[] }>(
+      '/api/v1/procurement/top-suppliers',
+      { signal, timeoutMs: 15000 }
+    ),
+
+  getPurchaseComparison: (signal?: AbortSignal): Promise<PurchaseComparisonResponse> =>
+    apiClient.get<PurchaseComparisonResponse>(
+      '/api/v1/procurement/purchase-comparison',
       { signal, timeoutMs: 15000 }
     ),
 };

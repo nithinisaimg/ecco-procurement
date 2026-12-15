@@ -1,73 +1,192 @@
 @import "tailwindcss";
 
 @theme {
+  /* ECCO Supply Ledger Design System */
+  --color-crm-bg: #F4F6F7;
+  --color-crm-canvas: #F4F6F7;
+  --color-crm-sidebar: #202B32;
+  --color-crm-sidebar-hover: #2A3740;
+  --color-crm-surface: #FFFFFF;
+  --color-crm-surface-subtle: #F8FAFB;
+  --color-crm-border: #E2E7EB;
+  --color-crm-border-strong: #CBD4DA;
+  --color-crm-ink: #17232B;
+  --color-crm-ink-secondary: #202B32;
+  --color-crm-muted: #55646E;
+  --color-crm-subtle: #6E7E88;
+  --color-crm-accent: #F47721;
+  --color-crm-chart-muted: #DDE4E8;
+
+  /* Brand & semantic tokens */
   --color-brand-sidebar: #202B32;
   --color-brand-sidebar-active: #2A3740;
   --color-brand-bg: #F4F6F7;
   --color-brand-card: #FFFFFF;
   --color-brand-text: #17232B;
-  --color-brand-muted: #71808A;
-  --color-brand-border: #E5EAED;
+  --color-brand-muted: #55646E;
+  --color-brand-border: #E2E7EB;
   --color-brand-orange: #F47721;
   --color-brand-blue: #2867E8;
   --color-brand-green: #16A77A;
 
-  /* Backward compatible aliases */
+  /* Semantic aliases */
   --color-shakr-bg: #F4F6F7;
   --color-shakr-card: #FFFFFF;
   --color-shakr-surface2: #EDF1F3;
   --color-shakr-ink: #17232B;
-  --color-shakr-muted: #71808A;
-  --color-shakr-border: #E5EAED;
+  --color-shakr-muted: #55646E;
+  --color-shakr-border: #E2E7EB;
   --color-shakr-orange: #F47721;
-  --color-shakr-orange2: #FA9A55;
+  --color-shakr-orange2: #D86211;
   --color-shakr-nav: #202B32;
   --color-shakr-nav-active: #2A3740;
   --color-shakr-green: #16A77A;
   --color-shakr-yellow: #D9822B;
   --color-shakr-red: #D13939;
   --color-shakr-blue: #2867E8;
-
-  --color-ecco-orange: #F47721;
-  --color-ecco-deep: #D86211;
-  --color-ecco-light: #FFF5EE;
-  --color-ecco-border: #E5EAED;
-  --color-dark-primary: #17232B;
-  --color-dark-secondary: #71808A;
-  --color-dark-muted: #8F9CA4;
-  --color-border-light: #E5EAED;
-  --color-bg-page: #F4F6F7;
-  --color-bg-secondary: #EDF1F3;
-  --color-bg-card: #FFFFFF;
 }
 
 @layer base {
   :root {
     --bg: #F4F6F7;
+    --bg-subtle: #F8FAFB;
+    --sidebar: #202B32;
     --surface: #FFFFFF;
     --surface2: #EDF1F3;
     --ink: #17232B;
-    --muted: #71808A;
-    --line: #E5EAED;
-    --orange: #F47721;
+    --muted: #55646E;
+    --subtle: #6E7E88;
+    --line: #E2E7EB;
+    --line-strong: #CBD4DA;
+    --accent: #F47721;
+    --accent-hover: #D86211;
     --blue: #2867E8;
     --green: #16A77A;
-    --nav: #202B32;
-    --nav-active: #2A3740;
-    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-    --radius: 12px;
+    --amber: #D9822B;
+    --violet: #7C3AED;
+    --rose: #D13939;
+    --shadow-card: 0 1px 2px 0 rgba(23, 35, 43, 0.04);
+    --shadow-popover: 0 12px 28px -6px rgba(23, 35, 43, 0.14);
+    --radius-surface: 8px;
+    --radius-control: 6px;
+    --radius-tag: 4px;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #F4F6F7;
-    color: #17232B;
+    background-color: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
-/* Crisp enterprise scrollbars */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .crm-card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ledger-strip {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .crm-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.875rem;
+    border-radius: var(--radius-control);
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: var(--accent);
+    color: #FFFFFF;
+    border: 1px solid var(--accent);
+    transition: background-color 140ms ease, border-color 140ms ease;
+    cursor: pointer;
+  }
+
+  .crm-btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .crm-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .crm-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.75rem;
+    border-radius: var(--radius-control);
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    transition: background-color 140ms ease, border-color 140ms ease;
+    cursor: pointer;
+  }
+
+  .crm-btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-subtle);
+    border-color: #B4C0C8;
+  }
+
+  .crm-btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .crm-input {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--surface);
+    color: var(--ink);
+    font-size: 0.75rem;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .crm-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(244, 119, 33, 0.14);
+  }
+}
+
+/* Restrained scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -78,10 +197,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D5DDE1;
-  border-radius: 999px;
+  background: #CBD4DA;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B6C3C9;
+  background: #9FAAB3;
 }

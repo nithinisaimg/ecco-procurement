@@ -22,6 +22,8 @@ export const API_BASE_URL: string = resolveBaseUrl();
 
 export interface RequestOptions extends RequestInit {
   timeoutMs?: number;
+  cacheTtlMs?: number;
+  bypassCache?: boolean;
 }
 
 function combineSignals(signalA?: AbortSignal | null, signalB?: AbortSignal | null): AbortSignal {
@@ -46,6 +48,7 @@ function combineSignals(signalA?: AbortSignal | null, signalB?: AbortSignal | nu
 
 class ApiClient {
   private baseUrl: string;
+  private getCache = new Map<string, { expiresAt: number; data: unknown }>();
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
@@ -55,11 +58,49 @@ class ApiClient {
     return this.baseUrl;
   }
 
+  public clearCache(): void {
+    this.getCache.clear();
+  }
+
+  private isCacheableGet(cleanEndpoint: string, options: RequestOptions): boolean {
+    if (options.method && options.method.toUpperCase() !== 'GET') return false;
+    if (options.bypassCache) return false;
+    if (
+      cleanEndpoint.includes('/health') ||
+      cleanEndpoint.includes('/jobs') ||
+      cleanEndpoint.includes('/rag/evaluate') ||
+      cleanEndpoint.includes('refresh=true')
+    ) {
+      return false;
+    }
+    return true;
+  }
+
   private async request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${this.baseUrl}${cleanEndpoint}`;
 
-    const { timeoutMs = 10000, headers, signal: callerSignal, ...rest } = options;
+    const {
+      timeoutMs = 10000,
+      cacheTtlMs = 120000,
+      bypassCache = false,
+      headers,
+      signal: callerSignal,
+      ...rest
+    } = options;
+    const method = (rest.method || 'GET').toUpperCase();
+    const canCache = this.isCacheableGet(cleanEndpoint, { ...options, method, bypassCache });
+
+    if (canCache) {
+      const hit = this.getCache.get(cleanEndpoint);
+      if (hit && hit.expiresAt > Date.now()) {
+        return hit.data as T;
+      }
+      if (hit) {
+        this.getCache.delete(cleanEndpoint);
+      }
+    }
+
     const timeoutController = new AbortController();
     let timeoutFired = false;
 
@@ -71,10 +112,11 @@ class ApiClient {
     const mergedSignal = combineSignals(callerSignal, timeoutController.signal);
 
     try {
+      const isFormData = rest.body instanceof FormData;
       const response = await fetch(url, {
         ...rest,
         headers: {
-          'Content-Type': 'application/json',
+          ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
           Accept: 'application/json',
           ...headers,
         },
@@ -135,6 +177,18 @@ class ApiClient {
           details: jsonParseErr,
         };
         throw apiError;
+      }
+
+      if (canCache && cacheTtlMs > 0) {
+        if (this.getCache.size >= 128) {
+          const oldestKey = this.getCache.keys().next().value;
+          if (oldestKey !== undefined) {
+            this.getCache.delete(oldestKey);
+          }
+        }
+        this.getCache.set(cleanEndpoint, { expiresAt: Date.now() + cacheTtlMs, data });
+      } else if (method !== 'GET') {
+        this.clearCache();
       }
 
       return data;
@@ -202,3 +256,7 @@ class ApiClient {
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('ecco:refresh-data', () => apiClient.clearCache(), true);
+}

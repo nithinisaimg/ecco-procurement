@@ -1,35 +1,78 @@
+import ipaddress
 import os
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Any, Dict
+from urllib.parse import urlparse
+
 from fastapi import FastAPI, Depends, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func, inspect, text
 
+from core.cache import ANALYTICS_CACHE
+from core.config import get_settings
+from core.jobs import JOB_MANAGER, ensure_jobs_table
+from core.logging_config import (
+    SecurityAndObservabilityMiddleware,
+    configure_logging,
+    register_exception_handlers,
+)
 from database import (
     SessionLocal, init_db, engine,
     DataSourceModel, DataDestinationModel, PipelineModel, PipelineRunModel,
     DQRuleModel, DQValidationRunModel, PipelineLogModel, AuditLogModel
 )
 
+configure_logging()
+_settings = get_settings()
 init_db()
+ensure_jobs_table()
 
 app = FastAPI(
-    title="Automated ETL and Data Quality Engine REST API",
-    version="1.0.0",
-    description="Production-grade API layer connecting the ETL Engine frontend to authoritative PostgreSQL persistence."
+    title="ECCO Procurement Intelligence REST API",
+    version=_settings.app_version,
+    description="Production-hardened API layer connecting ECCO Procurement Intelligence to PostgreSQL, MLflow, and Hybrid RAG."
 )
 
+app.add_middleware(SecurityAndObservabilityMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=list(_settings.cors_origins),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "X-Response-Time-Ms"],
 )
+register_exception_handlers(app)
+
+
+def _utc_iso_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _validate_outbound_probe_url(raw_url: str) -> str:
+    """Prevent SSRF on source connection tests by rejecting non-HTTP(S) and internal IPs."""
+    parsed = urlparse(raw_url.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("URL must use http:// or https:// with a valid hostname.")
+    host = parsed.hostname.lower()
+    if host in {"localhost", "metadata.google.internal"} or host.endswith(".local"):
+        raise ValueError("Outbound connection probe targets internal hostname.")
+    try:
+        ip_obj = ipaddress.ip_address(host)
+        if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast:
+            raise ValueError("Outbound connection probe targets non-public IP space.")
+    except ValueError as exc:
+        if "non-public" in str(exc):
+            raise
+    return raw_url.strip()
+
 
 def get_db():
     db = SessionLocal()
@@ -104,24 +147,72 @@ class ConnectionTestRequest(BaseModel):
 # Endpoints
 # -----------------------------------------------------------------------------
 
+@app.get("/api/v1/health/live")
+def get_health_live():
+    """Fast process liveness probe (never hits slow external services)."""
+    return {
+        "status": "alive",
+        "version": _settings.app_version,
+        "env": _settings.env,
+        "timestamp": _utc_iso_now(),
+    }
+
+
+@app.get("/api/v1/health/ready")
+def get_health_ready(db: Session = Depends(get_db)):
+    """Readiness probe verifying PostgreSQL, MLflow tracking URI, and RAG schema."""
+    db_ok = False
+    rag_ok = False
+    mlflow_ok = False
+    try:
+        db.execute(text("SELECT 1"))
+        db_ok = True
+        rag_cnt = db.execute(text("SELECT COUNT(*) FROM commodity_intel.kb_documents")).scalar_one_or_none()
+        rag_ok = rag_cnt is not None
+    except Exception:
+        db_ok = False
+
+    try:
+        from forecasting.mlops import check_mlflow_health
+        mlflow_ok = bool(check_mlflow_health().get("healthy"))
+    except Exception:
+        mlflow_ok = False
+
+    ready = db_ok
+    payload = {
+        "status": "ready" if ready else "not_ready",
+        "version": _settings.app_version,
+        "checks": {
+            "postgresql": db_ok,
+            "rag_knowledge_base": rag_ok,
+            "mlflow_tracking": mlflow_ok,
+        },
+        "timestamp": _utc_iso_now(),
+    }
+    if not ready:
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=payload)
+    return payload
+
+
 @app.get("/api/v1/health", response_model=SystemHealthResponse)
 def get_health(db: Session = Depends(get_db)):
     db_connected = False
     dialect_name = engine.dialect.name
+    active_runs = 0
     try:
         db.execute(text("SELECT 1"))
         db_connected = True
+        active_runs = db.query(PipelineRunModel).filter(PipelineRunModel.status == "RUNNING").count()
     except Exception:
         db_connected = False
 
     pool = engine.pool
     pool_checked_out = pool.checkedout() if hasattr(pool, "checkedout") else 0
     pool_checked_in = pool.checkedin() if hasattr(pool, "checkedin") else 0
-    active_runs = db.query(PipelineRunModel).filter(PipelineRunModel.status == "RUNNING").count()
 
     return {
         "status": "healthy" if db_connected else "degraded",
-        "version": "1.0.0",
+        "version": _settings.app_version,
         "database": {
             "connected": db_connected,
             "dialect": f"PostgreSQL ({dialect_name})" if "postgres" in dialect_name else dialect_name,
@@ -132,7 +223,7 @@ def get_health(db: Session = Depends(get_db)):
             "active": True,
             "active_workers": max(1, int(active_runs)),
         },
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": _utc_iso_now(),
     }
 
 @app.get("/api/v1/overview/metrics", response_model=EngineMetricsResponse)
@@ -216,7 +307,10 @@ def list_pipelines(status: Optional[str] = None, search: Optional[str] = None, d
     return results
 
 @app.post("/api/v1/pipelines", status_code=status.HTTP_201_CREATED)
-def create_pipeline(dto: CreatePipelineRequest, db: Session = Depends(get_db)):
+def create_pipeline(
+    dto: CreatePipelineRequest,
+    db: Session = Depends(get_db),
+):
     existing = db.query(PipelineModel).filter(PipelineModel.name == dto.name).first()
     if existing:
         raise HTTPException(status_code=409, detail=f"Pipeline with name '{dto.name}' already exists.")
@@ -253,7 +347,11 @@ def get_pipeline(id: str, db: Session = Depends(get_db)):
     return p
 
 @app.put("/api/v1/pipelines/{id}")
-def update_pipeline(id: str, dto: UpdatePipelineRequest, db: Session = Depends(get_db)):
+def update_pipeline(
+    id: str,
+    dto: UpdatePipelineRequest,
+    db: Session = Depends(get_db),
+):
     p = db.query(PipelineModel).filter(PipelineModel.id == id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Pipeline not found")
@@ -271,7 +369,10 @@ def update_pipeline(id: str, dto: UpdatePipelineRequest, db: Session = Depends(g
     return p
 
 @app.delete("/api/v1/pipelines/{id}")
-def delete_pipeline(id: str, db: Session = Depends(get_db)):
+def delete_pipeline(
+    id: str,
+    db: Session = Depends(get_db),
+):
     p = db.query(PipelineModel).filter(PipelineModel.id == id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Pipeline not found")
@@ -280,7 +381,10 @@ def delete_pipeline(id: str, db: Session = Depends(get_db)):
     return {"success": True}
 
 @app.post("/api/v1/pipelines/{id}/execute")
-def execute_pipeline(id: str, db: Session = Depends(get_db)):
+def execute_pipeline(
+    id: str,
+    db: Session = Depends(get_db),
+):
     p = db.query(PipelineModel).filter(PipelineModel.id == id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Pipeline not found")
@@ -387,7 +491,10 @@ def get_run_logs(id: str, level: Optional[str] = None, db: Session = Depends(get
     return logs
 
 @app.post("/api/v1/pipeline-runs/{id}/cancel")
-def cancel_run(id: str, db: Session = Depends(get_db)):
+def cancel_run(
+    id: str,
+    db: Session = Depends(get_db),
+):
     r = db.query(PipelineRunModel).filter(PipelineRunModel.id == id).first()
     if not r:
         raise HTTPException(status_code=404, detail="Run not found")
@@ -405,7 +512,10 @@ def list_sources(db: Session = Depends(get_db)):
     return db.query(DataSourceModel).order_by(DataSourceModel.created_at.desc()).all()
 
 @app.post("/api/v1/sources", status_code=status.HTTP_201_CREATED)
-def create_source(dto: CreateDataSourceRequest, db: Session = Depends(get_db)):
+def create_source(
+    dto: CreateDataSourceRequest,
+    db: Session = Depends(get_db),
+):
     src = DataSourceModel(
         name=dto.name,
         type=dto.type,
@@ -417,7 +527,10 @@ def create_source(dto: CreateDataSourceRequest, db: Session = Depends(get_db)):
     return src
 
 @app.post("/api/v1/sources/test-connection")
-def test_source_connection(req: ConnectionTestRequest, db: Session = Depends(get_db)):
+def test_source_connection(
+    req: ConnectionTestRequest,
+    db: Session = Depends(get_db),
+):
     t0 = time.perf_counter()
     cfg = req.connection_config or {}
     try:
@@ -425,29 +538,32 @@ def test_source_connection(req: ConnectionTestRequest, db: Session = Depends(get
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         if cfg.get("url"):
             import httpx
-            with httpx.Client(timeout=5.0, follow_redirects=True) as client:
-                resp = client.head(str(cfg["url"]))
+            safe_url = _validate_outbound_probe_url(str(cfg["url"]))
+            with httpx.Client(timeout=5.0, follow_redirects=False) as client:
+                resp = client.head(safe_url)
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 ok = resp.status_code < 400
                 return {
                     "success": ok,
                     "message": f"HTTP {resp.status_code} response verified from `{req.type}` endpoint.",
                     "latency_ms": latency_ms,
-                    "tested_at": datetime.utcnow().isoformat() + "Z",
+                    "tested_at": _utc_iso_now(),
                 }
         return {
             "success": True,
             "message": f"Verified active PostgreSQL runtime handshake for `{req.type}` connector.",
             "latency_ms": latency_ms,
-            "tested_at": datetime.utcnow().isoformat() + "Z",
+            "tested_at": _utc_iso_now(),
         }
-    except Exception as exc:
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception:
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return {
             "success": False,
-            "message": f"Connection verification failed for `{req.type}`: {str(exc)[:180]}",
+            "message": f"Connection verification failed for `{req.type}` connector.",
             "latency_ms": latency_ms,
-            "tested_at": datetime.utcnow().isoformat() + "Z",
+            "tested_at": _utc_iso_now(),
         }
 
 @app.get("/api/v1/destinations")
@@ -455,7 +571,10 @@ def list_destinations(db: Session = Depends(get_db)):
     return db.query(DataDestinationModel).order_by(DataDestinationModel.created_at.desc()).all()
 
 @app.post("/api/v1/destinations", status_code=status.HTTP_201_CREATED)
-def create_destination(dto: CreateDestinationRequest, db: Session = Depends(get_db)):
+def create_destination(
+    dto: CreateDestinationRequest,
+    db: Session = Depends(get_db),
+):
     dst = DataDestinationModel(
         name=dto.name,
         type=dto.type,
@@ -480,7 +599,10 @@ def list_dq_rules(pipeline_id: Optional[str] = None, table: Optional[str] = None
     return query.order_by(DQRuleModel.created_at.desc()).all()
 
 @app.post("/api/v1/data-quality/rules", status_code=status.HTTP_201_CREATED)
-def create_dq_rule(dto: CreateDQRuleRequest, db: Session = Depends(get_db)):
+def create_dq_rule(
+    dto: CreateDQRuleRequest,
+    db: Session = Depends(get_db),
+):
     rule = DQRuleModel(
         pipeline_id=dto.pipeline_id,
         target_table=dto.target_table,
@@ -496,7 +618,11 @@ def create_dq_rule(dto: CreateDQRuleRequest, db: Session = Depends(get_db)):
     return rule
 
 @app.put("/api/v1/data-quality/rules/{id}")
-def update_dq_rule(id: str, dto: Dict[str, Any], db: Session = Depends(get_db)):
+def update_dq_rule(
+    id: str,
+    dto: Dict[str, Any],
+    db: Session = Depends(get_db),
+):
     rule = db.query(DQRuleModel).filter(DQRuleModel.id == id).first()
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
@@ -506,7 +632,10 @@ def update_dq_rule(id: str, dto: Dict[str, Any], db: Session = Depends(get_db)):
     return rule
 
 @app.delete("/api/v1/data-quality/rules/{id}")
-def delete_dq_rule(id: str, db: Session = Depends(get_db)):
+def delete_dq_rule(
+    id: str,
+    db: Session = Depends(get_db),
+):
     rule = db.query(DQRuleModel).filter(DQRuleModel.id == id).first()
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
@@ -620,8 +749,11 @@ def get_table_schema(table_name: str, schema: Optional[str] = None, db: Session 
 # -----------------------------------------------------------------------------
 
 @app.get("/api/v1/logs/audit")
-def list_audit_logs(limit: int = 50, db: Session = Depends(get_db)):
-    return db.query(AuditLogModel).order_by(AuditLogModel.created_at.desc()).limit(limit).all()
+def list_audit_logs(
+    limit: int = 50,
+    db: Session = Depends(get_db),
+):
+    return db.query(AuditLogModel).order_by(AuditLogModel.created_at.desc()).limit(min(max(1, limit), 200)).all()
 
 # Read-only supplier management endpoint backed by PostgreSQL `synthetic.dim_vendor`
 # and `synthetic.fact_vendor_performance_quarterly` (weighted by delivery_lines).
@@ -640,6 +772,16 @@ _STATUS_MAP = {
     "Conditional": "under_review",
 }
 
+def _synthetic_manifest_version(db: Session) -> str:
+    try:
+        val = db.execute(
+            text("SELECT imported_at FROM synthetic.dataset_manifest ORDER BY id DESC LIMIT 1")
+        ).scalar_one_or_none()
+        return str(val or "v1")
+    except Exception:
+        return "v1"
+
+
 @app.get("/api/v1/suppliers")
 @app.get("/api/suppliers")
 def list_suppliers(
@@ -647,7 +789,11 @@ def list_suppliers(
     status: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    query = text("""
+    version_key = _synthetic_manifest_version(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    suppliers = ANALYTICS_CACHE.get(("suppliers_all", version_key))
+    if suppliers is None:
+        query = text("""
         WITH vpq AS (
             SELECT
                 vendor_id,
@@ -707,60 +853,62 @@ def list_suppliers(
         ORDER BY sa.total_spend_eur DESC NULLS LAST, v.vendor_id ASC
     """)
 
-    rows = db.execute(query).mappings().all()
-    suppliers = []
-    for row in rows:
-        otif = float(row["avg_otif"]) if row["avg_otif"] is not None else None
-        defect = float(row["avg_defect"]) if row["avg_defect"] is not None else None
-        lead_days = float(row["avg_lead_days"]) if row["avg_lead_days"] is not None else None
-        quality_score = round(max(0.0, 100.0 - defect), 2) if defect is not None else None
-        rating = (
-            round(max(1.0, min(5.0, ((otif * 0.7) + ((100.0 - min(15.0, defect * 5.0)) * 0.3)) / 20.0)), 2)
-            if (otif is not None and defect is not None)
-            else None
-        )
-        mapped_tier = _TIER_MAP.get(row["vendor_tier"], row["vendor_tier"])
-        mapped_status = _STATUS_MAP.get(row["approved_status"], "under_review")
+        rows = db.execute(query).mappings().all()
+        suppliers = []
+        for row in rows:
+            otif = float(row["avg_otif"]) if row["avg_otif"] is not None else None
+            defect = float(row["avg_defect"]) if row["avg_defect"] is not None else None
+            lead_days = float(row["avg_lead_days"]) if row["avg_lead_days"] is not None else None
+            quality_score = round(max(0.0, 100.0 - defect), 2) if defect is not None else None
+            rating = (
+                round(max(1.0, min(5.0, ((otif * 0.7) + ((100.0 - min(15.0, defect * 5.0)) * 0.3)) / 20.0)), 2)
+                if (otif is not None and defect is not None)
+                else None
+            )
+            mapped_tier = _TIER_MAP.get(row["vendor_tier"], row["vendor_tier"])
+            mapped_status = _STATUS_MAP.get(row["approved_status"], "under_review")
 
-        suppliers.append({
-            "id": str(row["vendor_id"]),
-            "code": f"VND-{row['vendor_id']}",
-            "name": row["vendor_name"],
-            "country": row["vendor_country"],
-            "region": _COUNTRY_TO_REGION.get(row["vendor_country"], "Global"),
-            "tier": mapped_tier,
-            "vendor_tier": row["vendor_tier"],
-            "preferred_currency": row["preferred_currency"],
-            "payment_terms_days": row["payment_terms_days"],
-            "incoterm": row["incoterm"],
-            "rating": rating,
-            "on_time_delivery_rate": otif,
-            "avg_lead_time_days": lead_days,
-            "defect_rate_pct": defect,
-            "quality_score": quality_score,
-            "esg_compliance_score": None,
-            "total_spend_eur": float(row["total_spend_eur"] or 0.0),
-            "total_po_qty": float(row["total_po_qty"] or 0.0),
-            "status": mapped_status,
-            "approved_status": row["approved_status"],
-            "contact_email": None,
-        })
+            suppliers.append({
+                "id": str(row["vendor_id"]),
+                "code": f"VND-{row['vendor_id']}",
+                "name": row["vendor_name"],
+                "country": row["vendor_country"],
+                "region": _COUNTRY_TO_REGION.get(row["vendor_country"], "Global"),
+                "tier": mapped_tier,
+                "vendor_tier": row["vendor_tier"],
+                "preferred_currency": row["preferred_currency"],
+                "payment_terms_days": row["payment_terms_days"],
+                "incoterm": row["incoterm"],
+                "rating": rating,
+                "on_time_delivery_rate": otif,
+                "avg_lead_time_days": lead_days,
+                "defect_rate_pct": defect,
+                "quality_score": quality_score,
+                "esg_compliance_score": None,
+                "total_spend_eur": float(row["total_spend_eur"] or 0.0),
+                "total_po_qty": float(row["total_po_qty"] or 0.0),
+                "status": mapped_status,
+                "approved_status": row["approved_status"],
+                "contact_email": None,
+            })
+        ANALYTICS_CACHE.set(("suppliers_all", version_key), suppliers, ttl_seconds=ttl)
 
+    filtered = suppliers
     if tier and tier.lower() != "all":
         t_norm = tier.lower().strip()
-        suppliers = [
-            s for s in suppliers
+        filtered = [
+            s for s in filtered
             if s["tier"].lower() == t_norm or (s.get("vendor_tier") or "").lower() == t_norm
         ]
 
     if status and status.lower() != "all":
         st_norm = status.lower().strip()
-        suppliers = [
-            s for s in suppliers
+        filtered = [
+            s for s in filtered
             if s["status"].lower() == st_norm or (s.get("approved_status") or "").lower() == st_norm
         ]
 
-    return suppliers
+    return filtered
 
 
 # Read-only historical monthly procurement aggregates backed by PostgreSQL `synthetic`.
@@ -894,6 +1042,12 @@ def list_purchases(
 @app.get("/api/v1/skus")
 @app.get("/api/skus")
 def list_skus(db: Session = Depends(get_db)):
+    version_key = _synthetic_manifest_version(db)
+    ttl = max(300, get_settings().cache_ttl_seconds)
+    cached = ANALYTICS_CACHE.get(("skus_all", version_key))
+    if cached is not None:
+        return cached
+
     query = text("""
         WITH dedup_proc AS (
             SELECT DISTINCT ON (f.vendor_material_id, f.month)
@@ -942,7 +1096,7 @@ def list_skus(db: Session = Depends(get_db)):
         ORDER BY m.material_id ASC
     """)
     rows = db.execute(query).mappings().all()
-    return [
+    skus = [
         {
             "sku_id": row["material_id"],
             "material_id": row["material_id"],
@@ -968,6 +1122,8 @@ def list_skus(db: Session = Depends(get_db)):
         }
         for row in rows
     ]
+    ANALYTICS_CACHE.set(("skus_all", version_key), skus, ttl_seconds=ttl)
+    return skus
 
 
 from procurement_analytics import router as procurement_router
@@ -986,39 +1142,75 @@ from commodity_intel_api import router as commodity_intel_router
 app.include_router(commodity_intel_router)
 
 # Multi-task Forecasting, EDA, Explainability (SHAP) & MLOps endpoints
-from forecasting_api import evaluate_forecast_task, get_forecasting_catalog, get_forecasting_eda, router as forecasting_router
+from forecasting_api import _get_or_compute_evaluation, get_forecasting_catalog, get_forecasting_eda, router as forecasting_router
 app.include_router(forecasting_router)
+
+
+@app.get("/api/v1/jobs")
+def list_background_jobs(
+    job_type: Optional[str] = Query(default=None),
+    limit: int = Query(default=30, ge=1, le=100),
+) -> Dict[str, Any]:
+    return {"jobs": JOB_MANAGER.list_jobs(limit=limit, job_type=job_type)}
+
+
+@app.get("/api/v1/jobs/{job_id}")
+def get_background_job(
+    job_id: str,
+) -> Dict[str, Any]:
+    job = JOB_MANAGER.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Background job not found.")
+    return job
 
 
 @app.on_event("startup")
 def _schedule_cache_warmup() -> None:
-    """Pre-warm procurement overview and core forecasting caches without delaying Uvicorn boot."""
+    """Initialize job tables and warm caches cleanly."""
     import threading
+    ensure_jobs_table()
+
     if os.getenv("DISABLE_STARTUP_WARMUP") == "1":
         return
 
+    try:
+        from forecasting.mlops import RETRAIN_MANAGER
+        RETRAIN_MANAGER.ensure_scheduler_running()
+    except Exception:
+        pass
+
     def _run_warmup() -> None:
         from database import SessionLocal
-        from procurement_analytics import procurement_overview
+        from procurement_analytics import procurement_insights, procurement_overview_summary
         try:
             with SessionLocal() as db:
-                procurement_overview(db=db)
+                # Warm primary visible pages first (Overview Summary, Insights, Suppliers, SKUs)
+                procurement_overview_summary(db=db)
+                procurement_insights(db=db)
+                list_suppliers(db=db)
+                list_skus(db=db)
         except Exception:
             pass
         try:
             get_forecasting_catalog()
         except Exception:
             pass
-        for tname, ekey in (
-            ("demand_qty", "portfolio"),
-            ("procurement_qty", "portfolio"),
-            ("procurement_spend", "portfolio"),
-            ("commodity_price", "CMD01"),
-        ):
-            try:
-                get_forecasting_eda(task_name=tname, entity_key=ekey)
-                evaluate_forecast_task(task_name=tname, entity_key=ekey, refresh=False)
-            except Exception:
-                pass
+        # Prioritize only the default initial Forecasting screen first (no CPU hog across 4 tasks)
+        try:
+            get_forecasting_eda(task_name="demand_qty", entity_key="portfolio", refresh=False)
+            _get_or_compute_evaluation(
+                task_name="demand_qty",
+                entity_key="portfolio",
+                include_walk_forward=False,
+                refresh=False,
+            )
+            _get_or_compute_evaluation(
+                task_name="demand_qty",
+                entity_key="portfolio",
+                include_walk_forward=True,
+                refresh=False,
+            )
+        except Exception:
+            pass
 
     threading.Thread(target=_run_warmup, daemon=True, name="ecco-cache-warmup").start()

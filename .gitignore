@@ -59,6 +59,9 @@ logs/
 *.log
 mlruns/
 backend/mlruns/
+.jwt_dev_secret
+backend/.jwt_dev_secret
+.env.backend
 
 # ==============================
 # IDE / OS

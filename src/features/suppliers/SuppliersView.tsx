@@ -7,7 +7,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Cell,
 } from 'recharts';
 import { supplierService } from '../../services/supplier-service';
 import { procurementService, type TopSupplier } from '../../services/procurement-service';
@@ -57,7 +56,7 @@ export const SuppliersView: React.FC = () => {
           },
           signal
         ),
-        procurementService.getOverview(signal),
+        procurementService.getTopSuppliers(signal),
       ]);
 
       if (res.status === 'fulfilled') {
@@ -162,7 +161,7 @@ export const SuppliersView: React.FC = () => {
       header: 'Supplier Code',
       sortable: true,
       render: (item) => (
-        <span className="font-mono font-bold text-[#F47721]">{item.code}</span>
+        <span className="font-mono font-semibold text-[#F47721]">{item.code}</span>
       ),
     },
     {
@@ -171,7 +170,7 @@ export const SuppliersView: React.FC = () => {
       sortable: true,
       render: (item) => (
         <div>
-          <span className="font-semibold text-[#17232B] block">{item.name}</span>
+          <span className="font-medium text-[#17232B] block">{item.name}</span>
           {item.contact_email && (
             <span className="text-[11px] text-[#71808A] font-mono">
               {item.contact_email}
@@ -199,7 +198,7 @@ export const SuppliersView: React.FC = () => {
       align: 'center',
       render: (item) =>
         item.rating !== undefined && item.rating !== null ? (
-          <span className="font-mono font-bold text-[#F47721]">
+          <span className="font-mono font-semibold text-[#F47721] tabular-nums">
             {item.rating} / 5.0
           </span>
         ) : (
@@ -214,7 +213,7 @@ export const SuppliersView: React.FC = () => {
       render: (item) =>
         item.on_time_delivery_rate !== undefined && item.on_time_delivery_rate !== null ? (
           <span
-            className={`font-mono font-bold ${
+            className={`font-mono font-semibold tabular-nums ${
               item.on_time_delivery_rate >= 90
                 ? 'text-[#16A77A]'
                 : item.on_time_delivery_rate >= 80
@@ -235,7 +234,7 @@ export const SuppliersView: React.FC = () => {
       align: 'right',
       render: (item) =>
         item.esg_compliance_score !== undefined && item.esg_compliance_score !== null ? (
-          <span className="font-mono font-bold text-[#16A77A]">
+          <span className="font-mono font-semibold text-[#16A77A] tabular-nums">
             {item.esg_compliance_score}/100
           </span>
         ) : (
@@ -251,102 +250,102 @@ export const SuppliersView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* 4 Quick Supplier KPI Cards */}
+    <div className="space-y-5">
+      {/* Unified 4-Column Supplier Summary Strip */}
       {supplierStats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
-              Total Qualified Suppliers
-            </label>
-            <strong className="text-2xl font-extrabold text-[#17232B] block mt-1">
+        <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E7EB]">
+          <div className="p-4">
+            <span className="text-xs font-medium text-[#55646E] block">
+              Qualified Suppliers
+            </span>
+            <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1 tabular-nums">
               {supplierStats.total}
             </strong>
-            <span className="text-[11px] text-[#16A77A] font-semibold">
-              Global Sourcing Network
+            <span className="text-[11px] text-[#117A5A] font-medium mt-0.5 block">
+              Global sourcing network
             </span>
           </div>
 
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+          <div className="p-4">
+            <span className="text-xs font-medium text-[#55646E] block">
               Tier 1 Tanneries & Vendors
-            </label>
-            <strong className="text-2xl font-extrabold text-[#F47721] block mt-1">
+            </span>
+            <strong className="text-[22px] font-semibold tracking-tight text-[#F47721] block mt-1 tabular-nums">
               {supplierStats.tier1Count}
             </strong>
-            <span className="text-[11px] text-[#71808A]">
-              Strategic Primary Partners
+            <span className="text-[11px] text-[#55646E] mt-0.5 block">
+              Primary strategic partners
             </span>
           </div>
 
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+          <div className="p-4">
+            <span className="text-xs font-medium text-[#55646E] block">
               Average Network OTIF
-            </label>
-            <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
+            </span>
+            <strong className="text-[22px] font-semibold tracking-tight text-[#117A5A] block mt-1 tabular-nums">
               {supplierStats.avgOTIF}%
             </strong>
-            <span className="text-[11px] text-[#16A77A] font-semibold">
+            <span className="text-[11px] text-[#55646E] mt-0.5 block">
               Target ≥ 95.0%
             </span>
           </div>
 
-          <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#71808A] block mb-1">
+          <div className="p-4">
+            <span className="text-xs font-medium text-[#55646E] block">
               Average ESG Rating
-            </label>
-            <strong className="text-2xl font-extrabold text-[#16A77A] block mt-1">
+            </span>
+            <strong className="text-[22px] font-semibold tracking-tight text-[#117A5A] block mt-1 tabular-nums">
               {supplierStats.avgESG !== null ? `${supplierStats.avgESG}/100` : 'N/A'}
             </strong>
-            <span className="text-[11px] text-[#71808A] font-semibold">
-              {supplierStats.avgESG !== null ? 'Verified Compliance Score' : 'Not recorded in synthetic dataset'}
+            <span className="text-[11px] text-[#55646E] mt-0.5 block">
+              {supplierStats.avgESG !== null ? 'Verified compliance score' : 'Not recorded in dataset'}
             </span>
           </div>
         </div>
       )}
 
       {/* Interactive Supplier Spend & Performance Chart */}
-      <div className="card bg-white border border-[#E5EAED] rounded-[16px] p-6 shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
+      <div className="crm-card p-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E2E7EB] gap-3">
           <div>
-            <h3 className="text-base font-extrabold text-[#17232B] m-0">
+            <h3 className="text-[15px] font-semibold text-[#17232B] m-0">
               Supplier Sourcing Concentration & Performance
             </h3>
-            <p className="text-xs text-[#71808A] mt-1">
-              Allocation of procurement capital across global tanneries and certified tier-1/tier-2 material vendors.
+            <p className="text-xs text-[#55646E] mt-0.5">
+              Capital allocation, delivered volume, on-time rate, and lead times across top partners.
             </p>
           </div>
 
           {/* Metric Selector */}
-          <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[10px] border border-[#E5EAED]">
+          <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[6px] border border-[#E2E7EB] flex-wrap">
             <button
               onClick={() => setChartMetric('spend')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'spend' ? 'bg-[#2867E8] text-white shadow-xs' : 'text-[#71808A]'
+              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors cursor-pointer ${
+                chartMetric === 'spend' ? 'bg-[#2867E8] text-white' : 'text-[#55646E] hover:text-[#17232B]'
               }`}
             >
               Committed Spend ({config.symbol})
             </button>
             <button
               onClick={() => setChartMetric('volume')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'volume' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
+              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors cursor-pointer ${
+                chartMetric === 'volume' ? 'bg-[#202B32] text-white' : 'text-[#55646E] hover:text-[#17232B]'
               }`}
             >
               Purchased Volume
             </button>
             <button
               onClick={() => setChartMetric('otif')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'otif' ? 'bg-[#16A77A] text-white shadow-xs' : 'text-[#71808A]'
+              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors cursor-pointer ${
+                chartMetric === 'otif' ? 'bg-[#16A77A] text-white' : 'text-[#55646E] hover:text-[#17232B]'
               }`}
             >
               OTIF Delivery %
             </button>
             <button
               onClick={() => setChartMetric('lead')}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-[8px] transition-all cursor-pointer ${
-                chartMetric === 'lead' ? 'bg-[#F47721] text-white shadow-xs' : 'text-[#71808A]'
+              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors cursor-pointer ${
+                chartMetric === 'lead' ? 'bg-[#F47721] text-white' : 'text-[#55646E] hover:text-[#17232B]'
               }`}
             >
               Lead Time
@@ -362,12 +361,13 @@ export const SuppliersView: React.FC = () => {
               layout="vertical"
               margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" horizontal={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" horizontal={false} />
               <XAxis
                 type="number"
-                stroke="#71808A"
+                stroke="#55646E"
                 fontSize={11}
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={(val) => {
                   if (chartMetric === 'spend') return formatCurrency(val);
                   if (chartMetric === 'volume') return formatUnits(val);
@@ -378,7 +378,7 @@ export const SuppliersView: React.FC = () => {
               <YAxis
                 type="category"
                 dataKey="label"
-                stroke="#71808A"
+                stroke="#55646E"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
@@ -389,53 +389,52 @@ export const SuppliersView: React.FC = () => {
                   if (active && payload && payload.length) {
                     const d = payload[0].payload;
                     return (
-                      <div className="bg-white border border-[#E5EAED] rounded-[12px] p-3 shadow-xl text-xs space-y-1">
-                        <p className="font-bold text-[#17232B]">{d.label}</p>
+                      <div className="bg-white border border-[#CBD4DA] rounded-[6px] p-3 shadow-[0_8px_20px_-4px_rgba(23,35,43,0.12)] text-xs space-y-1">
+                        <p className="font-semibold text-[#17232B]">{d.label}</p>
                         {d.spend !== undefined && (
-                          <p className="text-[#2867E8] font-semibold">
+                          <p className="text-[#2867E8] font-medium">
                             Total Spend: {formatCurrency(d.spend)}
                           </p>
                         )}
                         {d.quantity !== undefined && (
-                          <p className="text-[#71808A] font-semibold">
+                          <p className="text-[#55646E] font-medium">
                             Volume: {formatUnits(d.quantity)} units
                           </p>
                         )}
                         {d.records !== undefined && (
-                          <p className="text-[#71808A]">PO Lines: {d.records} orders</p>
+                          <p className="text-[#55646E]">PO Lines: {d.records} orders</p>
                         )}
-                        {d.tier && <p className="text-[#71808A]">Tier: {d.tier}</p>}
-                        {d.country && <p className="text-[#71808A]">Country: {d.country}</p>}
+                        {d.tier && <p className="text-[#55646E]">Tier: {d.tier}</p>}
+                        {d.country && <p className="text-[#55646E]">Country: {d.country}</p>}
                       </div>
                     );
                   }
                   return null;
                 }}
               />
-              <Bar dataKey="val" name="Supplier Sourcing Metric" radius={[0, 6, 6, 0]} maxBarSize={22}>
-                {supplierChartData.map((_, index) => (
-                  <Cell
-                    key={`supp-cell-${index}`}
-                    fill={
-                      chartMetric === 'spend'
-                        ? '#2867E8'
-                        : chartMetric === 'volume'
-                        ? '#71808A'
-                        : chartMetric === 'otif'
-                        ? '#16A77A'
-                        : '#F47721'
-                    }
-                  />
-                ))}
-              </Bar>
+              <Bar
+                dataKey="val"
+                name="Supplier Sourcing Metric"
+                fill={
+                  chartMetric === 'spend'
+                    ? '#2867E8'
+                    : chartMetric === 'volume'
+                    ? '#71808A'
+                    : chartMetric === 'otif'
+                    ? '#16A77A'
+                    : '#F47721'
+                }
+                radius={[0, 4, 4, 0]}
+                maxBarSize={20}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Tier & Status Filters */}
+      {/* Quiet Inline Tier & Status Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-white border border-[#E5EAED] p-1 rounded-[12px] shadow-sm">
+        <div className="flex items-center gap-1 bg-white border border-[#E2E7EB] p-0.5 rounded-[6px]">
           {['all', 'Tier 1', 'Tier 2', 'Tier 3'].map((tier) => (
             <button
               key={tier}
@@ -443,10 +442,10 @@ export const SuppliersView: React.FC = () => {
                 setIsLoading(true);
                 setSelectedTier(tier);
               }}
-              className={`px-3 py-1.5 rounded-[8px] text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                 selectedTier === tier
-                  ? 'bg-[#202B32] text-white shadow-sm'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+                  ? 'bg-[#202B32] text-white'
+                  : 'text-[#55646E] hover:text-[#17232B] hover:bg-[#F8FAFB]'
               }`}
             >
               {tier === 'all' ? 'All Tiers' : tier}
@@ -454,7 +453,7 @@ export const SuppliersView: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 bg-white border border-[#E5EAED] p-1 rounded-[12px] shadow-sm">
+        <div className="flex items-center gap-1 bg-white border border-[#E2E7EB] p-0.5 rounded-[6px] flex-wrap">
           {['all', 'preferred', 'approved', 'under_review', 'inactive'].map((st) => (
             <button
               key={st}
@@ -462,10 +461,10 @@ export const SuppliersView: React.FC = () => {
                 setIsLoading(true);
                 setSelectedStatus(st);
               }}
-              className={`px-3 py-1.5 rounded-[8px] text-xs font-bold capitalize transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-[4px] text-xs font-medium capitalize transition-colors cursor-pointer ${
                 selectedStatus === st
-                  ? 'bg-[#202B32] text-white shadow-sm'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F4F6F7]'
+                  ? 'bg-[#202B32] text-white'
+                  : 'text-[#55646E] hover:text-[#17232B] hover:bg-[#F8FAFB]'
               }`}
             >
               {st === 'all' ? 'All Statuses' : st.replace('_', ' ')}
