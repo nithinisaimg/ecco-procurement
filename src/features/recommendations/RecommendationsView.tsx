@@ -5,7 +5,6 @@ import {
   X,
   BarChart3,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import {
   recommendationService,
@@ -119,6 +118,15 @@ export const RecommendationsView: React.FC = () => {
       window.removeEventListener('ecco:refresh-data', handleRefresh);
     };
   }, [fetchAllInsights]);
+
+  useEffect(() => {
+    if (!detailTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDetailTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [detailTarget]);
 
   const openContextualAnalysis = async (
     title: string,
@@ -342,20 +350,14 @@ export const RecommendationsView: React.FC = () => {
     <div className="space-y-5">
       {error && <ErrorBanner error={error} onRetry={() => void fetchAllInsights()} />}
 
-      {/* Summary Banner */}
-      <div className="crm-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
-            Automated Procurement Intelligence Feed
-          </h2>
-          <p className="text-xs text-[#71808A] m-0 mt-0.5">
-            {insights?.confirmation_policy ||
-              'Read-only advisory findings synthesized automatically from backend data; zero automatic PO edits.'}
-          </p>
-        </div>
-
-        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDF] shrink-0">
-          {Object.values(acknowledgedIds).filter(Boolean).length} Insights Confirmed
+      {/* Quiet Policy & Confirmation Summary Line */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#55646E]">
+        <p className="m-0">
+          {insights?.confirmation_policy ||
+            'Advisory findings synthesized from live PostgreSQL records; purchase orders remain unchanged until reviewed.'}
+        </p>
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-[#EBF7F2] text-[#117A5A] border border-[#CDEEDF] shrink-0 self-start sm:self-auto tabular-nums">
+          {Object.values(acknowledgedIds).filter(Boolean).length} confirmed
         </span>
       </div>
 
@@ -378,10 +380,10 @@ export const RecommendationsView: React.FC = () => {
             key={tab.id}
             type="button"
             onClick={() => setCategoryFilter(tab.id)}
-            className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
               categoryFilter === tab.id
                 ? 'bg-[#202B32] text-white'
-                : 'bg-white border border-[#E5EAED] text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
+                : 'bg-white border border-[#E2E7EB] text-[#55646E] hover:text-[#17232B] hover:bg-[#F8FAFB]'
             }`}
           >
             {tab.label} ({counts[tab.id] ?? 0})
@@ -404,31 +406,37 @@ export const RecommendationsView: React.FC = () => {
           emptyDescription="All procurement quantities are balanced."
         />
       ) : filteredInsights.length === 0 ? (
-        <div className="crm-card p-8 text-center text-xs text-[#71808A]">
-          No findings matched this category filter for the active dataset.
+        <div className="crm-card p-8 text-center text-xs text-[#55646E]">
+          No findings matched this filter for the active dataset.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] divide-y divide-[#E2E7EB] overflow-hidden">
           {filteredInsights.map((item) => (
-            <div
+            <article
               key={item.id}
-              className="crm-card p-4 sm:p-5 space-y-3"
+              className={`p-4 sm:p-5 space-y-3 border-l-[3px] ${
+                item.severity === 'High'
+                  ? 'border-l-[#D13939]'
+                  : item.severity === 'Medium'
+                  ? 'border-l-[#F47721]'
+                  : 'border-l-[#CBD4DA]'
+              }`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#E5EAED]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                    className={`px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase ${
                       item.severity === 'High'
-                        ? 'bg-[#FDECEC] text-[#D13939]'
+                        ? 'bg-[#FDECEC] text-[#B32828]'
                         : item.severity === 'Medium'
-                        ? 'bg-[#FEF3EC] text-[#D86211]'
-                        : 'bg-[#F4F6F7] text-[#71808A]'
+                        ? 'bg-[#FEF3EC] text-[#B84F0B]'
+                        : 'bg-[#F4F6F7] text-[#55646E]'
                     }`}
                   >
-                    {item.severity} Priority
+                    {item.severity}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${categoryBadgeClass(
+                    className={`px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium ${categoryBadgeClass(
                       item.category
                     )}`}
                   >
@@ -437,7 +445,7 @@ export const RecommendationsView: React.FC = () => {
                   <h4 className="text-[13px] font-semibold text-[#17232B] m-0">{item.what}</h4>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-3 shrink-0">
                   {item.analysisTask && item.analysisEntity && (
                     <button
                       type="button"
@@ -448,10 +456,10 @@ export const RecommendationsView: React.FC = () => {
                           item.analysisEntity!
                         )
                       }
-                      className="crm-btn-secondary"
+                      className="crm-btn-secondary py-1 px-2.5"
                     >
                       <Eye className="w-3.5 h-3.5 text-[#2867E8]" />
-                      <span>View Analysis</span>
+                      <span>View analysis</span>
                     </button>
                   )}
                   <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#17232B] cursor-pointer">
@@ -459,51 +467,56 @@ export const RecommendationsView: React.FC = () => {
                       type="checkbox"
                       checked={Boolean(acknowledgedIds[item.id])}
                       onChange={() => toggleAck(item.id)}
-                      className="rounded border-[#E5EAED] accent-[#F47721]"
+                      className="rounded border-[#CBD4DA] accent-[#F47721]"
                     />
                     <span>{acknowledgedIds[item.id] ? 'Confirmed' : 'Confirm'}</span>
                   </label>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71808A] block mb-1">
-                    Why It Matters
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs pt-0.5">
+                <div className="md:col-span-4">
+                  <span className="text-[11px] font-medium text-[#55646E] block mb-0.5">
+                    Why it matters
                   </span>
-                  <p className="text-[#17232B]/90 m-0 leading-relaxed">{item.why}</p>
+                  <p className="text-[#17232B] m-0 leading-relaxed">{item.why}</p>
                 </div>
 
-                <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71808A] block mb-1">
-                    Supporting Data
+                <div className="md:col-span-4">
+                  <span className="text-[11px] font-medium text-[#55646E] block mb-0.5">
+                    Supporting evidence
                   </span>
-                  <p className="text-[#17232B] font-mono text-[11px] m-0 leading-relaxed">
+                  <p className="text-[#17232B] font-mono text-[11px] m-0 leading-relaxed tabular-nums">
                     {item.supportingData}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-[10px] bg-[#FEF3EC]/60 border border-[#FCDDC8]">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#F47721] block mb-1">
-                    Suggested Action
+                <div className="md:col-span-4 border-l-2 border-[#F47721] pl-3">
+                  <span className="text-[11px] font-medium text-[#B84F0B] block mb-0.5">
+                    Suggested action
                   </span>
                   <p className="text-[#17232B] font-medium m-0 leading-relaxed">
                     {item.suggestedAction}
                   </p>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
       {/* Contextual "View Analysis" Modal */}
       {detailTarget && (
-        <div className="fixed inset-0 z-50 bg-[#202B32]/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-white rounded-[16px] border border-[#E5EAED] shadow-2xl">
-            <div className="px-5 py-3.5 border-b border-[#E5EAED] bg-[#F8FAFB] flex items-center justify-between sticky top-0 z-10">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Diagnostics for ${detailTarget.title}`}
+          className="fixed inset-0 z-50 bg-[#17232B]/55 flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-white rounded-[8px] border border-[#CBD4DA] shadow-[0_16px_40px_-8px_rgba(23,35,43,0.22)]">
+            <div className="px-5 py-3.5 border-b border-[#E2E7EB] bg-[#F8FAFB] flex items-center justify-between sticky top-0 z-10">
               <div>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#F47721] block">
+                <span className="text-[11px] font-medium text-[#B84F0B] block">
                   Contextual Product Diagnostics
                 </span>
                 <h3 className="text-sm font-semibold text-[#17232B] m-0">
@@ -513,111 +526,111 @@ export const RecommendationsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDetailTarget(null)}
-                className="p-1.5 rounded-[8px] text-[#71808A] hover:text-[#17232B] hover:bg-white border border-transparent hover:border-[#E5EAED] cursor-pointer"
+                className="p-1.5 rounded-[6px] text-[#55646E] hover:text-[#17232B] hover:bg-white border border-transparent hover:border-[#CBD4DA] cursor-pointer"
                 aria-label="Close analysis modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs">
+            <div className="p-5 space-y-5 text-xs">
               {detailLoading ? (
                 <LoadingSpinner message="Loading trend, seasonality, data quality, and backtesting results..." />
               ) : detailError ? (
-                <div className="p-4 rounded-[10px] bg-[#FDECEC] text-[#D13939]">{detailError}</div>
+                <div className="p-4 rounded-[6px] bg-[#FDECEC] text-[#B32828]">{detailError}</div>
               ) : (
                 <>
                   {detailEda && detailEda.available && (
-                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-3">
+                    <div className="space-y-2.5">
                       <div className="font-semibold text-[#17232B] flex items-center gap-1.5">
                         <BarChart3 className="w-4 h-4 text-[#2867E8]" />
                         Trend, Seasonality & Data Readiness
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">Readiness Score</span>
-                          <b className="text-[#16A77A]">{detailEda.forecast_readiness.score}/100 ({detailEda.forecast_readiness.tier})</b>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] rounded-[6px] bg-[#F8FAFB] border border-[#E2E7EB]">
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">Readiness Score</span>
+                          <b className="text-[#117A5A] tabular-nums">{detailEda.forecast_readiness.score}/100 ({detailEda.forecast_readiness.tier})</b>
                         </div>
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">Demand Pattern</span>
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">Demand Pattern</span>
                           <b className="text-[#17232B]">{detailEda.demand_classification.regime}</b>
                         </div>
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">Trend Strength</span>
-                          <b className="text-[#17232B]">{detailEda.decomposition.trend_strength}</b>
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">Trend Strength</span>
+                          <b className="text-[#17232B] tabular-nums">{detailEda.decomposition.trend_strength}</b>
                         </div>
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">Seasonal Strength</span>
-                          <b className="text-[#17232B]">{detailEda.decomposition.seasonal_strength}</b>
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">Seasonal Strength</span>
+                          <b className="text-[#17232B] tabular-nums">{detailEda.decomposition.seasonal_strength}</b>
                         </div>
                       </div>
                       {detailPrep && (
-                        <div className="text-[11px] text-[#71808A]">
-                          Data Quality Audit: {detailPrep.summary.monthly_observations} monthly observations •{' '}
+                        <div className="text-[11px] text-[#55646E]">
+                          Audit: {detailPrep.summary.monthly_observations} monthly observations •{' '}
                           {detailPrep.summary.missing_calendar_months} missing months •{' '}
-                          {detailPrep.summary.detected_outliers} statistical outlier spikes.
+                          {detailPrep.summary.detected_outliers} outlier spikes.
                         </div>
                       )}
                     </div>
                   )}
 
                   {activeTopCandidate && (
-                    <div className="p-4 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2.5">
+                    <div className="space-y-2.5 pt-2 border-t border-[#E2E7EB]">
                       <div className="font-semibold text-[#17232B] flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-[#16A77A]" />
-                        Backtesting Model Evaluation ({activeTopCandidate.label})
+                        Backtesting Evaluation ({activeTopCandidate.label})
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">Holdout WAPE</span>
-                          <b className="text-[#16A77A]">{activeTopCandidate.metrics.WAPE_pct?.toFixed(2)}%</b>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] rounded-[6px] bg-[#F8FAFB] border border-[#E2E7EB]">
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">Holdout WAPE</span>
+                          <b className="text-[#117A5A] tabular-nums">{activeTopCandidate.metrics.WAPE_pct?.toFixed(2)}%</b>
                         </div>
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">MAE</span>
-                          <b className="text-[#17232B]">{activeTopCandidate.metrics.MAE?.toLocaleString()}</b>
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">MAE</span>
+                          <b className="text-[#17232B] tabular-nums">{activeTopCandidate.metrics.MAE?.toLocaleString()}</b>
                         </div>
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">MASE</span>
-                          <b className="text-[#17232B]">{activeTopCandidate.metrics.MASE ?? '—'}</b>
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">MASE</span>
+                          <b className="text-[#17232B] tabular-nums">{activeTopCandidate.metrics.MASE ?? '—'}</b>
                         </div>
-                        <div className="p-2.5 rounded-[8px] bg-white border border-[#E5EAED]">
-                          <span className="text-[10px] text-[#71808A] block">Forecast Bias</span>
-                          <b className="text-[#17232B]">{activeTopCandidate.metrics.bias_pct !== null ? `${activeTopCandidate.metrics.bias_pct}%` : '—'}</b>
+                        <div className="p-3">
+                          <span className="text-[11px] text-[#55646E] block">Forecast Bias</span>
+                          <b className="text-[#17232B] tabular-nums">{activeTopCandidate.metrics.bias_pct !== null ? `${activeTopCandidate.metrics.bias_pct}%` : '—'}</b>
                         </div>
                       </div>
                     </div>
                   )}
 
                   {activeTopCandidate?.explainability && (
-                    <div className="p-4 rounded-[12px] bg-white border border-[#E5EAED] space-y-2.5">
+                    <div className="space-y-2 pt-2 border-t border-[#E2E7EB]">
                       <div className="font-semibold text-[#17232B] flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-[#F47721]" />
-                        Key Demand Drivers & Feature Importance
+                        <BarChart3 className="w-4 h-4 text-[#F47721]" />
+                        Key Demand Drivers & Feature Attribution
                       </div>
                       {activeTopCandidate.explainability.explainability_supported ? (
                         <>
                           {activeTopCandidate.explainability.plain_english_reasons?.map((r, i) => (
-                            <p key={i} className="text-[11px] text-[#17232B]/90 m-0">• {r}</p>
+                            <p key={i} className="text-xs text-[#17232B] m-0">• {r}</p>
                           ))}
                           <div className="flex flex-wrap gap-1.5 pt-1">
                             {activeTopCandidate.explainability.global_importance.slice(0, 6).map((f) => (
-                              <span key={f.feature} className="px-2 py-1 rounded-[6px] bg-[#F4F6F7] text-[10px] font-mono text-[#17232B]">
+                              <span key={f.feature} className="px-2 py-1 rounded-[4px] bg-[#F4F6F7] border border-[#E2E7EB] text-[11px] font-mono text-[#17232B]">
                                 {f.feature}: {f.importance_share_pct}%
                               </span>
                             ))}
                           </div>
                         </>
                       ) : (
-                        <p className="text-[11px] text-[#71808A] m-0">
+                        <p className="text-xs text-[#55646E] m-0">
                           {activeTopCandidate.explainability.message ||
-                            'Statistical baseline chosen cleanly; SHAP feature importance applies only to feature-based ML models.'}
+                            'Statistical baseline chosen; SHAP feature importance applies to tree/regression models.'}
                         </p>
                       )}
                     </div>
                   )}
 
                   {!detailEda?.available && !activeTopCandidate && (
-                    <div className="p-4 rounded-[10px] bg-[#FEF3EC] border border-[#FCDDC8] flex items-center gap-2 text-[#17232B]">
+                    <div className="p-3.5 rounded-[6px] bg-[#FEF3EC] border border-[#FCDDC8] flex items-center gap-2 text-[#17232B]">
                       <AlertTriangle className="w-4 h-4 text-[#F47721] shrink-0" />
                       <span>Limited series length (&lt;24M) prevented full decomposition or backtest evaluation for this item.</span>
                     </div>

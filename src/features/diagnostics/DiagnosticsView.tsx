@@ -412,40 +412,40 @@ export const DiagnosticsView: React.FC = () => {
         </div>
       </div>
 
-      {/* KPI Counters */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="crm-card p-4">
-          <label className="text-[12px] font-medium text-[#71808A] block">
+      {/* Unified 4-Column Diagnostics Summary Strip */}
+      <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E7EB]">
+        <div className="p-4">
+          <span className="text-xs font-medium text-[#55646E] block">
             Total Endpoints
-          </label>
-          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1.5 tabular-nums">
+          </span>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1 tabular-nums">
             {endpoints.length}
           </strong>
         </div>
 
-        <div className="crm-card p-4">
-          <label className="text-[12px] font-medium text-[#71808A] block">
+        <div className="p-4">
+          <span className="text-xs font-medium text-[#55646E] block">
             Passed Endpoints
-          </label>
-          <strong className="text-[22px] font-semibold tracking-tight text-[#16A77A] block mt-1.5 tabular-nums">
+          </span>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#117A5A] block mt-1 tabular-nums">
             {passedCount}
           </strong>
         </div>
 
-        <div className="crm-card p-4">
-          <label className="text-[12px] font-medium text-[#71808A] block">
+        <div className="p-4">
+          <span className="text-xs font-medium text-[#55646E] block">
             Offline / Failed
-          </label>
-          <strong className="text-[22px] font-semibold tracking-tight text-[#D13939] block mt-1.5 tabular-nums">
+          </span>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#B32828] block mt-1 tabular-nums">
             {failedCount}
           </strong>
         </div>
 
-        <div className="crm-card p-4">
-          <label className="text-[12px] font-medium text-[#71808A] block">
+        <div className="p-4">
+          <span className="text-xs font-medium text-[#55646E] block">
             Average Latency
-          </label>
-          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1.5 tabular-nums">
+          </span>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] block mt-1 tabular-nums">
             {testedCount ? `${avgLatency}ms` : '—'}
           </strong>
         </div>
@@ -502,10 +502,10 @@ export const DiagnosticsView: React.FC = () => {
                       </span>
                     ) : endpoint.status !== undefined ? (
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-medium ${
                           endpoint.status >= 200 && endpoint.status < 300
-                            ? 'bg-[#EBF7F2] text-[#16A77A]'
-                            : 'bg-[#FDECEC] text-[#D13939]'
+                            ? 'bg-[#EBF7F2] text-[#117A5A]'
+                            : 'bg-[#FDECEC] text-[#B32828]'
                         }`}
                       >
                         {endpoint.status >= 200 && endpoint.status < 300 ? (
@@ -573,89 +573,87 @@ export const DiagnosticsView: React.FC = () => {
       )}
 
       {/* Synthetic Dataset Provenance & 12 Data Quality Check Rules Explorer */}
-      <div className="crm-card p-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#E5EAED] gap-3">
+      <div className="crm-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E2E7EB] flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#16A77A]" />
-              <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
+              <h3 className="text-[15px] font-semibold text-[#17232B] m-0">
                 Synthetic Demonstration Package & 12 Data Quality Rules
               </h3>
             </div>
-            <p className="text-[12px] text-[#71808A] mt-0.5">
+            <p className="text-xs text-[#55646E] mt-0.5">
               {metaData?.provenance || 'ECCO_Procurement_Synthetic_2020_2026'}: 1,200 SKUs, 95 vendors, 6 plants, 13 commodities (2020-01 to 2026-09).
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            {dqLoading && <span className="text-[12px] text-[#71808A]">Loading DQ...</span>}
-            <span className="text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-[#F4F6F7] text-[#71808A] border border-[#E5EAED]">
+            {dqLoading && <span className="text-xs text-[#55646E]">Loading DQ...</span>}
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-[4px] bg-[#F4F6F7] text-[#55646E] border border-[#E2E7EB]">
               Isolated Namespace (Demo)
             </span>
           </div>
         </div>
 
-        {/* Provenance Banner */}
-        <div className="my-4 p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] text-[12px] leading-relaxed text-[#71808A]">
-          <b className="text-[#17232B] font-semibold block mb-1">Data Provenance & Synthetic Disclaimer:</b>
-          {metaData?.disclaimer || 'This is fully synthetic demonstration data, NOT authentic ECCO procurement, vendor, commodity or currency data.'} Stored natively in PostgreSQL (<code className="font-mono text-[#17232B]">synthetic.*</code> schema) alongside preserved ETL management metadata (<code className="font-mono text-[#17232B]">public.*</code>).
+        {/* Provenance Strip */}
+        <div className="px-5 py-3.5 bg-[#F8FAFB] border-b border-[#E2E7EB] text-xs leading-relaxed text-[#55646E]">
+          <strong className="text-[#17232B] font-semibold">Data Provenance: </strong>
+          {metaData?.disclaimer || 'Synthetic demonstration data for development and audit verification.'} Stored in PostgreSQL (<code className="font-mono text-[#17232B]">synthetic.*</code>) alongside ETL metadata (<code className="font-mono text-[#17232B]">public.*</code>).
         </div>
 
-        {/* Figure 9: Data Quality Check Rules Anomaly Distribution Chart */}
-        <div className="my-5 p-5 rounded-[12px] bg-[#F8FAFB] border border-[#E5EAED]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E5EAED] gap-2 mb-3">
+        {/* Data Quality Check Rules Anomaly Distribution Chart */}
+        <div className="p-5 border-b border-[#E2E7EB]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
-              <h4 className="text-[13px] font-semibold text-[#17232B] m-0">
+              <h4 className="text-sm font-semibold text-[#17232B] m-0">
                 Data Quality Issue Frequency by Check Rule
               </h4>
-              <p className="text-[11px] text-[#71808A] mt-0.5">
-                Frequency distribution across {(dqData?.total_issues_in_register ?? 0).toLocaleString()} cataloged row-level anomalies plus structural missing-month detection. Click any bar to inspect samples.
+              <p className="text-xs text-[#55646E] mt-0.5">
+                Distribution across {(dqData?.total_issues_in_register ?? 0).toLocaleString()} row anomalies. Click any bar to inspect samples.
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Sort Toggle */}
-              <div className="flex items-center bg-white p-0.5 rounded-[8px] border border-[#E5EAED]">
+              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[6px] border border-[#E2E7EB]">
                 <button
                   onClick={() => setDqChartSort('count')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
-                    dqChartSort === 'count' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
+                    dqChartSort === 'count' ? 'bg-[#202B32] text-white' : 'text-[#55646E]'
                   }`}
                 >
                   By Count
                 </button>
                 <button
                   onClick={() => setDqChartSort('code')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
-                    dqChartSort === 'code' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
+                    dqChartSort === 'code' ? 'bg-[#202B32] text-white' : 'text-[#55646E]'
                   }`}
                 >
                   By Rule ID
                 </button>
               </div>
 
-              {/* Severity Filter */}
-              <div className="flex items-center bg-white p-0.5 rounded-[8px] border border-[#E5EAED]">
+              <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[6px] border border-[#E2E7EB]">
                 <button
                   onClick={() => setDqSeverityFilter('all')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'all' ? 'bg-[#202B32] text-white shadow-xs' : 'text-[#71808A]'
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
+                    dqSeverityFilter === 'all' ? 'bg-[#202B32] text-white' : 'text-[#55646E]'
                   }`}
                 >
                   All
                 </button>
                 <button
                   onClick={() => setDqSeverityFilter('CRITICAL')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'CRITICAL' ? 'bg-[#D13939] text-white shadow-xs' : 'text-[#71808A]'
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
+                    dqSeverityFilter === 'CRITICAL' ? 'bg-[#D13939] text-white' : 'text-[#55646E]'
                   }`}
                 >
                   Critical
                 </button>
                 <button
                   onClick={() => setDqSeverityFilter('WARNING')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer ${
-                    dqSeverityFilter === 'WARNING' ? 'bg-[#F47721] text-white shadow-xs' : 'text-[#71808A]'
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
+                    dqSeverityFilter === 'WARNING' ? 'bg-[#F47721] text-white' : 'text-[#55646E]'
                   }`}
                 >
                   Warning
@@ -667,19 +665,19 @@ export const DiagnosticsView: React.FC = () => {
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dqChartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                <XAxis dataKey="code" stroke="#8C9BA5" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#8C9BA5" fontSize={11} tickLine={false} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" vertical={false} />
+                <XAxis dataKey="code" stroke="#55646E" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="#55646E" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const d = payload[0].payload;
                       return (
-                        <div className="bg-white border border-[#E5EAED] rounded-[10px] p-3 shadow-[0_10px_25px_-5px_rgba(23,35,43,0.08)] text-[12px] space-y-1">
+                        <div className="bg-white border border-[#CBD4DA] rounded-[6px] p-3 shadow-[0_8px_20px_-4px_rgba(23,35,43,0.12)] text-xs space-y-1">
                           <p className="font-semibold text-[#17232B]">{d.code}: {d.name}</p>
                           <p className="text-[#17232B] font-medium">Anomalies Detected: {d.count}</p>
-                          <p className="text-[#71808A]">Target: {d.target}</p>
-                          <p className="text-[10px] font-semibold text-[#F47721] uppercase">Severity: {d.severity}</p>
+                          <p className="text-[#55646E]">Target: {d.target}</p>
+                          <p className="text-[11px] font-semibold text-[#B84F0B]">Severity: {d.severity}</p>
                         </div>
                       );
                     }
@@ -689,7 +687,7 @@ export const DiagnosticsView: React.FC = () => {
                 <Bar
                   dataKey="count"
                   name="Detected Issues"
-                  radius={[6, 6, 0, 0]}
+                  radius={[4, 4, 0, 0]}
                   maxBarSize={36}
                   onClick={(entry) => {
                     const code = (entry as unknown as { code?: string })?.code;
@@ -712,59 +710,51 @@ export const DiagnosticsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Tab & Search Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-[#E5EAED] pb-3">
+        {/* Tab & Live Search Selector */}
+        <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E7EB]">
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setSelectedIssueTab('rules')}
-              className={`px-3 py-1.5 rounded-[8px] text-[12px] font-medium transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
                 selectedIssueTab === 'rules'
                   ? 'bg-[#202B32] text-white'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
+                  : 'text-[#55646E] hover:text-[#17232B] hover:bg-[#F8FAFB]'
               }`}
             >
               12 Injected DQ Rule Types ({filteredRules.length})
             </button>
             <button
               onClick={() => setSelectedIssueTab('samples')}
-              className={`px-3 py-1.5 rounded-[8px] text-[12px] font-medium transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
                 selectedIssueTab === 'samples'
                   ? 'bg-[#202B32] text-white'
-                  : 'text-[#71808A] hover:text-[#17232B] hover:bg-[#F8FAFB]'
+                  : 'text-[#55646E] hover:text-[#17232B] hover:bg-[#F8FAFB]'
               }`}
             >
               Sample Injected Issues ({filteredSamples.length})
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
-              <input
-                type="text"
-                value={issueSearch}
-                onChange={(e) => setIssueSearch(e.target.value)}
-                placeholder="Search issues, rules, tables..."
-                className="crm-input w-full pl-7 pr-6 py-1.5 text-[12px]"
-              />
-              <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-              {issueSearch && (
-                <button
-                  type="button"
-                  onClick={() => setIssueSearch('')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-            <button
-              type="button"
-              className="crm-btn-primary px-2.5 py-1.5 text-[12px] font-medium flex items-center gap-1 cursor-pointer shrink-0"
-              title="Search issues and rules"
-            >
-              <Search className="w-3 h-3" />
-              <span>Search</span>
-            </button>
+          <div className="relative w-full sm:w-72">
+            <input
+              type="text"
+              value={issueSearch}
+              onChange={(e) => setIssueSearch(e.target.value)}
+              placeholder="Filter issues, rules, or tables..."
+              aria-label="Filter data quality rules or samples"
+              className="crm-input w-full pl-8 pr-7 py-1.5 text-xs"
+            />
+            <Search className="w-3.5 h-3.5 text-[#6E7E88] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {issueSearch && (
+              <button
+                type="button"
+                onClick={() => setIssueSearch('')}
+                aria-label="Clear filter"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6E7E88] hover:text-[#17232B] p-0.5 rounded-[4px] cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
         </div>
 

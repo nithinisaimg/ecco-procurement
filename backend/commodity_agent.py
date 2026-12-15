@@ -42,6 +42,7 @@ from commodity_intel_models import (
 from commodity_sources import (
     NormalizedPriceObservation,
     SourceFetchResult,
+    SunsirsAdapter,
     get_commodity_spec,
     list_all_commodity_specs,
     list_automated_commodity_specs,
@@ -105,13 +106,17 @@ def read_commodity_mappings_tool(
             )
         ).fetchall()
 
+    automated_sources = {"world_bank", "fred", "anrpc"}
+    if SunsirsAdapter.is_configured():
+        automated_sources.add("sunsirs")
+
     selected_items: Dict[str, Dict[str, Any]] = {}
     for r in rows:
         ckey = r.commodity_series_key
         spec = all_specs.get(ckey)
         if not spec:
             continue
-        if not include_non_automated and spec.source_key not in {"world_bank", "fred", "anrpc"}:
+        if not include_non_automated and spec.source_key not in automated_sources:
             if not (commodity_keys and ckey in commodity_keys) and not (
                 source_keys and spec.source_key in source_keys
             ):
@@ -136,8 +141,8 @@ def read_commodity_mappings_tool(
                     "material_count": 0,
                     "total_spend": 0.0,
                 }
-    elif not source_keys or any(s in {"world_bank", "fred", "anrpc"} for s in source_keys):
-        target_sources = set(source_keys) if source_keys else {"world_bank", "fred", "anrpc"}
+    elif not source_keys or any(s in automated_sources for s in source_keys):
+        target_sources = set(source_keys) if source_keys else automated_sources
         for spec in list_automated_commodity_specs():
             if spec.source_key in target_sources and spec.commodity_key not in selected_items:
                 selected_items[spec.commodity_key] = {
@@ -562,7 +567,13 @@ def _node_validate_and_persist(state: CommodityAgentState) -> Dict[str, Any]:
         final_item_status = (
             "blocked" if fetch_status in {"blocked", "requires_credentials"} else "failed"
         )
-        err_msg = fetch_payload.get("error_message") or "Source retrieval unsuccessful."
+        cls_tag = fetch_payload.get("classification") or fetch_payload.get("error_code")
+        raw_err_msg = fetch_payload.get("error_message") or "Source retrieval unsuccessful."
+        err_msg = (
+            f"[{cls_tag}] {raw_err_msg}"
+            if cls_tag and f"[{cls_tag}]" not in raw_err_msg and cls_tag not in raw_err_msg
+            else raw_err_msg
+        )
         _update_job_item_db(
             job_id,
             ckey,
@@ -657,6 +668,10 @@ def _node_validate_and_persist(state: CommodityAgentState) -> Dict[str, Any]:
         error_detail=warn_text or None,
     )
 
+    ingestion_mode = fetch_payload.get("ingestion_method")
+    cls_tag = fetch_payload.get("classification")
+    mode_suffix = f" via {ingestion_mode}" if ingestion_mode else ""
+    cls_prefix = f"[{cls_tag}] " if cls_tag else ""
     with engine.begin() as conn:
         conn.execute(
             source_registry.update()
@@ -665,7 +680,7 @@ def _node_validate_and_persist(state: CommodityAgentState) -> Dict[str, Any]:
                 last_status="active",
                 last_checked_at=_utc_now(),
                 last_message=(
-                    f"Last sync: {len(valid_obs)} obs ({date_span or 'no dates in window'})"
+                    f"{cls_prefix}Last sync{mode_suffix}: {len(valid_obs)} obs ({date_span or 'no dates in window'})"
                 ),
             )
         )

@@ -64,7 +64,7 @@ export const MainLayout: React.FC = () => {
       />
 
       <div
-        className={`flex-1 flex flex-col min-h-screen min-w-0 overflow-x-hidden transition-[margin] duration-200 ml-0 ${
+        className={`flex-1 flex flex-col min-h-screen min-w-0 overflow-x-hidden transition-[margin] duration-150 ml-0 ${
           isCollapsed ? 'md:ml-16' : 'md:ml-60'
         }`}
       >
@@ -75,12 +75,12 @@ export const MainLayout: React.FC = () => {
           onOpenMobileSidebar={() => setMobileOpen(true)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:px-7 w-full min-w-0 pb-24 max-w-[1600px]">
-          <div className="mb-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 w-full min-w-0 pb-24 max-w-[1520px]">
+          <div className="pb-4 mb-5 border-b border-[#E2E7EB] flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
             <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] text-[#17232B] m-0">
               {currentRoute.title}
             </h1>
-            <p className="text-xs text-[#71808A] m-0">{currentRoute.subtitle}</p>
+            <p className="text-xs text-[#55646E] m-0">{currentRoute.subtitle}</p>
           </div>
           <Outlet />
         </main>

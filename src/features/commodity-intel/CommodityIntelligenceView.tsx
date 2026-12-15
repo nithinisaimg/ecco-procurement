@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Globe,
-  Layers,
   Search,
-  TrendingUp,
   ChevronDown,
   ChevronRight,
   Eye,
   ExternalLink,
-  ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -22,7 +19,6 @@ import {
   recommendationService,
   type ProcurementInsightsResponse,
 } from '../../services/recommendation-service';
-import { MetricCard } from '../../components/data-display/MetricCard';
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -35,15 +31,49 @@ const sourceBadgeClass = (sourceKey: string) => {
     case 'world_bank':
     case 'fred':
     case 'anrpc':
-      return 'bg-[#EBF7F2] text-[#16A77A] border-[#16A77A]/20';
+      return 'bg-[#EBF7F2] text-[#117A5A] border-[#CDEEDF]';
     case 'sunsirs':
     case 'icis_ihs':
-      return 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/20';
+      return 'bg-[#FEF3EC] text-[#B84F0B] border-[#FCDDC8]';
     case 'discontinued':
-      return 'bg-[#FDECEC] text-[#D13939] border-[#D13939]/20';
+      return 'bg-[#FDECEC] text-[#B32828] border-[#F9C9C9]';
     default:
-      return 'bg-[#F4F6F7] text-[#71808A] border-[#E5EAED]';
+      return 'bg-[#F4F6F7] text-[#55646E] border-[#E2E7EB]';
   }
+};
+
+const ingestionMethodLabel = (method?: string): string => {
+  switch (method) {
+    case 'official_api':
+      return 'Live API Data';
+    case 'direct_web':
+      return 'Public Web Table (Direct HTTPS)';
+    case 'licensed_csv_export':
+      return 'Licensed CSV Import';
+    case 'public_live_feed':
+      return 'Public Live Feed';
+    case 'alternative_benchmark_proxy':
+      return 'Alternative Benchmark (Non-SunSirs Proxy)';
+    case 'requires_credentials':
+      return 'Credentials Required';
+    case 'blocked':
+      return 'Blocked / Anti-Bot Gate';
+    default:
+      return 'None Configured';
+  }
+};
+
+const formatSyncTimestamp = (iso?: string | null): string => {
+  if (!iso) return 'Never';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return iso.slice(0, 19).replace('T', ' ');
+  return dt.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 };
 
 export const CommodityIntelligenceView: React.FC = () => {
@@ -162,74 +192,96 @@ export const CommodityIntelligenceView: React.FC = () => {
 
   return (
     <div className="space-y-5 w-full min-w-0">
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 min-w-0">
-        <MetricCard
-          title="Mapped Raw Materials"
-          value={(kpis?.total_materials ?? 2557).toLocaleString()}
-          subtitle={`${audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} source records linked`}
-          icon={<Layers className="w-3.5 h-3.5 text-[#F47721]" />}
-          badge={`${kpis?.automated_materials ?? 59} Live API`}
-          isLoading={isLoadingOverview}
-        />
-        <MetricCard
-          title="Top 100 Mapped Spend"
-          value={formatCurrency(kpis?.top100_spend ?? 0)}
-          subtitle={`Out of ${formatCurrency(kpis?.total_spend ?? 0)} total spend`}
-          icon={<ShieldCheck className="w-3.5 h-3.5 text-[#16A77A]" />}
-          badge={`${kpis && kpis.total_spend > 0 ? Math.round((kpis.top100_spend / kpis.total_spend) * 100) : 58}% Share`}
-          isLoading={isLoadingOverview}
-        />
-        <MetricCard
-          title="Market Observations"
-          value={(kpis?.total_price_observations ?? 0).toLocaleString()}
-          subtitle={`${kpis?.tracked_series_count ?? 0} series (${kpis?.price_min_date ?? '—'} .. ${kpis?.price_max_date ?? '—'})`}
-          icon={<TrendingUp className="w-3.5 h-3.5 text-[#2867E8]" />}
-          badge="WB • FRED • ANRPC"
-          isLoading={isLoadingOverview}
-        />
-        <MetricCard
-          title="Significant Price Swings"
-          value={commodityAlerts.filter((a) => a.alert_level !== 'Stable').length.toString()}
-          subtitle="Tracked YoY moves across active indices"
-          icon={<Globe className="w-3.5 h-3.5 text-[#F47721]" />}
-          badge="Market Signals"
-          isLoading={isLoadingOverview}
-        />
+      {/* Unified 4-Column Commodity Coverage Strip */}
+      <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] min-w-0">
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Mapped Raw Materials</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#F4F6F7] text-[#55646E] border border-[#E2E7EB]">
+              {kpis?.automated_materials ?? 59} Live API
+            </span>
+          </div>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : (kpis?.total_materials ?? 2557).toLocaleString()}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            {audit?.raw_rows_loaded?.toLocaleString() ?? '2,558'} source records linked
+          </span>
+        </div>
+
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Top 100 Mapped Spend</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#EBF7F2] text-[#117A5A]">
+              {kpis && kpis.total_spend > 0 ? Math.round((kpis.top100_spend / kpis.total_spend) * 100) : 58}% Share
+            </span>
+          </div>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : formatCurrency(kpis?.top100_spend ?? 0)}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            Out of {formatCurrency(kpis?.total_spend ?? 0)} total spend
+          </span>
+        </div>
+
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#55646E]">Market Observations</span>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#EBF2FE] text-[#1D54C4]">
+              WB • FRED • ANRPC
+            </span>
+          </div>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#17232B] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : (kpis?.total_price_observations ?? 0).toLocaleString()}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            {kpis?.tracked_series_count ?? 0} series ({kpis?.price_min_date ?? '—'} .. {kpis?.price_max_date ?? '—'})
+          </span>
+        </div>
+
+        <div className="p-4">
+          <span className="text-xs font-medium text-[#55646E] block">Significant Price Swings</span>
+          <strong className="text-[22px] font-semibold tracking-tight text-[#F47721] tabular-nums block mt-1">
+            {isLoadingOverview ? '...' : commodityAlerts.filter((a) => a.alert_level !== 'Stable').length}
+          </strong>
+          <span className="text-[11px] text-[#55646E] block mt-0.5">
+            Tracked YoY moves across active indices
+          </span>
+        </div>
       </div>
 
       {overviewError && (
-        <div className="p-4 rounded-[12px] bg-[#FDECEC]/60 border border-[#F9C9C9] text-[12px] text-[#D13939]">
+        <div className="p-4 rounded-[8px] bg-[#FDECEC] border border-[#F9C9C9] text-xs text-[#B32828]">
           {overviewError}
         </div>
       )}
 
-      {/* Significant Commodity Price Changes & Procurement Impact */}
+      {/* Significant Commodity Price Changes */}
       {commodityAlerts.length > 0 && (
-        <div className="crm-card p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
-              Notable Commodity Price Changes & Procurement Context
+        <div className="crm-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#E2E7EB] flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-[15px] font-semibold text-[#17232B] m-0">
+              Notable Commodity Price Moves
             </h3>
             <button
               type="button"
               onClick={() => setShowFeedPanel((prev) => !prev)}
-              className="crm-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium cursor-pointer"
+              className="crm-btn-secondary"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#71808A]" />
-              {showFeedPanel ? 'Hide Live Feed Runner' : 'Refresh Live Market Feeds'}
+              <RefreshCw className="w-3.5 h-3.5 text-[#55646E]" />
+              {showFeedPanel ? 'Hide Live Feed Runner' : 'Refresh Market Feeds'}
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-[12px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-x divide-[#E2E7EB] text-xs">
             {commodityAlerts.map((c) => (
-              <div key={c.commodity_key} className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] flex items-center justify-between gap-2">
+              <div key={c.commodity_key} className="p-3.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-medium text-[#17232B] truncate">{c.commodity_name}</div>
-                  <div className="text-[11px] text-[#71808A] truncate">{c.source_type} • Index: {c.latest_value}</div>
+                  <div className="text-[11px] text-[#55646E] truncate">{c.source_type} • Index: {c.latest_value}</div>
                 </div>
                 <span
-                  className={`font-mono font-semibold text-[12px] shrink-0 tabular-nums ${
-                    c.yoy_change_pct >= 0 ? 'text-[#F47721]' : 'text-[#16A77A]'
+                  className={`font-mono font-semibold text-xs shrink-0 tabular-nums ${
+                    c.yoy_change_pct >= 0 ? 'text-[#B84F0B]' : 'text-[#117A5A]'
                   }`}
                 >
                   {c.yoy_change_pct >= 0 ? '+' : ''}
@@ -255,50 +307,122 @@ export const CommodityIntelligenceView: React.FC = () => {
 
       {/* Consolidated Material-to-Commodity & Supplier Mapping Table */}
       <div className="space-y-4">
-          {/* Source Coverage Strip */}
-          {sources.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 min-w-0">
-              {sources
-                .filter((s) => s.source_key !== 'discontinued')
-                .map((src) => (
-                  <button
-                    key={src.source_key}
-                    onClick={() => {
-                      setPage(0);
-                      setSourceFilter((prev) =>
-                        prev === src.source_key ? 'all' : src.source_key
-                      );
-                    }}
-                    className={`min-w-0 text-left p-3 rounded-[12px] border transition-all cursor-pointer ${
-                      sourceFilter === src.source_key
-                        ? 'border-[#F47721] bg-[#FFF5EE]/60 shadow-xs'
-                        : 'border-[#E5EAED] bg-white hover:border-[#D5DDE1]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 min-w-0">
-                      <span className="text-[11px] font-semibold text-[#17232B] truncate">
-                        {src.source_key}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-[5px] text-[9px] font-medium border truncate max-w-[78px] shrink-0 ${sourceBadgeClass(
-                          src.source_key
-                        )}`}
-                        title={src.last_status}
-                      >
-                        {src.last_status === 'requires_credentials' ? 'creds req.' : src.last_status}
-                      </span>
+          {/* Source Coverage Strip + Monitored Telemetry */}
+          {sources.length > 0 && (() => {
+            const visibleSources = sources.filter((s) => s.source_key !== 'discontinued');
+            const inspectedSource =
+              visibleSources.find((s) => s.source_key === sourceFilter) ||
+              visibleSources.find((s) => s.source_key === 'sunsirs') ||
+              visibleSources[0];
+
+            return (
+              <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] overflow-hidden min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] min-w-0">
+                  {visibleSources.map((src) => (
+                    <button
+                      key={src.source_key}
+                      onClick={() => {
+                        setPage(0);
+                        setSourceFilter((prev) =>
+                          prev === src.source_key ? 'all' : src.source_key
+                        );
+                      }}
+                      className={`min-w-0 text-left p-3 transition-colors cursor-pointer ${
+                        sourceFilter === src.source_key
+                          ? 'bg-[#FFF5EE]'
+                          : 'bg-white hover:bg-[#F8FAFB]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 min-w-0">
+                        <span className="text-[11px] font-semibold text-[#17232B] truncate">
+                          {src.source_key === 'sunsirs' ? 'SunSirs' : src.source_key}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-[4px] text-[9px] font-medium border truncate max-w-[88px] shrink-0 ${sourceBadgeClass(
+                            src.source_key
+                          )}`}
+                          title={src.status_classification || src.last_status}
+                        >
+                          {src.status_classification ||
+                            (src.last_status === 'requires_credentials' ? 'creds req.' : src.last_status)}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-[#17232B] mt-1 tabular-nums">
+                        {src.mapped_material_count.toLocaleString()}{' '}
+                        <span className="text-[10px] font-normal text-[#55646E]">SKUs</span>
+                      </p>
+                      <p className="text-[11px] font-mono text-[#55646E] truncate tabular-nums">
+                        {formatCurrency(src.total_mapped_spend, true)}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                {inspectedSource && (
+                  <div className="border-t border-[#E2E7EB] bg-[#F8FAFB] px-4 py-2.5 text-[11px] text-[#55646E] space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="font-semibold text-[#17232B]">
+                          {inspectedSource.source_key === 'sunsirs'
+                            ? 'SunSirs'
+                            : inspectedSource.source_name}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium border ${sourceBadgeClass(
+                            inspectedSource.source_key
+                          )}`}
+                        >
+                          {inspectedSource.status_classification || inspectedSource.last_status}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-[4px] bg-white border border-[#E2E7EB] text-[#17232B] text-[10px] font-medium">
+                          Method: {ingestionMethodLabel(inspectedSource.current_ingestion_method)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10px] tabular-nums">
+                        <span>
+                          Records:{' '}
+                          <strong className="text-[#17232B]">
+                            {(inspectedSource.records_imported ?? 0).toLocaleString()}
+                          </strong>
+                        </span>
+                        <span>
+                          Last success:{' '}
+                          <strong className="text-[#17232B]">
+                            {formatSyncTimestamp(inspectedSource.last_successful_sync_at)}
+                          </strong>
+                        </span>
+                        <span>
+                          Last attempt:{' '}
+                          <strong className="text-[#17232B]">
+                            {formatSyncTimestamp(
+                              inspectedSource.last_attempted_sync_at || inspectedSource.last_checked_at
+                            )}
+                          </strong>
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-[14px] font-semibold text-[#17232B] mt-1.5 tabular-nums">
-                      {src.mapped_material_count.toLocaleString()}{' '}
-                      <span className="text-[10px] font-normal text-[#71808A]">SKUs</span>
-                    </p>
-                    <p className="text-[11px] font-mono text-[#71808A] truncate tabular-nums">
-                      {formatCurrency(src.total_mapped_spend, true)}
-                    </p>
-                  </button>
-                ))}
-            </div>
-          )}
+                    {inspectedSource.last_error && (
+                      <p className="text-[11px] text-[#B32828] m-0 break-words">
+                        <strong className="font-semibold">Latest Error:</strong>{' '}
+                        {inspectedSource.last_error}
+                      </p>
+                    )}
+                    {inspectedSource.source_key === 'sunsirs' &&
+                      (inspectedSource.alternative_benchmarks?.length ?? 0) > 0 &&
+                      (inspectedSource.records_imported ?? 0) === 0 && (
+                        <p className="text-[10px] text-[#55646E] m-0">
+                          <strong>Alternative Benchmarks Available (Separate Non-SunSirs Proxies):</strong>{' '}
+                          <span className="font-mono">
+                            {inspectedSource.alternative_benchmarks!.join(', ')}
+                          </span>{' '}
+                          (from World Bank Pink Sheet — never labeled as SunSirs spot prices).
+                        </p>
+                      )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Filter Bar */}
           <div className="crm-card p-3.5 space-y-2.5">
@@ -401,7 +525,7 @@ export const CommodityIntelligenceView: React.FC = () => {
                         setPage(0);
                         setSourceFilter('all');
                       }}
-                      className="px-2 py-0.5 rounded-full bg-[#FEF3EC] text-[#F47721] font-medium text-[11px] cursor-pointer"
+                      className="px-2 py-0.5 rounded-[4px] bg-[#FEF3EC] text-[#B84F0B] font-medium text-[11px] cursor-pointer"
                     >
                       {sourceFilter} ×
                     </button>

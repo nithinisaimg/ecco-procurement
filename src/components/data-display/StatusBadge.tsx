@@ -28,19 +28,19 @@ const getVariantStyle = (variant: BadgeVariant) => {
     case 'delivered':
     case 'preferred':
       return {
-        wrapper: 'bg-[#EBF7F2] text-[#16A77A] border border-[#CDEEDF]',
+        wrapper: 'bg-[#EBF7F2] text-[#117A5A] border border-[#CDEEDF]',
         dot: 'bg-[#16A77A]',
       };
     case 'warning':
     case 'under_review':
       return {
-        wrapper: 'bg-[#FFF5EE] text-[#D86211] border border-[#FCDDC8]',
+        wrapper: 'bg-[#FFF5EE] text-[#B84F0B] border border-[#FCDDC8]',
         dot: 'bg-[#F47721]',
       };
     case 'danger':
     case 'cancelled':
       return {
-        wrapper: 'bg-[#FDECEC] text-[#D13939] border border-[#F9C9C9]',
+        wrapper: 'bg-[#FDECEC] text-[#B32828] border border-[#F9C9C9]',
         dot: 'bg-[#D13939]',
       };
     case 'info':
@@ -48,12 +48,12 @@ const getVariantStyle = (variant: BadgeVariant) => {
     case 'ordered':
     case 'approved':
       return {
-        wrapper: 'bg-[#EDF4FF] text-[#2867E8] border border-[#CDE0FC]',
+        wrapper: 'bg-[#EDF4FF] text-[#1D54C4] border border-[#CDE0FC]',
         dot: 'bg-[#2867E8]',
       };
     case 'violet':
       return {
-        wrapper: 'bg-[#FEF3EC] text-[#F47721] border border-[#FCDDC8]',
+        wrapper: 'bg-[#FEF3EC] text-[#B84F0B] border border-[#FCDDC8]',
         dot: 'bg-[#F47721]',
       };
     case 'historical':
@@ -61,8 +61,8 @@ const getVariantStyle = (variant: BadgeVariant) => {
     case 'neutral':
     default:
       return {
-        wrapper: 'bg-[#F4F6F7] text-[#71808A] border border-[#E5EAED]',
-        dot: 'bg-[#8C9BA5]',
+        wrapper: 'bg-[#F4F6F7] text-[#55646E] border border-[#E2E7EB]',
+        dot: 'bg-[#6E7E88]',
       };
   }
 };
@@ -107,7 +107,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-medium rounded-full capitalize tracking-tight whitespace-nowrap ${style.wrapper} ${sizeClasses}`}
+      className={`inline-flex items-center gap-1.5 font-medium rounded-[4px] capitalize whitespace-nowrap ${style.wrapper} ${sizeClasses}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
       {status.replace(/_/g, ' ')}

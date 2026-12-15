@@ -118,21 +118,21 @@ export function DataTable<T extends Record<string, unknown>>({
 
   if (error) {
     return (
-      <div className="rounded-[12px] bg-white border border-[#E5EAED] p-5 shadow-[0_1px_2px_rgba(23,35,43,0.03)]">
+      <div className="rounded-[8px] bg-white border border-[#E2E7EB] p-5 shadow-[0_1px_2px_rgba(23,35,43,0.04)]">
         <ErrorBanner error={error} onRetry={onRetry} />
       </div>
     );
   }
 
   return (
-    <div className="rounded-[12px] bg-white border border-[#E5EAED] shadow-[0_1px_2px_rgba(23,35,43,0.03)] overflow-hidden">
-      {/* CRM Table Toolbar */}
-      <div className="px-4 py-3.5 border-b border-[#E5EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
-        <div className="flex items-center gap-3">
+    <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] overflow-hidden">
+      {/* Table Toolbar */}
+      <div className="px-4 py-3 border-b border-[#E2E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
+        <div className="flex items-center gap-2.5">
           {title && (
             <h3 className="text-sm font-semibold text-[#17232B] m-0">{title}</h3>
           )}
-          <span className="text-[11px] font-medium text-[#71808A] bg-[#F8FAFB] border border-[#E5EAED] px-2 py-0.5 rounded-full">
+          <span className="text-xs font-medium text-[#55646E] tabular-nums">
             {sortedData.length.toLocaleString()} {sortedData.length === 1 ? 'record' : 'records'}
           </span>
         </div>
@@ -147,25 +147,23 @@ export function DataTable<T extends Record<string, unknown>>({
                 setCurrentPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="w-full bg-white border border-[#E5EAED] rounded-[8px] pl-8 pr-12 py-1.5 text-xs text-[#17232B] placeholder:text-[#8C9BA5] focus:outline-none focus:border-[#F47721] transition-colors"
+              aria-label={searchPlaceholder}
+              className="w-full bg-white border border-[#CBD4DA] rounded-[6px] pl-8 pr-7 py-1.5 text-xs text-[#17232B] placeholder:text-[#6E7E88] focus:outline-none focus:border-[#F47721] transition-colors"
             />
-            <Search className="w-3.5 h-3.5 text-[#8C9BA5] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            {searchTerm ? (
+            <Search className="w-3.5 h-3.5 text-[#6E7E88] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {searchTerm && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchTerm('');
                   setCurrentPage(1);
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8C9BA5] hover:text-[#17232B] p-0.5 rounded cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6E7E88] hover:text-[#17232B] p-0.5 rounded-[4px] cursor-pointer"
+                aria-label="Clear search"
                 title="Clear search"
               >
                 <X className="w-3 h-3" />
               </button>
-            ) : (
-              <span className="pointer-events-none hidden sm:inline-flex items-center gap-0.5 absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#8C9BA5] bg-[#F4F6F7] border border-[#E5EAED] px-1 rounded">
-                ⌘F
-              </span>
             )}
           </div>
 
@@ -173,10 +171,10 @@ export function DataTable<T extends Record<string, unknown>>({
             <button
               type="button"
               onClick={() => setSortKey(null)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-[#E5EAED] bg-[#F8FAFB] hover:bg-[#F4F6F7] text-[11px] font-medium text-[#17232B] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-[#CBD4DA] bg-[#F8FAFB] hover:bg-[#EDF1F3] text-xs font-medium text-[#17232B] cursor-pointer"
             >
-              <span>Reset Sort</span>
-              <X className="w-3 h-3 text-[#71808A]" />
+              <span>Reset sort</span>
+              <X className="w-3 h-3 text-[#55646E]" />
             </button>
           )}
 
@@ -188,7 +186,7 @@ export function DataTable<T extends Record<string, unknown>>({
       <div className="overflow-x-auto min-h-[260px] relative">
         {isLoading ? (
           <div className="py-16 flex justify-center items-center">
-            <LoadingSpinner message="Querying dataset records..." />
+            <LoadingSpinner message="Loading procurement records..." />
           </div>
         ) : paginatedData.length === 0 ? (
           <div className="py-10">
@@ -196,13 +194,13 @@ export function DataTable<T extends Record<string, unknown>>({
               title={emptyTitle}
               description={emptyDescription}
               onAction={searchTerm ? () => setSearchTerm('') : onRetry}
-              actionLabel={searchTerm ? 'Clear Search' : onRetry ? 'Retry' : undefined}
+              actionLabel={searchTerm ? 'Clear search' : onRetry ? 'Retry' : undefined}
             />
           </div>
         ) : (
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#E5EAED] bg-[#F8FAFB] text-[#71808A] text-[11px] font-medium">
+              <tr className="border-b border-[#E2E7EB] bg-[#F8FAFB] text-[#55646E] text-[11px] font-semibold">
                 {columns.map((col) => (
                   <th
                     key={col.key}
@@ -223,7 +221,7 @@ export function DataTable<T extends Record<string, unknown>>({
                     >
                       <span>{col.header}</span>
                       {col.sortable && (
-                        <span className={sortKey === col.key ? 'text-[#F47721]' : 'text-[#8C9BA5]'}>
+                        <span className={sortKey === col.key ? 'text-[#F47721]' : 'text-[#6E7E88]'}>
                           {sortKey === col.key ? (
                             sortDirection === 'asc' ? (
                               <ChevronUp className="w-3 h-3" />
@@ -241,7 +239,7 @@ export function DataTable<T extends Record<string, unknown>>({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#E5EAED] text-[#17232B]">
+            <tbody className="divide-y divide-[#E2E7EB] text-[#17232B]">
               {paginatedData.map((item, rowIdx) => (
                 <tr
                   key={rowIdx}
@@ -272,41 +270,40 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {/* Pagination Footer */}
       {!isLoading && sortedData.length > 0 && (
-        <div className="px-4 py-3 border-t border-[#E5EAED] bg-white flex items-center justify-between text-xs text-[#71808A]">
-          <div>
+        <div className="px-4 py-3 border-t border-[#E2E7EB] bg-white flex items-center justify-between text-xs text-[#55646E]">
+          <div className="tabular-nums">
             Showing{' '}
             <strong className="text-[#17232B] font-semibold">
               {(currentPage - 1) * pageSize + 1}
             </strong>{' '}
-            to{' '}
+            –{' '}
             <strong className="text-[#17232B] font-semibold">
               {Math.min(currentPage * pageSize, sortedData.length)}
             </strong>{' '}
             of{' '}
             <strong className="text-[#17232B] font-semibold">
               {sortedData.length.toLocaleString()}
-            </strong>{' '}
-            entries
+            </strong>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-[8px] border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F8FAFB] disabled:opacity-40 transition-colors cursor-pointer"
+              className="p-1.5 rounded-[6px] border border-[#CBD4DA] bg-white text-[#17232B] hover:bg-[#F8FAFB] disabled:opacity-40 transition-colors cursor-pointer"
               aria-label="Previous page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            <span className="px-2.5 py-1 rounded-[8px] bg-[#F8FAFB] border border-[#E5EAED] text-xs font-medium text-[#17232B]">
+            <span className="px-2.5 py-1 rounded-[6px] bg-[#F8FAFB] border border-[#E2E7EB] text-xs font-medium text-[#17232B] tabular-nums">
               {currentPage} / {totalPages}
             </span>
 
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-[8px] border border-[#E5EAED] bg-white text-[#17232B] hover:bg-[#F8FAFB] disabled:opacity-40 transition-colors cursor-pointer"
+              className="p-1.5 rounded-[6px] border border-[#CBD4DA] bg-white text-[#17232B] hover:bg-[#F8FAFB] disabled:opacity-40 transition-colors cursor-pointer"
               aria-label="Next page"
             >
               <ChevronRight className="w-3.5 h-3.5" />

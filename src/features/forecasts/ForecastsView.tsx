@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Sparkles,
   SlidersHorizontal,
   Download,
   CheckCircle2,
@@ -650,14 +649,14 @@ export const ForecastsView: React.FC = () => {
       {/* Simple Selection Bar */}
       <div className="crm-card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[8px] border border-[#E5EAED]">
+          <div className="flex items-center bg-[#F4F6F7] p-0.5 rounded-[6px] border border-[#E2E7EB]">
             <button
               type="button"
               onClick={() => handleScopeSwitch('demand_qty')}
-              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
+              className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer transition-colors ${
                 scopeType === 'demand_qty'
                   ? 'bg-[#202B32] text-white'
-                  : 'text-[#71808A] hover:text-[#17232B]'
+                  : 'text-[#55646E] hover:text-[#17232B]'
               }`}
             >
               Product & SKU Demand
@@ -665,10 +664,10 @@ export const ForecastsView: React.FC = () => {
             <button
               type="button"
               onClick={() => handleScopeSwitch('commodity_price')}
-              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
+              className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer transition-colors ${
                 scopeType === 'commodity_price'
                   ? 'bg-[#202B32] text-white'
-                  : 'text-[#71808A] hover:text-[#17232B]'
+                  : 'text-[#55646E] hover:text-[#17232B]'
               }`}
             >
               Commodity Prices
@@ -733,10 +732,10 @@ export const ForecastsView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAdvanced((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors cursor-pointer ${
               showAdvanced
                 ? 'bg-[#202B32] text-white border-[#202B32]'
-                : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F8FAFB]'
+                : 'bg-white text-[#17232B] border-[#CBD4DA] hover:bg-[#F8FAFB]'
             }`}
             aria-expanded={showAdvanced}
           >
@@ -744,13 +743,13 @@ export const ForecastsView: React.FC = () => {
             <span>Advanced Options</span>
             {rankingList.length > 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                className={`px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium ${
                   showAdvanced
                     ? 'bg-[#F47721] text-white'
-                    : 'bg-[#FEF3EC] text-[#D86211]'
+                    : 'bg-[#FEF3EC] text-[#B84F0B]'
                 }`}
               >
-                {rankingList.length} models
+                {rankingList.length}
               </span>
             )}
             {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -769,10 +768,10 @@ export const ForecastsView: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-sm font-semibold text-[#17232B] m-0">
-                      Advanced Options — Auto-Validated Models & Comparison
+                      Advanced Options — Model Comparison & Settings
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FEF3EC] text-[#D86211]">
-                      {rankingList.length} Validated on Dataset
+                    <span className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium bg-[#FEF3EC] text-[#B84F0B]">
+                      {rankingList.length} validated
                     </span>
                   </div>
                   <p className="text-xs text-[#71808A] m-0 mt-0.5">
@@ -898,12 +897,12 @@ export const ForecastsView: React.FC = () => {
                         return (
                           <div
                             key={cand.model}
-                            className={`rounded-[10px] p-3 border transition-colors flex flex-col justify-between gap-2.5 ${
+                            className={`rounded-[6px] p-3 border transition-colors flex flex-col justify-between gap-2.5 ${
                               isPrimary
-                                ? 'bg-[#FEF3EC]/60 border-[#F47721] ring-1 ring-[#F47721]/15'
+                                ? 'bg-[#FFF5EE] border-[#F47721]'
                                 : isComparing
-                                ? 'bg-[#EBF2FE]/70 border-[#2867E8]'
-                                : 'bg-white border-[#E5EAED] hover:border-[#D5DDE1]'
+                                ? 'bg-[#EBF2FE] border-[#2867E8]'
+                                : 'bg-white border-[#E2E7EB] hover:border-[#CBD4DA]'
                             }`}
                           >
                             <div className="space-y-1">
@@ -1079,8 +1078,8 @@ export const ForecastsView: React.FC = () => {
                   )}
 
                   {/* Quick Settings & Unvalidated Preview Controls */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E7EB] rounded-[8px] bg-[#F8FAFB] border border-[#E2E7EB]">
+                    <div className="p-4 space-y-3">
                       <div>
                         <label className="font-medium text-[#17232B] block mb-1">
                           Overlay Comparison Model on Chart
@@ -1102,13 +1101,13 @@ export const ForecastsView: React.FC = () => {
                       </div>
 
                       {(additionalApplicableModels.length > 0 || optionalModels.length > 0) && (
-                        <div className="pt-2 border-t border-[#E5EAED] space-y-1.5">
+                        <div className="pt-2 border-t border-[#E2E7EB] space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <label className="font-medium text-[#17232B]">
                               Try Extra Model (Unvalidated Preview)
                             </label>
                             {isLoadingPreview && (
-                              <span className="text-[10px] font-medium text-[#F47721] animate-pulse">
+                              <span className="text-[11px] font-medium text-[#B84F0B]">
                                 Running preview...
                               </span>
                             )}
@@ -1143,7 +1142,7 @@ export const ForecastsView: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+                    <div className="p-4 space-y-2">
                       <label className="font-medium text-[#17232B] block">Forecast Horizon</label>
                       <div className="flex gap-2">
                         {[3, 6, 12].map((h) => (
@@ -1151,10 +1150,10 @@ export const ForecastsView: React.FC = () => {
                             key={h}
                             type="button"
                             onClick={() => setHorizonMonths(h)}
-                            className={`flex-1 py-2 rounded-[8px] font-medium border cursor-pointer transition-colors ${
+                            className={`flex-1 py-2 rounded-[6px] font-medium border cursor-pointer transition-colors ${
                               horizonMonths === h
                                 ? 'bg-[#F47721] text-white border-[#F47721]'
-                                : 'bg-white text-[#17232B] border-[#E5EAED] hover:bg-[#F4F6F7]'
+                                : 'bg-white text-[#17232B] border-[#CBD4DA] hover:bg-[#F4F6F7]'
                             }`}
                           >
                             {h} Months
@@ -1183,7 +1182,7 @@ export const ForecastsView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
+                    <div className="p-4 space-y-2">
                       <label className="font-medium text-[#17232B] block">Confidence Interval Bands</label>
                       <select
                         value={ciDisplay}
@@ -1194,8 +1193,8 @@ export const ForecastsView: React.FC = () => {
                         <option value="both">Show Both 80% & 95% Bounds</option>
                         <option value="none">Hide Confidence Bands</option>
                       </select>
-                      <p className="text-[11px] text-[#71808A] m-0 pt-1">
-                        Confidence bands adjust live around the selected Primary model on the chart.
+                      <p className="text-[11px] text-[#55646E] m-0 pt-1">
+                        Confidence bounds update live around the active model on the chart below.
                       </p>
                     </div>
                   </div>
@@ -1394,43 +1393,42 @@ export const ForecastsView: React.FC = () => {
             </div>
           )}
 
-          {/* 4 Clean Forecast Summary KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="crm-card p-4">
-              <span className="text-xs font-medium text-[#71808A] block">
-                Selected Product / Series
+          {/* Unified 4-Column Forecast Summary Strip */}
+          <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB]">
+            <div className="p-4">
+              <span className="text-xs font-medium text-[#55646E] block">
+                Selected Series
               </span>
-              <strong className="text-[18px] font-semibold text-[#17232B] block mt-1 truncate">
+              <strong className="text-[17px] font-semibold text-[#17232B] block mt-1 truncate">
                 {selectedEntityLabel}
               </strong>
-              <span className="text-[11px] text-[#71808A] block mt-1">
+              <span className="text-[11px] text-[#6E7E88] block mt-1">
                 {evalData?.history_months ?? 81}M history ({evalData?.history_period})
               </span>
             </div>
 
-            <div className="crm-card p-4">
-              <span className="text-xs font-medium text-[#71808A] block">
+            <div className="p-4">
+              <span className="text-xs font-medium text-[#55646E] block">
                 {previewResult
                   ? 'Exploratory Preview Model'
                   : manualModel === 'auto'
                   ? 'Auto-Selected Model'
                   : 'Active Model (Override)'}
               </span>
-              <strong className="text-[18px] font-semibold text-[#F47721] block mt-1 truncate">
+              <strong className="text-[17px] font-semibold text-[#F47721] block mt-1 truncate">
                 {displayedLabel}
               </strong>
-              <span className="text-[11px] text-[#71808A] inline-flex items-center gap-1 mt-1">
-                <Sparkles className="w-3 h-3 text-[#F47721]" />
+              <span className="text-[11px] text-[#55646E] block mt-1">
                 {previewResult
                   ? 'Unvalidated exploratory preview'
                   : manualModel === 'auto'
-                  ? 'Chosen automatically via validation'
-                  : 'Manually selected in Advanced Options'}
+                  ? 'Selected via holdout validation'
+                  : 'Manually selected override'}
               </span>
             </div>
 
-            <div className="crm-card p-4">
-              <span className="text-xs font-medium text-[#71808A] block">
+            <div className="p-4">
+              <span className="text-xs font-medium text-[#55646E] block">
                 Forecast Period ({horizonMonths}M)
               </span>
               <strong className="text-[20px] font-semibold text-[#17232B] tabular-nums block mt-1">
@@ -1440,25 +1438,25 @@ export const ForecastsView: React.FC = () => {
                     : `${fmtVal(totalPredicted, 0)} units`
                   : '—'}
               </strong>
-              <span className="text-[11px] text-[#71808A] block mt-1">
+              <span className="text-[11px] text-[#55646E] block mt-1 tabular-nums">
                 {totalActual !== null
-                  ? `Holdout Actual: ${fmtVal(totalActual, 0)}`
+                  ? `Holdout actual: ${fmtVal(totalActual, 0)}`
                   : evalData?.holdout_eval_period}
               </span>
             </div>
 
-            <div className="crm-card p-4">
-              <span className="text-xs font-medium text-[#71808A] block">
+            <div className="p-4">
+              <span className="text-xs font-medium text-[#55646E] block">
                 Forecast Accuracy
               </span>
               <strong className={`text-[20px] font-semibold tabular-nums block mt-1 ${displayedRel.cls}`}>
                 {displayedWape !== null && displayedWape !== undefined
-                  ? `${Math.max(0, 100 - displayedWape).toFixed(1)}% Accuracy`
+                  ? `${Math.max(0, 100 - displayedWape).toFixed(1)}%`
                   : previewResult
                   ? 'Preview Ready'
                   : 'Evaluated'}
               </strong>
-              <span className="text-[11px] text-[#71808A] block mt-1">
+              <span className="text-[11px] text-[#55646E] block mt-1 tabular-nums">
                 {displayedRel.label} • WAPE error {fmtPct(displayedWape)}
               </span>
             </div>
@@ -1466,24 +1464,24 @@ export const ForecastsView: React.FC = () => {
 
           {/* Primary Forecast Visualization */}
           <div className="crm-card p-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E5EAED] mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E7EB] mb-4">
               <div>
                 <h3 className="text-[15px] font-semibold text-[#17232B] m-0">
                   Actual vs Predicted Demand {ciDisplay !== 'none' ? '& Confidence Band' : ''}
                 </h3>
-                <p className="text-xs text-[#71808A] m-0 mt-0.5">
+                <p className="text-xs text-[#55646E] m-0 mt-0.5">
                   {compareCandidate
                     ? `Comparing primary forecast (${displayedLabel}) against overlay (${compareCandidate.label}).`
-                    : 'Shaded range indicates expected uncertainty around the primary forecast line.'}
+                    : 'Shaded region indicates expected uncertainty around the forecast line.'}
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap shrink-0">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#EBF7F2] text-[#16A77A]">
-                  <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-[#EBF7F2] text-[#117A5A]">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   {displayedLabel}
                 </span>
                 {compareCandidate && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#EBF2FE] text-[#2867E8]">
+                  <span className="px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-[#EBF2FE] text-[#1D54C4]">
                     vs {compareCandidate.label}
                   </span>
                 )}

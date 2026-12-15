@@ -143,19 +143,19 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
               <option value="24m">Recent 24 Months</option>
               <option value="12m">Last 12 Months</option>
             </select>
-            <div className="inline-flex rounded-[8px] border border-[#E5EAED] p-0.5 bg-[#F4F6F7]">
+            <div className="inline-flex rounded-[6px] border border-[#E2E7EB] p-0.5 bg-[#F4F6F7]">
               <button
                 onClick={() => setScaleMode('rebased')}
-                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium cursor-pointer transition-all ${
-                  scaleMode === 'rebased' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
+                className={`px-2.5 py-1 rounded-[4px] text-xs font-medium cursor-pointer transition-colors ${
+                  scaleMode === 'rebased' ? 'bg-white text-[#17232B] border border-[#E2E7EB]' : 'text-[#55646E]'
                 }`}
               >
                 Index (Base=100)
               </button>
               <button
                 onClick={() => setScaleMode('actual')}
-                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium cursor-pointer transition-all ${
-                  scaleMode === 'actual' ? 'bg-white text-[#17232B] shadow-xs' : 'text-[#71808A]'
+                className={`px-2.5 py-1 rounded-[4px] text-xs font-medium cursor-pointer transition-colors ${
+                  scaleMode === 'actual' ? 'bg-white text-[#17232B] border border-[#E2E7EB]' : 'text-[#55646E]'
                 }`}
               >
                 Actual Units
@@ -165,7 +165,7 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
               href={exportUrl}
               target="_blank"
               rel="noreferrer"
-              className="crm-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium"
+              className="crm-btn-primary"
             >
               <Download className="w-3.5 h-3.5" />
               Export CSV
@@ -183,10 +183,10 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
                 <button
                   key={s.commodity_key}
                   onClick={() => toggleSeries(s.commodity_key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-[11px] font-medium border transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#202B32] text-white border-[#202B32]'
-                      : 'bg-white text-[#71808A] border-[#E5EAED] hover:border-[#D5DDE1] hover:text-[#17232B]'
+                      : 'bg-white text-[#55646E] border-[#E2E7EB] hover:border-[#CBD4DA] hover:text-[#17232B]'
                   }`}
                 >
                   {active && (
@@ -214,15 +214,15 @@ export const MarketPriceDashboard: React.FC<Props> = ({ refreshToken }) => {
           <div className="h-80 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={priceData.timeline}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#8C9BA5' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#8C9BA5' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#55646E' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#55646E' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: '10px',
-                    border: '1px solid #E5EAED',
+                    borderRadius: '6px',
+                    border: '1px solid #CBD4DA',
                     fontSize: '12px',
-                    boxShadow: '0 10px 25px -5px rgba(23,35,43,0.08)',
+                    boxShadow: '0 8px 20px -4px rgba(23,35,43,0.12)',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />

@@ -40,16 +40,17 @@ export const SettingsView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5 max-w-4xl">
-      <div className="crm-card p-5 space-y-4">
-        <div className="flex items-center gap-2 pb-3 border-b border-[#E5EAED]">
+    <div className="rounded-[8px] bg-white border border-[#E2E7EB] shadow-[0_1px_2px_rgba(23,35,43,0.04)] divide-y divide-[#E2E7EB] max-w-4xl overflow-hidden">
+      {/* Currency Section */}
+      <section className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2">
           <Globe className="w-4 h-4 text-[#F47721]" />
-          <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
+          <h3 className="text-sm font-semibold text-[#17232B] m-0">
             Display Currency Preferences
           </h3>
         </div>
-        <p className="text-[12px] text-[#71808A] m-0">
-          Choose how procurement spend and commodity values are formatted across Overview, Purchases, Suppliers, and Commodity Intelligence.
+        <p className="text-xs text-[#55646E] m-0">
+          Applies to spend KPIs, tables, and charts across Overview, Purchases, Suppliers, and Commodity Intelligence.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {currencies.map((c) => {
@@ -58,11 +59,12 @@ export const SettingsView: React.FC = () => {
               <button
                 key={c.code}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setCurrency(c.code)}
-                className={`p-3.5 rounded-[10px] border text-left transition-all cursor-pointer ${
+                className={`p-3.5 rounded-[6px] border text-left transition-colors cursor-pointer ${
                   active
-                    ? 'border-[#F47721] bg-[#FFF5EE]/60 shadow-xs'
-                    : 'border-[#E5EAED] bg-[#F8FAFB] hover:bg-white'
+                    ? 'border-[#F47721] bg-[#FFF5EE]'
+                    : 'border-[#E2E7EB] bg-[#F8FAFB] hover:bg-white hover:border-[#CBD4DA]'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -70,38 +72,39 @@ export const SettingsView: React.FC = () => {
                     {c.symbol} {c.code}
                   </span>
                   {active && (
-                    <span className="px-2 py-0.5 rounded-[5px] bg-[#202B32] text-[10px] font-medium text-white">Active</span>
+                    <span className="px-1.5 py-0.5 rounded-[4px] bg-[#202B32] text-[10px] font-medium text-white">Active</span>
                   )}
                 </div>
-                <span className="text-[11px] text-[#71808A] block mt-1">{c.label}</span>
+                <span className="text-[11px] text-[#55646E] block mt-1">{c.label}</span>
               </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      <div className="crm-card p-5 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E5EAED]">
+      {/* Connectivity Section */}
+      <section className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-[#2867E8]" />
-            <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
-              Active Data Source & Backend Connectivity
+            <h3 className="text-sm font-semibold text-[#17232B] m-0">
+              Data Source & Backend Connectivity
             </h3>
           </div>
           <button
             type="button"
             onClick={() => void checkSystem()}
             disabled={isChecking}
-            className="crm-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium cursor-pointer"
+            className="crm-btn-secondary"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
-            Test Connection
+            Test connection
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[12px]">
-          <div className="p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
-            <span className="text-[11px] font-medium text-[#71808A] block">
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7EB] rounded-[6px] bg-[#F8FAFB] border border-[#E2E7EB] text-xs">
+          <div className="p-4 space-y-1">
+            <span className="text-[11px] font-medium text-[#55646E] block">
               API Server URL
             </span>
             <code className="font-mono text-[#17232B] font-semibold block">{API_BASE_URL}</code>
@@ -111,50 +114,51 @@ export const SettingsView: React.FC = () => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[#2867E8] font-medium hover:underline pt-1"
             >
-              Open FastAPI Swagger Documentation <ExternalLink className="w-3 h-3" />
+              FastAPI Swagger Documentation <ExternalLink className="w-3 h-3" />
             </a>
           </div>
 
-          <div className="p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
-            <span className="text-[11px] font-medium text-[#71808A] block">
+          <div className="p-4 space-y-1">
+            <span className="text-[11px] font-medium text-[#55646E] block">
               PostgreSQL Database Health
             </span>
-            <div className="font-semibold text-[#16A77A]">
+            <div className="font-semibold text-[#117A5A]">
               {health?.database.connected
                 ? `Connected (${health.database.dialect})`
                 : 'Checking / Standby'}
             </div>
-            <span className="text-[11px] text-[#71808A] block">
+            <span className="text-[11px] text-[#55646E] block">
               Background scheduler workers: {health?.scheduler?.active_workers ?? 0}
             </span>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="crm-card p-5 space-y-3 text-[12px]">
-        <div className="flex items-center gap-2 pb-2 border-b border-[#E5EAED]">
+      {/* Governance Safeguards Section */}
+      <section className="p-5 sm:p-6 space-y-3 text-xs">
+        <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-[#16A77A]" />
-          <h3 className="text-[14px] font-semibold text-[#17232B] m-0">
+          <h3 className="text-sm font-semibold text-[#17232B] m-0">
             Platform Governance & Forecasting Safeguards
           </h3>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[#71808A]">
-          <div className="p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[#55646E] pt-1">
+          <div className="border-l-2 border-[#F47721] pl-3">
             <div className="flex items-center gap-1.5 font-semibold text-[#17232B] mb-1">
               <SettingsIcon className="w-3.5 h-3.5 text-[#F47721]" />
               Automatic Out-of-Sample Selection
             </div>
             Forecasting evaluates models chronologically and restricts champion promotions with MASE and bias guardrails.
           </div>
-          <div className="p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED]">
+          <div className="border-l-2 border-[#16A77A] pl-3">
             <div className="flex items-center gap-1.5 font-semibold text-[#17232B] mb-1">
               <ShieldCheck className="w-3.5 h-3.5 text-[#16A77A]" />
               Read-Only Advisory Mode
             </div>
-            Insights and the Floating AI Assistant read PostgreSQL records without modifying purchase orders automatically.
+            Insights and the Assistant query PostgreSQL records without automatically modifying purchase orders.
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

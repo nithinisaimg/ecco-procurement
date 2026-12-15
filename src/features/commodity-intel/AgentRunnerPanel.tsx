@@ -223,10 +223,10 @@ export const AgentRunnerPanel: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Multi-Select Benchmark Pills when scope === 'selected' */}
+        {/* Multi-Select Benchmark Chips when scope === 'selected' */}
         {scope === 'selected' && (
-          <div className="p-3.5 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-2">
-            <p className="text-[11px] font-medium text-[#71808A]">
+          <div className="p-3.5 rounded-[6px] bg-[#F8FAFB] border border-[#E2E7EB] space-y-2">
+            <p className="text-[11px] font-medium text-[#55646E] m-0">
               Choose Benchmarks to Retrieve ({selectedKeys.length} selected)
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -236,12 +236,12 @@ export const AgentRunnerPanel: React.FC<Props> = ({
                   <button
                     key={item.commodity_key}
                     onClick={() => toggleCommodity(item.commodity_key)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-[4px] text-[11px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#202B32] text-white border-[#202B32]'
                         : item.is_automated
-                        ? 'bg-white text-[#17232B] border-[#E5EAED] hover:border-[#D5DDE1]'
-                        : 'bg-[#FEF3EC] text-[#F47721] border-[#F47721]/20'
+                        ? 'bg-white text-[#17232B] border-[#CBD4DA] hover:border-[#9FAAB3]'
+                        : 'bg-[#FEF3EC] text-[#B84F0B] border-[#FCDDC8]'
                     }`}
                   >
                     {item.commodity_name}
@@ -254,7 +254,7 @@ export const AgentRunnerPanel: React.FC<Props> = ({
         )}
 
         <p className="text-[11px] text-[#71808A]">
-          <strong className="text-[#17232B]">Strict Data Integrity:</strong> Monthly official feeds (World Bank Pink Sheet, FRED) never interpolate synthetic daily numbers when Daily/Weekly mode is chosen. Restricted domains (SunSirs anti-bot/noindex, ICIS/IHS subscription feeds) report explicit blocker metadata without fabricated values.
+          <strong className="text-[#17232B]">Strict Data Integrity:</strong> Monthly official feeds (World Bank Pink Sheet, FRED) never interpolate synthetic daily numbers when Daily/Weekly mode is chosen. Restricted domains (SunSirs anti-bot/noindex when gated — otherwise public monthly spot tables, licensed CSVs, or API; ICIS/IHS subscription feeds) report explicit status metadata without fabricated values.
         </p>
 
         {runError && (
@@ -376,7 +376,7 @@ export const AgentRunnerPanel: React.FC<Props> = ({
 
           {/* LangGraph Step Logs */}
           {showTrace && activeJob.agent_trace?.length > 0 && (
-            <div className="bg-[#17232B] text-[#E5EAED] rounded-[10px] p-3.5 max-h-52 overflow-y-auto space-y-1 text-[11px] font-mono">
+            <div className="bg-[#17232B] text-[#E5EAED] rounded-[6px] p-3.5 max-h-52 overflow-y-auto space-y-1 text-[11px] font-mono">
               {activeJob.agent_trace.map((ev, i) => (
                 <div key={i} className="flex gap-2">
                   <span className="text-[#8C9BA5] shrink-0">{ev.timestamp.slice(11, 19)}</span>

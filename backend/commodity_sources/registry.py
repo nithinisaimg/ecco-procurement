@@ -56,9 +56,12 @@ def list_all_commodity_specs() -> List[CommoditySpec]:
 
 
 def list_automated_commodity_specs() -> List[CommoditySpec]:
-    """Series backed by verified live public feeds (World Bank, FRED, ANRPC)."""
+    """Series backed by verified live public feeds (World Bank, FRED, ANRPC) or configured SunSirs feeds."""
+    allowed = {"world_bank", "fred", "anrpc"}
+    if SunsirsAdapter.is_configured():
+        allowed.add("sunsirs")
     return [
         spec
         for spec in _SPEC_BY_COMMODITY.values()
-        if spec.source_key in {"world_bank", "fred", "anrpc"}
+        if spec.source_key in allowed
     ]

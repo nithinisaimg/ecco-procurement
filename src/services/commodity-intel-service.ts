@@ -16,6 +16,13 @@ export interface CommoditySourceRecord {
   mapped_material_count: number;
   total_mapped_spend: number;
   notes: string | null;
+  records_imported?: number;
+  last_successful_sync_at?: string | null;
+  last_attempted_sync_at?: string | null;
+  current_ingestion_method?: string;
+  status_classification?: string;
+  last_error?: string | null;
+  alternative_benchmarks?: string[];
 }
 
 export interface CommoditySeriesCatalogItem {

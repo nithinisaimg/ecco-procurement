@@ -197,18 +197,16 @@ export const ForecastingFundamentalsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="crm-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-[10px] bg-[#FEF3EC] border border-[#FCDDC8] text-[#F47721] flex items-center justify-center shrink-0">
-            <BookOpen className="w-4 h-4" />
-          </div>
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <BookOpen className="w-4 h-4 text-[#F47721] shrink-0" />
           <div>
-            <h2 className="text-[15px] font-semibold text-[#17232B] m-0">
-              Forecasting Fundamentals — Plain-English Guide
-            </h2>
-            <p className="text-xs text-[#71808A] m-0 mt-0.5">
-              Compact procurement-focused explanations of time-series concepts, statistical vs ML trade-offs, accuracy metrics, and uncertainty bands.
+            <h3 className="text-sm font-semibold text-[#17232B] m-0">
+              Forecasting Guide
+            </h3>
+            <p className="text-xs text-[#55646E] m-0">
+              Plain-English definitions of time-series patterns, validation metrics, and planning intervals.
             </p>
           </div>
         </div>
@@ -218,129 +216,125 @@ export const ForecastingFundamentalsView: React.FC = () => {
             onClick={expandAll}
             className="crm-btn-secondary"
           >
-            Expand All Topics
+            Expand all
           </button>
           <button
             type="button"
             onClick={() => setOpenIds({})}
             className="crm-btn-secondary"
           >
-            Collapse All
+            Collapse all
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="rounded-[8px] bg-white border border-[#E2E7EB] divide-y divide-[#E2E7EB] overflow-hidden">
         {FUNDAMENTAL_TOPICS.map((topic) => {
           const isOpen = !!openIds[topic.id];
           return (
-            <div
-              key={topic.id}
-              className="crm-card p-5 flex flex-col justify-between"
-            >
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleTopic(topic.id)}
-                  className="w-full flex items-start justify-between gap-3 text-left cursor-pointer"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="px-2 py-0.5 rounded-[6px] bg-[#202B32] text-[#F47721] font-mono text-[11px] font-semibold shrink-0 mt-0.5">
-                      {topic.number}
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#17232B] m-0">
-                        {topic.title}
-                      </h3>
-                      <p className="text-xs text-[#71808A] m-0 mt-0.5">{topic.summary}</p>
-                    </div>
+            <div key={topic.id} className="p-4 sm:p-5">
+              <button
+                type="button"
+                onClick={() => toggleTopic(topic.id)}
+                aria-expanded={isOpen}
+                className="w-full flex items-start justify-between gap-3 text-left cursor-pointer"
+              >
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-xs font-semibold text-[#F47721] shrink-0">
+                    {topic.number}
+                  </span>
+                  <div>
+                    <h4 className="text-sm font-semibold text-[#17232B] m-0">
+                      {topic.title}
+                    </h4>
+                    <p className="text-xs text-[#55646E] m-0 mt-0.5">{topic.summary}</p>
                   </div>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#71808A] shrink-0 mt-1" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-[#71808A] shrink-0 mt-1" />
-                  )}
-                </button>
-
-                {isOpen && (
-                  <div className="mt-4 pt-3 border-t border-[#E5EAED] space-y-3 text-xs">
-                    <p className="text-[#17232B]/90 leading-relaxed m-0">{topic.plainEnglish}</p>
-
-                    <div className="p-3 rounded-[10px] bg-[#F8FAFB] border border-[#E5EAED] space-y-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#2867E8] block">
-                        ECCO Procurement Example
-                      </span>
-                      <span className="text-[#17232B] leading-relaxed block">{topic.eccoExample}</span>
-                    </div>
-
-                    {topic.visual === 'trend_seasonal' && (
-                      <div className="h-[150px] pt-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <ComposedChart data={TREND_SEASONAL_DATA}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                            <XAxis dataKey="m" tick={{ fontSize: 10, fill: '#71808A' }} />
-                            <YAxis tick={{ fontSize: 10, fill: '#71808A' }} />
-                            <Tooltip />
-                            <Line type="monotone" dataKey="actual" name="Observed Demand" stroke="#2867E8" strokeWidth={1.8} dot={false} />
-                            <Line type="monotone" dataKey="trend" name="Long-Term Trend" stroke="#F47721" strokeWidth={2.2} dot={false} />
-                          </ComposedChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    {topic.visual === 'acf_lags' && (
-                      <div className="h-[140px] pt-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={ACF_SAMPLE_DATA}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                            <XAxis dataKey="lag" tick={{ fontSize: 10, fill: '#71808A' }} />
-                            <YAxis domain={[0, 1]} tick={{ fontSize: 10, fill: '#71808A' }} />
-                            <Tooltip />
-                            <Bar dataKey="acf" name="Autocorrelation" fill="#2867E8" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    {topic.visual === 'overfitting' && (
-                      <div className="h-[140px] pt-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={OVERFIT_DATA}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                            <XAxis dataKey="complexity" tick={{ fontSize: 9, fill: '#71808A' }} />
-                            <YAxis tick={{ fontSize: 10, fill: '#71808A' }} unit="%" />
-                            <Tooltip />
-                            <Bar dataKey="trainErr" name="Training Error %" fill="#9AA5B1" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="testErr" name="Holdout Error %" fill="#F47721" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    {topic.visual === 'confidence_band' && (
-                      <div className="h-[145px] pt-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <ComposedChart data={CONFIDENCE_DATA}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E5EAED" />
-                            <XAxis dataKey="p" tick={{ fontSize: 10, fill: '#71808A' }} />
-                            <YAxis domain={[360, 580]} tick={{ fontSize: 10, fill: '#71808A' }} />
-                            <Tooltip />
-                            <Area type="monotone" dataKey="high95" name="Upper 95%" stroke="#F47721" strokeOpacity={0.35} fill="#F47721" fillOpacity={0.1} />
-                            <Line type="monotone" dataKey="low95" name="Lower 95%" stroke="#9AA5B1" strokeDasharray="3 3" dot={false} />
-                            <Line type="monotone" dataKey="actual" name="Actual" stroke="#2867E8" strokeWidth={2} />
-                            <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#F47721" strokeWidth={2.2} />
-                          </ComposedChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#16A77A]">
-                      <Info className="w-3.5 h-3.5 shrink-0" />
-                      <span>Takeaway: {topic.keyTakeaway}</span>
-                    </div>
-                  </div>
+                </div>
+                {isOpen ? (
+                  <ChevronUp className="w-4 h-4 text-[#55646E] shrink-0 mt-0.5" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#55646E] shrink-0 mt-0.5" />
                 )}
-              </div>
+              </button>
+
+              {isOpen && (
+                <div className="mt-3.5 pt-3 border-t border-[#E2E7EB] pl-0 sm:pl-7 space-y-3 text-xs">
+                  <p className="text-[#17232B] leading-relaxed m-0 max-w-3xl">{topic.plainEnglish}</p>
+
+                  <div className="border-l-2 border-[#2867E8] pl-3 py-0.5 space-y-0.5">
+                    <span className="text-[11px] font-semibold text-[#2867E8] block">
+                      ECCO example
+                    </span>
+                    <span className="text-[#17232B] leading-relaxed block">{topic.eccoExample}</span>
+                  </div>
+
+                  {topic.visual === 'trend_seasonal' && (
+                    <div className="h-[150px] pt-1 max-w-2xl">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={TREND_SEASONAL_DATA}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" />
+                          <XAxis dataKey="m" tick={{ fontSize: 10, fill: '#55646E' }} />
+                          <YAxis tick={{ fontSize: 10, fill: '#55646E' }} />
+                          <Tooltip />
+                          <Line type="monotone" dataKey="actual" name="Observed Demand" stroke="#2867E8" strokeWidth={1.8} dot={false} />
+                          <Line type="monotone" dataKey="trend" name="Long-Term Trend" stroke="#F47721" strokeWidth={2.2} dot={false} />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {topic.visual === 'acf_lags' && (
+                    <div className="h-[140px] pt-1 max-w-2xl">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={ACF_SAMPLE_DATA}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" />
+                          <XAxis dataKey="lag" tick={{ fontSize: 10, fill: '#55646E' }} />
+                          <YAxis domain={[0, 1]} tick={{ fontSize: 10, fill: '#55646E' }} />
+                          <Tooltip />
+                          <Bar dataKey="acf" name="Autocorrelation" fill="#2867E8" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {topic.visual === 'overfitting' && (
+                    <div className="h-[140px] pt-1 max-w-2xl">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={OVERFIT_DATA}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" />
+                          <XAxis dataKey="complexity" tick={{ fontSize: 9, fill: '#55646E' }} />
+                          <YAxis tick={{ fontSize: 10, fill: '#55646E' }} unit="%" />
+                          <Tooltip />
+                          <Bar dataKey="trainErr" name="Training Error %" fill="#9AA5B1" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="testErr" name="Holdout Error %" fill="#F47721" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {topic.visual === 'confidence_band' && (
+                    <div className="h-[145px] pt-1 max-w-2xl">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={CONFIDENCE_DATA}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E7EB" />
+                          <XAxis dataKey="p" tick={{ fontSize: 10, fill: '#55646E' }} />
+                          <YAxis domain={[360, 580]} tick={{ fontSize: 10, fill: '#55646E' }} />
+                          <Tooltip />
+                          <Area type="monotone" dataKey="high95" name="Upper 95%" stroke="#F47721" strokeOpacity={0.35} fill="#F47721" fillOpacity={0.1} />
+                          <Line type="monotone" dataKey="low95" name="Lower 95%" stroke="#9AA5B1" strokeDasharray="3 3" dot={false} />
+                          <Line type="monotone" dataKey="actual" name="Actual" stroke="#2867E8" strokeWidth={2} />
+                          <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#F47721" strokeWidth={2.2} />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#117A5A]">
+                    <Info className="w-3.5 h-3.5 shrink-0" />
+                    <span>{topic.keyTakeaway}</span>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

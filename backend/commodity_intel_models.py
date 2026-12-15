@@ -368,18 +368,19 @@ DEFAULT_SOURCE_CATALOG: List[Dict[str, object]] = [
     {
         "source_key": "sunsirs",
         "source_name": "SunSirs China Commodity Data Group",
-        "adapter_type": "sunsirs_antibot_or_export",
-        "base_url": "http://www.sunsirs.com/uk/sdetail-month--.html",
-        "access_mode": "restricted_antibot_or_local_export",
+        "adapter_type": "sunsirs_api_or_csv_export",
+        "base_url": "https://www.sunsirs.com/uk/sdetail-month--.html",
+        "access_mode": "official_api_or_licensed_csv_export",
         "is_automated": False,
         "supported_frequencies": ["daily", "monthly"],
         "default_frequency": "monthly",
-        "requires_env_key": "SUNSIRS_EXPORT_DIR (optional local CSV export directory)",
+        "requires_env_key": "SUNSIRS_API_URL + SUNSIRS_API_KEY, or SUNSIRS_EXPORT_DIR",
         "last_status": "blocked",
         "notes": (
-            "Target domain sets `<meta name='robots' content='noindex,noarchive'>` and gates HTTP clients behind "
-            "a JavaScript anti-bot cookie challenge (`HW_CHECK`). Automated scraping is prohibited; configure "
-            "`SUNSIRS_EXPORT_DIR` with licensed CSV exports or use public benchmark proxies honestly."
+            "HTTPS endpoint enforces `<meta name='robots' content='noindex,noarchive'>` and JavaScript cookie challenge "
+            "`HW_CHECK` with 0 static table rows; commercial API requires corporate subscription (`support@sunsirs.com`). "
+            "Configure `SUNSIRS_API_URL`/`SUNSIRS_API_KEY` or `SUNSIRS_EXPORT_DIR` CSV exports (`date,value,unit,currency`), "
+            "or compare against transparent World Bank alternative benchmarks."
         ),
     },
     {

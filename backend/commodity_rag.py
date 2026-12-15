@@ -1206,12 +1206,18 @@ def _build_single_grounded_answer(
 
         if only_sunsirs and "sunsirs" in sources:
             s = sources["sunsirs"]
+            if s.get("last_status") == "active":
+                return (
+                    f"**SunSirs (`{s['source_key']}`) is active via configured ingestion** (`{s.get('base_url')}`), "
+                    f"covering `{s['mapped_material_count']}` mapped ECCO materials totaling "
+                    f"**{_fmt_num(float(s['total_mapped_spend'] or 0))}** `[Source Registry Audit]`."
+                )
             return (
                 f"**SunSirs (`{s['source_key']}`) is blocked** and returns 0 scraped rows: its endpoint "
                 f"(`{s['base_url']}`) serves `<meta name='robots' content='noindex,noarchive'>` and gates requests behind "
                 f"an `HW_CHECK` JavaScript anti-bot challenge (`{s['mapped_material_count']}` mapped ECCO materials totaling "
                 f"**{_fmt_num(float(s['total_mapped_spend'] or 0))}**). Automated bypassing is prohibited; place licensed exports "
-                f"in `SUNSIRS_EXPORT_DIR` or compare against live World Bank benchmarks `[Source Registry Audit]`."
+                f"in `SUNSIRS_EXPORT_DIR`, configure official `SUNSIRS_API_URL`/`SUNSIRS_API_KEY`, or compare against live World Bank benchmarks `[Source Registry Audit]`."
             )
 
         if only_icis and "icis_ihs" in sources:

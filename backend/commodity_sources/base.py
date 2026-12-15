@@ -61,6 +61,10 @@ class SourceFetchResult(BaseModel):
     source_url: str = ""
     error_code: Optional[str] = None
     error_message: Optional[str] = None
+    classification: Optional[str] = None
+    ingestion_method: Optional[str] = None
+    fallback_commodity_keys: List[str] = Field(default_factory=list)
+    diagnostics: Dict[str, Any] = Field(default_factory=dict)
     warnings: List[str] = Field(default_factory=list)
     retrieved_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
